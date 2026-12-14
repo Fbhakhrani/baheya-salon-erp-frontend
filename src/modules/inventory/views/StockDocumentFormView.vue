@@ -1,0 +1,272 @@
+<script setup lang="ts">
+import { Trash2 } from 'lucide-vue-next'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { errorMessage, validationErrors } from '@/app/http'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import AppSelect from '@/components/ui/AppSelect.vue'
+import AppTextarea from '@/components/ui/AppTextarea.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import { useFormat } from '@/composables/useFormat'
+import { useToast } from '@/composables/useToast'
+import { inventoryApi } from '@/modules/inventory/api'
+import InventoryTabs from '@/modules/inventory/components/InventoryTabs.vue'
+import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
+import { quantity } from '@/modules/inventory/format'
+import type { Product, StockDocumentType, Warehouse } from '@/types/api'
+
+/**
+ * New receipt, stock count or transfer. Validating posts it to stock straight away.
+ */
+const props = defineProps<{ type: StockDocumentType }>()
+
+const { t, locale } = useI18n()
+const router = useRouter()
+const toast = useToast()
+const format = useFormat()
+
+const warehouses = ref<Warehouse[]>([])
+const saving = ref(false)
+const errors = ref<Record<string, string>>({})
+
+const header = reactive({
+  warehouse_id: '',
+  to_warehouse_id: '',
+  supplier: '',
+  reference: '',
+  document_date: new Date().toISOString().slice(0, 10),
+  notes: '',
+})
+
+interface Line {
+  product: Product
+  quantity: string
+  inPacks: boolean
+  unitCost: string
+  /** On hand in the chosen warehouse, for counts and transfers. */
+  available: string | null
+}
+const lines = ref<Line[]>([])
+
+const usable = computed(() => warehouses.value.filter((w) => w.can_use && w.is_active))
+const local = (en: string | null | undefined, ar: string | null | undefined) => (locale.value === 'ar' && ar) || en || ''
+
+onMounted(async () => {
+  warehouses.value = await inventoryApi.warehouses()
+  header.warehouse_id = usable.value[0]?.id ?? ''
+})
+
+async function availableAt(product: Product): Promise<string> {
+  const detail = await inventoryApi.product(product.id)
+  return detail.stock?.find((s) => s.warehouse.id === header.warehouse_id)?.quantity ?? '0'
+}
+
+async function add(product: Product): Promise<void> {
+  const line: Line = {
+    product,
+    quantity: props.type === 'adjustment' ? '' : '1',
+    inPacks: props.type === 'receipt' && Number(product.purchase_factor) > 1,
+    unitCost: '',
+    available: null,
+  }
+  lines.value.push(line)
+  if (props.type !== 'receipt') line.available = await availableAt(product)
+}
+
+// Moving to another warehouse changes what is on hand.
+watch(
+  () => header.warehouse_id,
+  async () => {
+    if (props.type === 'receipt') return
+    for (const line of lines.value) line.available = await availableAt(line.product)
+  },
+)
+
+const stockQuantity = (line: Line) => Number(line.quantity || 0) * (line.inPacks ? Number(line.product.purchase_factor) : 1)
+const lineTotal = (line: Line) => Number(line.quantity || 0) * Number(line.unitCost || 0)
+const total = computed(() => lines.value.reduce((sum, line) => sum + lineTotal(line), 0))
+const packName = (p: Product) => local(p.purchase_unit_en, p.purchase_unit_ar) || t('inventory.pack')
+
+async function submit(): Promise<void> {
+  saving.value = true
+  errors.value = {}
+  try {
+    const document = await inventoryApi.postDocument({
+      type: props.type,
+      warehouse_id: header.warehouse_id,
+      to_warehouse_id: props.type === 'transfer' ? header.to_warehouse_id : undefined,
+      supplier: props.type === 'receipt' ? header.supplier || null : undefined,
+      reference: header.reference || null,
+      document_date: header.document_date,
+      notes: header.notes || null,
+      lines: lines.value.map((line) => ({
+        product_id: line.product.id,
+        quantity: String(line.quantity),
+        in_purchase_units: line.inPacks,
+        unit_cost: props.type === 'receipt' ? String(line.unitCost) : undefined,
+      })),
+    })
+    toast.success(t('inventory.posted', { code: document.code }))
+    await router.push({ name: 'inventory.operations.show', params: { id: document.id } })
+  } catch (error) {
+    const invalid = validationErrors(error)
+    if (invalid) errors.value = Object.fromEntries(Object.entries(invalid.errors).map(([key, value]) => [key, value[0] ?? '']))
+    else toast.error(errorMessage(error, t('common.something_wrong')))
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <form novalidate @submit.prevent="submit">
+    <PageHeader :title="t(`inventory.new_${type}`)" :subtitle="t(`inventory.${type}_intro`)">
+      <template #actions>
+        <AppButton :to="{ name: 'inventory.operations' }">{{ t('common.cancel') }}</AppButton>
+        <AppButton type="submit" variant="primary" :loading="saving" :disabled="!lines.length">{{ t('inventory.validate') }}</AppButton>
+      </template>
+    </PageHeader>
+    <InventoryTabs />
+
+    <div class="space-y-6">
+      <AppCard>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <AppSelect
+            v-model="header.warehouse_id"
+            :label="type === 'transfer' ? t('inventory.from') : t('inventory.warehouse')"
+            :options="usable.map((w) => ({ value: w.id, label: local(w.name_en, w.name_ar) }))"
+            :error="errors.warehouse_id"
+          />
+          <AppSelect
+            v-if="type === 'transfer'"
+            v-model="header.to_warehouse_id"
+            :label="t('inventory.to')"
+            :placeholder="t('inventory.choose')"
+            :options="
+              warehouses
+                .filter((w) => w.id !== header.warehouse_id && w.is_active)
+                .map((w) => ({ value: w.id, label: local(w.name_en, w.name_ar) }))
+            "
+            :error="errors.to_warehouse_id"
+          />
+          <AppInput v-if="type === 'receipt'" v-model="header.supplier" :label="t('inventory.supplier')" :error="errors.supplier" />
+          <AppInput v-model="header.reference" :label="t('inventory.supplier_reference')" dir="ltr" :error="errors.reference" />
+          <AppInput v-model="header.document_date" type="date" :label="t('inventory.date')" :error="errors.document_date" />
+        </div>
+      </AppCard>
+
+      <AppCard :title="t('inventory.products')" :padded="false">
+        <p v-if="errors.lines" class="px-5 pt-4 text-sm text-danger">{{ errors.lines }}</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-line text-xs text-muted">
+                <th class="px-5 py-2.5 text-start font-semibold">{{ t('inventory.product') }}</th>
+                <th v-if="type !== 'receipt'" class="px-3 py-2.5 text-end font-semibold">{{ t('inventory.on_hand') }}</th>
+                <th class="px-3 py-2.5 text-start font-semibold">
+                  {{ type === 'adjustment' ? t('inventory.counted') : t('inventory.quantity') }}
+                </th>
+                <th v-if="type === 'receipt'" class="px-3 py-2.5 text-start font-semibold">{{ t('inventory.cost_per', { unit: '' }) }}</th>
+                <th class="px-3 py-2.5 text-end font-semibold">
+                  {{ type === 'adjustment' ? t('inventory.difference') : t('inventory.in_stock_units') }}
+                </th>
+                <th v-if="type === 'receipt'" class="px-3 py-2.5 text-end font-semibold">{{ t('inventory.line_total') }}</th>
+                <th class="w-10" />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(line, index) in lines" :key="line.product.id" class="border-b border-line align-top">
+                <td class="px-5 py-3">
+                  <span class="font-medium">{{ local(line.product.name_en, line.product.name_ar) }}</span>
+                  <span class="block font-mono text-xs text-muted">{{ line.product.code }}</span>
+                </td>
+                <td v-if="type !== 'receipt'" class="px-3 py-3 text-end text-muted" dir="ltr">
+                  {{ line.available === null ? '…' : quantity(line.available, line.product.unit, t) }}
+                </td>
+                <td class="px-3 py-2">
+                  <div class="flex items-center gap-2">
+                    <input
+                      v-model="line.quantity"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      dir="ltr"
+                      class="h-9 w-24 rounded-lg border border-line px-2"
+                      :aria-label="t('inventory.quantity')"
+                      :class="{ 'border-danger': errors[`lines.${index}.quantity`] }"
+                    />
+                    <select
+                      v-if="Number(line.product.purchase_factor) > 1 && type !== 'adjustment'"
+                      v-model="line.inPacks"
+                      class="h-9 rounded-lg border border-line bg-surface px-2"
+                      :aria-label="t('inventory.unit')"
+                    >
+                      <option :value="true">{{ packName(line.product) }}</option>
+                      <option :value="false">{{ t(`inventory.units.${line.product.unit}`) }}</option>
+                    </select>
+                    <span v-else class="text-xs text-muted">{{ t(`inventory.units.${line.product.unit}`) }}</span>
+                  </div>
+                </td>
+                <td v-if="type === 'receipt'" class="px-3 py-2">
+                  <input
+                    v-model="line.unitCost"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    dir="ltr"
+                    class="h-9 w-28 rounded-lg border border-line px-2"
+                    :aria-label="t('inventory.unit_cost')"
+                    :class="{ 'border-danger': errors[`lines.${index}.unit_cost`] }"
+                  />
+                  <span class="mt-1 block text-xs text-muted">{{
+                    line.inPacks ? packName(line.product) : t(`inventory.units.${line.product.unit}`)
+                  }}</span>
+                </td>
+                <td class="px-3 py-3 text-end" dir="ltr">
+                  <template v-if="type === 'adjustment'">
+                    <span
+                      v-if="line.quantity !== '' && line.available !== null"
+                      :class="Number(line.quantity) - Number(line.available) < 0 ? 'text-danger' : 'text-success'"
+                    >
+                      {{ Number(line.quantity) - Number(line.available) > 0 ? '+' : ''
+                      }}{{ quantity(Number(line.quantity) - Number(line.available), line.product.unit, t) }}
+                    </span>
+                  </template>
+                  <template v-else>{{ quantity(stockQuantity(line), line.product.unit, t) }}</template>
+                </td>
+                <td v-if="type === 'receipt'" class="px-3 py-3 text-end font-medium" dir="ltr">{{ format.money(lineTotal(line)) }}</td>
+                <td class="px-2 py-2">
+                  <button
+                    type="button"
+                    class="grid size-8 place-items-center rounded-lg text-subtle hover:bg-danger-soft hover:text-danger"
+                    :aria-label="t('common.delete')"
+                    @click="lines.splice(index, 1)"
+                  >
+                    <Trash2 class="size-4" />
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+            <tfoot v-if="type === 'receipt' && lines.length">
+              <tr>
+                <td :colspan="4" class="px-5 py-3 text-end text-sm text-muted">{{ t('inventory.total_before_vat') }}</td>
+                <td colspan="2" class="px-3 py-3 text-end font-semibold" dir="ltr">{{ format.money(total) }}</td>
+                <td />
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="p-4">
+          <ProductPicker :exclude="lines.map((l) => l.product.id)" @pick="add" />
+        </div>
+      </AppCard>
+
+      <AppCard>
+        <AppTextarea v-model="header.notes" :label="t('inventory.notes')" :error="errors.notes" />
+      </AppCard>
+    </div>
+  </form>
+</template>

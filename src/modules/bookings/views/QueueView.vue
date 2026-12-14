@@ -1,0 +1,272 @@
+<script setup lang="ts">
+import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
+import { AlertTriangle, CalendarPlus, Footprints, Heart } from 'lucide-vue-next'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { errorMessage, validationErrors } from '@/app/http'
+import AppBadge from '@/components/ui/AppBadge.vue'
+import AppButton from '@/components/ui/AppButton.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import { useToast } from '@/composables/useToast'
+import { useSession } from '@/modules/auth/session'
+import { useSettings } from '@/modules/settings/store'
+import { bookingsApi } from '@/modules/bookings/api'
+import AppointmentDialog from '@/modules/bookings/components/AppointmentDialog.vue'
+import AppointmentPanel from '@/modules/bookings/components/AppointmentPanel.vue'
+import BookingTabs from '@/modules/bookings/components/BookingTabs.vue'
+import { statusTone } from '@/modules/bookings/status'
+import { clock, duration, minutesBetween } from '@/modules/bookings/time'
+import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
+import type { Appointment, AppointmentStatus, QueueBoard } from '@/types/api'
+
+/**
+ * The front desk's live board for today: who is waiting, who is being served, who is due
+ * next and who is free. Refreshes on its own every 30 seconds.
+ */
+const { t, locale } = useI18n()
+const session = useSession()
+const toast = useToast()
+const { branches, branchId, branch, load: loadBranches, choose } = useBookingBranch()
+const now = ref(new Date())
+
+const board = ref<QueueBoard | null>(null)
+const selectedId = ref<string | null>(null)
+const busyId = ref<string | null>(null)
+const dialog = ref<{ open: boolean; walkIn: boolean; appointment: Appointment | null }>({ open: false, walkIn: true, appointment: null })
+
+const timezone = computed(() => branch.value?.timezone ?? 'Asia/Riyadh')
+const canManage = computed(() => session.can('bookings.manage'))
+
+async function load(): Promise<void> {
+  if (!branchId.value) return
+  board.value = await bookingsApi.queue(branchId.value)
+  now.value = new Date()
+}
+
+onMounted(async () => {
+  await loadBranches()
+  await load()
+})
+watch(branchId, () => void load())
+
+const visibility = useDocumentVisibility()
+useIntervalFn(() => {
+  now.value = new Date()
+  if (visibility.value === 'visible' && !dialog.value.open) void load()
+}, 30_000)
+
+const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const clientName = (a: Appointment) =>
+  a.client ? (locale.value === 'ar' && a.client.full_name_ar) || a.client.full_name : a.guest_name || t('bookings.walk_in_guest')
+const services = (a: Appointment) => (a.lines ?? []).map((l) => local(l.service)).join(' · ')
+const staffNames = (a: Appointment) =>
+  [...new Set((a.lines ?? []).map((l) => (l.staff ? local(l.staff) : null)).filter(Boolean))].join(', ') || t('bookings.any_staff')
+const since = (iso: string | null) => (iso ? Math.max(0, minutesBetween(iso, now.value)) : 0)
+const until = (iso: string) => minutesBetween(now.value, iso)
+
+/** Bookings due in the next three hours, and late ones; the rest of the day is on the calendar. */
+const soon = computed(() => (board.value?.expected ?? []).filter((a) => until(a.starts_at) <= 180))
+const laterToday = computed(() => (board.value?.expected.length ?? 0) - soon.value.length)
+
+const columns = computed(() => [
+  { key: 'waiting', title: t('bookings.board.waiting'), items: board.value?.waiting ?? [] },
+  { key: 'in_service', title: t('bookings.board.in_service'), items: board.value?.in_service ?? [] },
+  { key: 'expected', title: t('bookings.board.expected'), items: soon.value },
+  { key: 'done', title: t('bookings.board.done'), items: board.value?.done ?? [] },
+])
+
+const settings = useSettings()
+void settings.load()
+const unpaid = (a: Appointment) => !a.invoice_id && settings.values?.pay_before_start !== false
+
+/** The one obvious next step for a card. */
+function quickStep(a: Appointment): AppointmentStatus | null {
+  if (a.status === 'waiting' || a.status === 'arrived') return unpaid(a) ? null : 'in_service'
+  if (a.status === 'in_service') return 'completed'
+  if (a.status === 'booked' || a.status === 'confirmed') return 'arrived'
+  return null
+}
+
+async function step(a: Appointment, status: AppointmentStatus): Promise<void> {
+  busyId.value = a.id
+  try {
+    await bookingsApi.setStatus(a.id, status)
+    toast.success(t(`bookings.done.${status}`))
+    await load()
+  } catch (e) {
+    const invalid = validationErrors(e)
+    toast.error(invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong')))
+  } finally {
+    busyId.value = null
+  }
+}
+
+function edit(appointment: Appointment): void {
+  selectedId.value = null
+  dialog.value = { open: true, walkIn: appointment.source === 'walk_in', appointment }
+}
+</script>
+
+<template>
+  <div>
+    <PageHeader :title="t('nav.bookings')">
+      <template #actions>
+        <select
+          v-if="branches.length > 1"
+          :value="branchId"
+          class="h-10 rounded-lg border border-line bg-surface px-3 text-sm"
+          :aria-label="t('bookings.branch')"
+          @change="choose(($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="b in branches" :key="b.id" :value="b.id">{{ local({ name_en: b.name_en, name_ar: b.name_ar }) }}</option>
+        </select>
+        <template v-if="canManage">
+          <AppButton :icon="CalendarPlus" @click="dialog = { open: true, walkIn: false, appointment: null }">{{
+            t('bookings.new_booking')
+          }}</AppButton>
+          <AppButton variant="primary" :icon="Footprints" @click="dialog = { open: true, walkIn: true, appointment: null }">{{
+            t('bookings.add_walk_in')
+          }}</AppButton>
+        </template>
+      </template>
+    </PageHeader>
+    <BookingTabs />
+
+    <!-- Who is free -->
+    <section v-if="board" class="mb-5" :aria-label="t('bookings.board.staff_now')">
+      <h2 class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">{{ t('bookings.board.staff_now') }}</h2>
+      <p v-if="!board.staff.length" class="text-sm text-muted">{{ t('bookings.board.no_one_working') }}</p>
+      <ul class="flex flex-wrap gap-2">
+        <li
+          v-for="member in board.staff"
+          :key="member.id"
+          class="flex items-center gap-2 rounded-full border py-1 ps-1 pe-3 text-sm"
+          :class="member.busy_until ? 'border-line bg-surface' : 'border-success/40 bg-success-soft'"
+        >
+          <span
+            class="grid size-7 place-items-center rounded-full text-xs font-semibold text-white"
+            :style="{ background: member.color ?? '#64748b' }"
+            >{{ local(member).slice(0, 1) }}</span
+          >
+          <span class="font-medium text-ink">{{ local(member) }}</span>
+          <span v-if="member.busy_until" class="text-xs text-muted" dir="auto">
+            {{
+              member.busy_with === 'time_off'
+                ? t('bookings.board.on_break_until', { time: clock(member.busy_until, timezone) })
+                : t('bookings.board.busy_until', { time: clock(member.busy_until, timezone) })
+            }}
+          </span>
+          <span v-else-if="member.free_until" class="text-xs text-success">{{
+            t('bookings.board.free_until', { time: clock(member.free_until, timezone) })
+          }}</span>
+        </li>
+      </ul>
+    </section>
+
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <section
+        v-for="column in columns"
+        :key="column.key"
+        class="flex min-h-48 flex-col rounded-(--radius-card) bg-surface-muted/60 p-3"
+        :aria-label="column.title"
+      >
+        <h2 class="mb-3 flex items-center justify-between px-1 text-sm font-semibold text-ink">
+          {{ column.title }} <span class="rounded-full bg-surface px-2 py-0.5 text-xs text-muted">{{ column.items.length }}</span>
+        </h2>
+        <p v-if="!column.items.length" class="px-1 text-sm text-subtle">{{ t(`bookings.board.empty_${column.key}`) }}</p>
+        <ul class="flex flex-col gap-2">
+          <li v-for="a in column.items" :key="a.id">
+            <article
+              class="cursor-pointer rounded-lg border border-line bg-surface p-3 shadow-sm hover:border-line-strong"
+              @click="selectedId = a.id"
+            >
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex min-w-0 items-center gap-2">
+                  <span
+                    v-if="a.queue_number"
+                    class="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white"
+                    >{{ a.queue_number }}</span
+                  >
+                  <p class="truncate font-medium text-ink">{{ clientName(a) }}</p>
+                </div>
+                <span class="flex shrink-0 gap-1">
+                  <AppBadge v-if="a.invoice_id && column.key !== 'done'" tone="success">{{ t('bookings.paid') }}</AppBadge>
+                  <AppBadge v-if="a.status !== column.key && column.key !== 'done'" :tone="statusTone[a.status]">{{
+                    t(`bookings.statuses.${a.status}`)
+                  }}</AppBadge>
+                </span>
+              </div>
+              <p class="mt-1 truncate text-sm text-ink-soft">{{ services(a) }}</p>
+              <p class="mt-1 flex items-center gap-1 text-xs text-muted">
+                {{ staffNames(a) }}
+                <Heart v-if="a.lines?.some((l) => l.staff_requested)" class="size-3 fill-brand text-brand" />
+              </p>
+              <p v-if="a.client?.allergies" class="mt-1 flex items-center gap-1 text-xs text-danger">
+                <AlertTriangle class="size-3" /> {{ a.client.allergies }}
+              </p>
+
+              <div class="mt-2 flex items-center justify-between gap-2 text-xs">
+                <span class="text-muted" dir="auto">
+                  <template v-if="column.key === 'waiting'">{{
+                    t('bookings.board.waiting_for', { time: duration(since(a.arrived_at ?? a.created_at), t) })
+                  }}</template>
+                  <template v-else-if="column.key === 'in_service'">{{
+                    t('bookings.board.ends_at', { time: clock(a.ends_at, timezone) })
+                  }}</template>
+                  <template v-else-if="column.key === 'expected'">
+                    <span :class="until(a.starts_at) < 0 ? 'font-medium text-danger' : ''">
+                      {{ clock(a.starts_at, timezone) }} ·
+                      {{
+                        until(a.starts_at) < 0
+                          ? t('bookings.board.late', { time: duration(-until(a.starts_at), t) })
+                          : t('bookings.board.in_minutes', { time: duration(until(a.starts_at), t) })
+                      }}
+                    </span>
+                  </template>
+                  <template v-else>{{ a.completed_at ? clock(a.completed_at, timezone) : '' }}</template>
+                </span>
+                <AppButton
+                  v-if="['waiting', 'arrived'].includes(a.status) && unpaid(a) && session.can('sales.sell')"
+                  size="sm"
+                  variant="primary"
+                  :to="{ name: 'pos', query: { appointment: a.id } }"
+                  @click.stop
+                >
+                  {{ t('bookings.take_payment') }}
+                </AppButton>
+                <AppButton
+                  v-else-if="canManage && quickStep(a)"
+                  size="sm"
+                  :variant="quickStep(a) === 'arrived' ? 'secondary' : 'primary'"
+                  :loading="busyId === a.id"
+                  @click.stop="step(a, quickStep(a)!)"
+                >
+                  {{ t(`bookings.actions.${quickStep(a)}`) }}
+                </AppButton>
+              </div>
+            </article>
+          </li>
+        </ul>
+        <RouterLink
+          v-if="column.key === 'expected' && laterToday > 0"
+          :to="{ name: 'bookings.calendar' }"
+          class="mt-3 px-1 text-sm text-primary hover:underline"
+        >
+          {{ t('bookings.board.later_today', { count: laterToday }, laterToday) }}
+        </RouterLink>
+      </section>
+    </div>
+
+    <AppointmentPanel :appointment-id="selectedId" :timezone="timezone" @close="selectedId = null" @changed="load" @edit="edit" />
+    <AppointmentDialog
+      v-if="branchId"
+      v-model:open="dialog.open"
+      :branch-id="branchId"
+      :timezone="timezone"
+      :walk-in="dialog.walkIn"
+      :appointment="dialog.appointment"
+      :date="board?.date"
+      @saved="load"
+    />
+  </div>
+</template>

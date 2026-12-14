@@ -1,0 +1,292 @@
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { errorMessage, http, validationErrors } from '@/app/http'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppCheckbox from '@/components/ui/AppCheckbox.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import { useFormat } from '@/composables/useFormat'
+import { useToast } from '@/composables/useToast'
+import { useSession } from '@/modules/auth/session'
+import { useSettings } from '@/modules/settings/store'
+import type { Branch, CommissionType } from '@/types/api'
+
+const { t, locale } = useI18n()
+const toast = useToast()
+const session = useSession()
+const settings = useSettings()
+const format = useFormat()
+
+const loaded = ref(false)
+const saving = ref(false)
+const errors = ref<Record<string, string>>({})
+const form = reactive<{
+  commission_type: CommissionType
+  commission_value: string
+  vat_rate: string
+  costing_include_salary: boolean
+  costing_include_overheads: boolean
+  costing_adjust_usage: boolean
+  costing_hours_per_month: string
+  booking_slot_minutes: number
+  pay_before_start: boolean
+  gift_card_months: number
+  pos_require_shift: boolean
+}>({
+  commission_type: 'percent',
+  commission_value: '0',
+  vat_rate: '15',
+  costing_include_salary: false,
+  costing_include_overheads: false,
+  costing_adjust_usage: false,
+  costing_hours_per_month: '208',
+  booking_slot_minutes: 15,
+  pay_before_start: true,
+  gift_card_months: 12,
+  pos_require_shift: false,
+})
+
+/** Branch running costs, edited here because they only matter for costing. */
+const branches = ref<Branch[]>([])
+const branchCosts = reactive<Record<string, { monthly_overheads: string; stations: string }>>({})
+const canEditBranches = computed(() => session.can('branches.manage'))
+
+onMounted(async () => {
+  const [values, branchList] = await Promise.all([settings.load(true), http.get<{ data: Branch[] }>('/branches')])
+  Object.assign(form, {
+    ...values,
+    commission_value: String(values.commission_value),
+    vat_rate: String(values.vat_rate),
+    costing_hours_per_month: String(values.costing_hours_per_month),
+    booking_slot_minutes: Number(values.booking_slot_minutes ?? 15),
+    pay_before_start: values.pay_before_start ?? true,
+    gift_card_months: Number(values.gift_card_months ?? 12),
+    pos_require_shift: Boolean(values.pos_require_shift ?? false),
+  })
+  branches.value = branchList.data.data
+  for (const branch of branches.value) {
+    branchCosts[branch.id] = { monthly_overheads: branch.monthly_overheads ?? '', stations: branch.stations ? String(branch.stations) : '' }
+  }
+  loaded.value = true
+})
+
+/** Cost of one chair-minute at a branch, as the costing uses it. */
+function perChairMinute(branchId: string): string | null {
+  const cost = branchCosts[branchId]
+  const overheads = Number(cost?.monthly_overheads)
+  const stations = Number(cost?.stations)
+  const minutes = Number(form.costing_hours_per_month) * 60
+  if (!overheads || !stations || !minutes) return null
+  return format.money(overheads / (stations * minutes))
+}
+
+async function save(): Promise<void> {
+  saving.value = true
+  errors.value = {}
+  try {
+    await settings.save({ ...form })
+    if (canEditBranches.value) {
+      await Promise.all(
+        branches.value
+          .filter(
+            (b) =>
+              (b.monthly_overheads ?? '') !== branchCosts[b.id]!.monthly_overheads ||
+              String(b.stations ?? '') !== branchCosts[b.id]!.stations,
+          )
+          .map(async (b) => {
+            const cost = branchCosts[b.id]!
+            const { data } = await http.patch<Branch>(`/branches/${b.id}`, {
+              monthly_overheads: cost.monthly_overheads === '' ? null : cost.monthly_overheads,
+              stations: cost.stations === '' ? null : Number(cost.stations),
+            })
+            Object.assign(b, data)
+          }),
+      )
+    }
+    toast.success(t('settings.saved'))
+  } catch (error) {
+    const invalid = validationErrors(error)
+    if (invalid) errors.value = Object.fromEntries(Object.entries(invalid.errors).map(([key, value]) => [key, value[0] ?? '']))
+    else toast.error(errorMessage(error, t('common.something_wrong')))
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <form novalidate @submit.prevent="save">
+    <PageHeader :title="t('settings.title')">
+      <template #actions>
+        <AppButton type="submit" variant="primary" :loading="saving" :disabled="!loaded">{{ t('common.save') }}</AppButton>
+      </template>
+    </PageHeader>
+
+    <div v-if="!loaded" class="grid h-64 place-items-center"><AppSpinner class="size-6 text-muted" /></div>
+    <div v-else class="grid gap-6 xl:grid-cols-3">
+      <AppCard :title="t('settings.commission')" class="xl:col-span-2">
+        <p class="mb-4 text-sm text-ink-soft">{{ t('settings.commission_intro') }}</p>
+        <div class="flex flex-wrap items-end gap-3">
+          <label class="block">
+            <span class="mb-1.5 block text-sm font-medium text-ink-soft">{{ t('commission.type') }}</span>
+            <select v-model="form.commission_type" class="h-10 rounded-lg border border-line bg-surface px-3 text-sm">
+              <option value="percent">{{ t('commission.percent') }}</option>
+              <option value="fixed">{{ t('commission.fixed') }}</option>
+            </select>
+          </label>
+          <label class="block">
+            <span class="mb-1.5 block text-sm font-medium text-ink-soft">{{ t('commission.value') }}</span>
+            <span class="relative block">
+              <input
+                v-model="form.commission_value"
+                type="number"
+                min="0"
+                step="0.01"
+                dir="ltr"
+                class="h-10 w-40 rounded-lg border bg-surface ps-3 pe-10 text-sm"
+                :class="errors.commission_value ? 'border-danger' : 'border-line'"
+              />
+              <span class="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs text-muted">{{
+                form.commission_type === 'percent' ? '%' : t('common.sar')
+              }}</span>
+            </span>
+          </label>
+        </div>
+        <p v-if="errors.commission_value" class="mt-1 text-xs text-danger">{{ errors.commission_value }}</p>
+        <p class="mt-2 text-xs text-muted">{{ t('settings.commission_base') }}</p>
+
+        <h3 class="mt-6 mb-3 text-sm font-semibold text-ink">{{ t('settings.priority_title') }}</h3>
+        <ol class="grid gap-2 sm:grid-cols-3">
+          <li v-for="(step, index) in ['staff', 'service', 'default']" :key="step" class="rounded-lg border border-line p-3">
+            <span class="text-xs font-semibold text-muted">{{ index + 1 }}</span>
+            <p class="font-medium text-ink">{{ t(`settings.priority.${step}`) }}</p>
+            <p class="mt-1 text-xs text-muted">{{ t(`settings.priority.${step}_hint`) }}</p>
+          </li>
+        </ol>
+        <p class="mt-3 text-xs text-muted">{{ t('settings.salary_only_note') }}</p>
+      </AppCard>
+
+      <AppCard :title="t('settings.tax')">
+        <AppInput
+          v-model="form.vat_rate"
+          :label="t('settings.vat_rate')"
+          type="number"
+          dir="ltr"
+          :hint="t('settings.vat_hint')"
+          :error="errors.vat_rate"
+        />
+      </AppCard>
+
+      <AppCard :title="t('settings.bookings')">
+        <label class="block">
+          <span class="mb-1.5 block text-sm font-medium text-ink-soft">{{ t('settings.slot_minutes') }}</span>
+          <select v-model.number="form.booking_slot_minutes" class="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm">
+            <option v-for="m in [5, 10, 15, 20, 30, 60]" :key="m" :value="m">{{ t('bookings.duration_m', { m }) }}</option>
+          </select>
+          <span class="mt-1.5 block text-xs text-muted">{{ t('settings.slot_hint') }}</span>
+        </label>
+        <AppInput
+          v-model.number="form.gift_card_months"
+          class="mt-4"
+          type="number"
+          dir="ltr"
+          :label="t('settings.gift_card_months')"
+          :hint="t('settings.gift_card_months_hint')"
+          :error="errors.gift_card_months"
+        />
+        <AppCheckbox
+          v-model="form.pay_before_start"
+          class="mt-4"
+          :label="t('settings.pay_before_start')"
+          :description="t('settings.pay_before_start_hint')"
+        />
+        <AppCheckbox
+          v-model="form.pos_require_shift"
+          class="mt-4"
+          :label="t('settings.pos_require_shift')"
+          :description="t('settings.pos_require_shift_hint')"
+        />
+      </AppCard>
+
+      <AppCard :title="t('settings.costing')" class="xl:col-span-2">
+        <p class="mb-4 text-sm text-ink-soft">{{ t('settings.costing_intro') }}</p>
+        <div class="space-y-4">
+          <AppCheckbox
+            v-model="form.costing_include_salary"
+            :label="t('settings.include_salary')"
+            :description="t('settings.include_salary_hint')"
+          />
+          <AppCheckbox
+            v-model="form.costing_include_overheads"
+            :label="t('settings.include_overheads')"
+            :description="t('settings.include_overheads_hint')"
+          />
+          <AppCheckbox
+            v-model="form.costing_adjust_usage"
+            :label="t('settings.adjust_usage')"
+            :description="t('settings.adjust_usage_hint')"
+          />
+        </div>
+
+        <div class="mt-5 max-w-xs">
+          <AppInput
+            v-model="form.costing_hours_per_month"
+            type="number"
+            min="1"
+            dir="ltr"
+            :label="t('settings.hours_per_month')"
+            :hint="t('settings.hours_per_month_hint')"
+            :error="errors.costing_hours_per_month"
+          />
+        </div>
+
+        <div v-if="form.costing_include_overheads" class="mt-6">
+          <h3 class="mb-1 text-sm font-semibold text-ink">{{ t('settings.branch_costs') }}</h3>
+          <p class="mb-3 text-xs text-muted">{{ t('settings.branch_costs_hint') }}</p>
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-line text-xs text-muted">
+                <th class="py-2 text-start font-semibold">{{ t('nav.branches') }}</th>
+                <th class="py-2 text-start font-semibold">{{ t('settings.monthly_overheads') }}</th>
+                <th class="py-2 text-start font-semibold">{{ t('settings.stations') }}</th>
+                <th class="py-2 text-end font-semibold">{{ t('settings.per_chair_minute') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="branch in branches" :key="branch.id" class="border-b border-line last:border-0">
+                <td class="py-2 pe-3">{{ locale === 'ar' ? branch.name_ar : branch.name_en }}</td>
+                <td class="py-2 pe-3">
+                  <input
+                    v-model="branchCosts[branch.id]!.monthly_overheads"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    dir="ltr"
+                    :disabled="!canEditBranches"
+                    class="h-9 w-36 rounded-lg border border-line px-2"
+                    :aria-label="`${t('settings.monthly_overheads')} – ${branch.name_en}`"
+                  />
+                </td>
+                <td class="py-2 pe-3">
+                  <input
+                    v-model="branchCosts[branch.id]!.stations"
+                    type="number"
+                    min="1"
+                    dir="ltr"
+                    :disabled="!canEditBranches"
+                    class="h-9 w-20 rounded-lg border border-line px-2"
+                    :aria-label="`${t('settings.stations')} – ${branch.name_en}`"
+                  />
+                </td>
+                <td class="py-2 text-end text-muted" dir="ltr">{{ perChairMinute(branch.id) ?? '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </AppCard>
+    </div>
+  </form>
+</template>

@@ -1,0 +1,124 @@
+import { http } from '@/app/http'
+import type {
+  Appointment,
+  AppointmentSource,
+  AppointmentStatus,
+  Availability,
+  BookingOptions,
+  Branch,
+  CalendarDay,
+  Client,
+  Paginated,
+  QueueBoard,
+  TimeOff,
+} from '@/types/api'
+
+export interface AppointmentLineInput {
+  service_id: string
+  staff_member_id: string | null
+  staff_requested?: boolean
+  start?: string | null
+  duration_minutes?: number | null
+}
+
+export interface AppointmentInput {
+  branch_id: string
+  client_id?: string | null
+  client?: { first_name: string; last_name?: string | null; mobile: string; gender?: 'female' | 'male' | null } | null
+  guest_name?: string | null
+  walk_in?: boolean
+  start_now?: boolean
+  status?: 'booked' | 'confirmed'
+  source?: Exclude<AppointmentSource, 'walk_in'>
+  date?: string
+  notes?: string | null
+  lines: AppointmentLineInput[]
+}
+
+const optionsCache = new Map<string, Promise<BookingOptions>>()
+
+export const bookingsApi = {
+  async branches(): Promise<Branch[]> {
+    const { data } = await http.get<{ data: Branch[] }>('/branches', { params: { sort: 'created_at' } })
+    return data.data.filter((b) => b.is_active)
+  },
+  async calendar(branchId: string, date: string, cancelled = false): Promise<CalendarDay> {
+    const { data } = await http.get<{ data: CalendarDay }>('/bookings/calendar', {
+      params: { branch_id: branchId, date, cancelled: cancelled ? 1 : 0 },
+    })
+    return data.data
+  },
+  /** Services and staff of a branch for the booking form; kept for the page's lifetime. */
+  options(branchId: string, fresh = false): Promise<BookingOptions> {
+    if (fresh || !optionsCache.has(branchId)) {
+      const request = http
+        .get<{ data: BookingOptions }>('/bookings/options', { params: { branch_id: branchId } })
+        .then(({ data }) => data.data)
+      request.catch(() => optionsCache.delete(branchId))
+      optionsCache.set(branchId, request)
+    }
+    return optionsCache.get(branchId)!
+  },
+  async availability(params: {
+    branch_id: string
+    date: string
+    service_id: string
+    staff_member_id?: string | null
+    duration_minutes?: number | null
+    except?: string | null
+  }): Promise<Availability> {
+    const { data } = await http.get<{ data: Availability }>('/bookings/availability', { params })
+    return data.data
+  },
+  async queue(branchId: string): Promise<QueueBoard> {
+    const { data } = await http.get<{ data: QueueBoard }>('/bookings/queue', { params: { branch_id: branchId } })
+    return data.data
+  },
+  async get(id: string): Promise<Appointment> {
+    const { data } = await http.get<Appointment>(`/appointments/${id}`)
+    return data
+  },
+  async create(input: AppointmentInput): Promise<Appointment> {
+    const { data } = await http.post<Appointment>('/appointments', input)
+    return data
+  },
+  async update(id: string, input: AppointmentInput): Promise<Appointment> {
+    const { data } = await http.patch<Appointment>(`/appointments/${id}`, input)
+    return data
+  },
+  async setStatus(
+    id: string,
+    status: AppointmentStatus,
+    extra: { reason?: string | null; staff?: (string | null)[] } = {},
+  ): Promise<Appointment> {
+    const { data } = await http.post<Appointment>(`/appointments/${id}/status`, { status, ...extra })
+    return data
+  },
+  async move(id: string, input: { line_id: string; date: string; start: string; staff_member_id?: string | null }): Promise<Appointment> {
+    const { data } = await http.post<Appointment>(`/appointments/${id}/move`, input)
+    return data
+  },
+  async addTimeOff(input: {
+    staff_member_id: string
+    branch_id: string
+    date: string
+    start: string
+    end: string
+    reason?: string | null
+  }): Promise<TimeOff> {
+    const { data } = await http.post<{ data: TimeOff }>('/bookings/time-off', input)
+    return data.data
+  },
+  async removeTimeOff(id: string): Promise<void> {
+    await http.delete(`/bookings/time-off/${id}`)
+  },
+  async findClients(term: string): Promise<Client[]> {
+    // A term of digits (Latin or Arabic) is a mobile number; anything else is a name.
+    const compact = term.replace(/[\s+\-()]/g, '')
+    const field = /^[0-9\u0660-\u0669]{3,}$/.test(compact) ? 'mobile' : 'name'
+    const { data } = await http.get<Paginated<Client>>('/clients', {
+      params: { per_page: 8, q: JSON.stringify({ filters: [], fields: [{ key: field, values: [{ label: term.trim() }] }] }) },
+    })
+    return data.data
+  },
+}

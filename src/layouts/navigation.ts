@@ -1,0 +1,39 @@
+import {
+  Boxes,
+  CalendarDays,
+  ChartColumn,
+  LayoutDashboard,
+  ReceiptText,
+  Scissors,
+  Settings,
+  ShoppingCart,
+  Store,
+  Tag,
+  Users,
+  UserCog,
+  type LucideIcon,
+} from 'lucide-vue-next'
+import type { RouteLocationRaw } from 'vue-router'
+
+export interface NavItem {
+  key: string
+  label: string
+  icon: LucideIcon
+  to: RouteLocationRaw
+  permission?: string
+}
+
+export const navigation: NavItem[] = [
+  { key: 'dashboard', label: 'nav.dashboard', icon: LayoutDashboard, to: { name: 'dashboard' } },
+  { key: 'pos', label: 'nav.pos', icon: ShoppingCart, to: { name: 'pos' }, permission: 'sales.sell' },
+  { key: 'bookings', label: 'nav.bookings', icon: CalendarDays, to: { name: 'bookings' }, permission: 'bookings.view' },
+  { key: 'clients', label: 'nav.clients', icon: Users, to: { name: 'clients' }, permission: 'clients.view' },
+  { key: 'services', label: 'nav.services', icon: Scissors, to: { name: 'services' }, permission: 'services.view' },
+  { key: 'offers', label: 'nav.offers', icon: Tag, to: { name: 'offers' }, permission: 'sales.view' },
+  { key: 'staff', label: 'nav.staff', icon: UserCog, to: { name: 'staff' }, permission: 'staff.view' },
+  { key: 'inventory', label: 'nav.inventory', icon: Boxes, to: { name: 'inventory' }, permission: 'inventory.view' },
+  { key: 'reports', label: 'nav.reports', icon: ChartColumn, to: { name: 'reports' }, permission: 'reports.view' },
+  { key: 'branches', label: 'nav.branches', icon: Store, to: { name: 'branches' }, permission: 'branches.view' },
+  { key: 'zatca', label: 'nav.zatca', icon: ReceiptText, to: { name: 'zatca' }, permission: 'zatca.manage' },
+  { key: 'settings', label: 'nav.settings', icon: Settings, to: { name: 'settings' }, permission: 'settings.manage' },
+]
