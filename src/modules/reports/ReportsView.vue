@@ -352,7 +352,8 @@ function cell(row: Record<string, string | number | null>, col: Col): string {
     case 'last_visit':
       return row[col.key] ? format.date(String(row[col.key])) : '—'
     case 'issued_at':
-      return String(row.issued_at ?? '')
+    case 'code':
+      return String(row[col.key] ?? '')
     case 'staff':
       return local(row.staff_en, row.staff_ar)
     case 'service':
