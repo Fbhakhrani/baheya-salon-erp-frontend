@@ -12,7 +12,7 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import ColorInput from '@/components/ui/ColorInput.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
@@ -167,7 +167,7 @@ async function remove(): Promise<void> {
       </template>
     </PageHeader>
 
-    <div v-if="loading" class="grid h-64 place-items-center"><AppSpinner class="size-6 text-muted" /></div>
+    <PageLoader v-if="loading" />
     <fieldset v-else :disabled="!canEdit" class="grid gap-6 xl:grid-cols-3">
       <div class="space-y-6 xl:col-span-2">
         <AppCard :title="t('staff.details')">

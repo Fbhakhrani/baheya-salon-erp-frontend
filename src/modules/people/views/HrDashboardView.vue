@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import AppCard from '@/components/ui/AppCard.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useSession } from '@/modules/auth/session'
@@ -32,7 +32,7 @@ onMounted(async () => {
     <PageHeader :title="t('hr.title')" :subtitle="t('hr.subtitle')" />
     <PeopleTabs />
 
-    <div v-if="!stats" class="grid place-items-center py-20"><AppSpinner /></div>
+    <PageLoader v-if="!stats" />
     <template v-else>
       <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile :label="t('hr.headcount')" :value="stats.headcount" :hint="t('hr.on_probation', { n: stats.by_status.probation ?? 0 })" />

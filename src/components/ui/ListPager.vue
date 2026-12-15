@@ -33,10 +33,13 @@ function commit(): void {
 }
 
 const go = (page: number) => emit('change', page, props.meta.per_page)
+
+/** 124609 -> 124,609 */
+const n = (value: number | null | undefined) => (value ?? 0).toLocaleString('en')
 </script>
 
 <template>
-  <div class="flex shrink-0 items-center gap-2 text-sm text-ink-soft">
+  <div v-if="meta.total" class="flex shrink-0 items-center gap-2 text-sm text-ink-soft">
     <span>
       <input
         v-if="editing"
@@ -50,9 +53,9 @@ const go = (page: number) => emit('change', page, props.meta.per_page)
         @blur="commit"
       />
       <button v-else type="button" class="rounded px-1 hover:bg-surface-muted" dir="ltr" :title="t('search.edit_range')" @click="edit">
-        {{ meta.from ?? 0 }}-{{ meta.to ?? 0 }}
+        {{ n(meta.from) }}-{{ n(meta.to) }}
       </button>
-      / <span dir="ltr">{{ meta.total }}</span>
+      / <span dir="ltr">{{ n(meta.total) }}</span>
     </span>
     <span class="inline-flex overflow-hidden rounded-lg border border-line">
       <button

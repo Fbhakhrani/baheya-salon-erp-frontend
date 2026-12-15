@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppInput from '@/components/ui/AppInput.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useToast } from '@/composables/useToast'
 import { hrApi, lifecycleApi } from '../api'
@@ -81,7 +81,7 @@ async function withdraw(): Promise<void> {
 
 <template>
   <div>
-    <div v-if="!settlement" class="grid place-items-center py-20"><AppSpinner /></div>
+    <PageLoader v-if="!settlement" />
     <template v-else>
       <PageHeader :title="t('hr.end_of_service')" :subtitle="name(settlement.employee)">
         <template #actions>

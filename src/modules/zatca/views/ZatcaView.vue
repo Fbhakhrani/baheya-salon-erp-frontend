@@ -8,7 +8,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppInput from '@/components/ui/AppInput.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
@@ -102,8 +102,13 @@ async function saveSeller(): Promise<void> {
   }
 }
 
+/** Red only after a save was refused; what ZATCA still needs shows as a hint until then. */
 function fieldError(field: string): string | undefined {
-  return sellerErrors.value[field] || missing.value[field] || undefined
+  return sellerErrors.value[field] || undefined
+}
+
+function fieldHint(field: string): string | undefined {
+  return missing.value[field] || undefined
 }
 
 // Onboarding one branch.
@@ -167,7 +172,7 @@ const statuses: ZatcaDocumentStatus[] = ['reported', 'warning', 'pending', 'reje
       </template>
     </PageHeader>
 
-    <div v-if="!status" class="grid h-64 place-items-center"><AppSpinner class="size-6 text-muted" /></div>
+    <PageLoader v-if="!status" />
     <div v-else class="grid gap-6">
       <div
         v-if="status.environment !== 'production'"
@@ -181,12 +186,20 @@ const statuses: ZatcaDocumentStatus[] = ['reported', 'warning', 'pending', 'reje
         <p class="mb-4 text-sm text-ink-soft">{{ t('zatca.seller_intro') }}</p>
         <form v-if="company" novalidate class="grid gap-4" @submit.prevent="saveSeller">
           <div class="grid gap-4 sm:grid-cols-2">
-            <AppInput v-model="seller.legal_name_en" :label="t('zatca.fields.legal_name_en')" :error="fieldError('legal_name_en')" />
+            <AppInput
+              v-model="seller.legal_name_en"
+              :label="t('zatca.fields.legal_name_en')"
+              :error="fieldError('legal_name_en')"
+              :hint="fieldHint('legal_name_en')"
+              :required="!!fieldHint('legal_name_en')"
+            />
             <AppInput
               v-model="seller.legal_name_ar"
               :label="t('zatca.fields.legal_name_ar')"
               dir="rtl"
               :error="fieldError('legal_name_ar')"
+              :hint="fieldHint('legal_name_ar')"
+              :required="!!fieldHint('legal_name_ar')"
             />
             <AppInput
               v-model="seller.vat_number"
@@ -195,6 +208,8 @@ const statuses: ZatcaDocumentStatus[] = ['reported', 'warning', 'pending', 'reje
               inputmode="numeric"
               maxlength="15"
               :error="fieldError('vat_number')"
+              :hint="fieldHint('vat_number')"
+              :required="!!fieldHint('vat_number')"
             />
             <AppInput
               v-model="seller.cr_number"
@@ -203,12 +218,20 @@ const statuses: ZatcaDocumentStatus[] = ['reported', 'warning', 'pending', 'reje
               inputmode="numeric"
               maxlength="10"
               :error="fieldError('cr_number')"
+              :hint="fieldHint('cr_number')"
+              :required="!!fieldHint('cr_number')"
             />
           </div>
           <h3 class="mt-2 text-sm font-semibold text-ink">{{ t('zatca.national_address') }}</h3>
           <div class="grid gap-4 sm:grid-cols-3">
             <div class="sm:col-span-2">
-              <AppInput v-model="seller.street" :label="t('zatca.fields.street')" :error="fieldError('street')" />
+              <AppInput
+                v-model="seller.street"
+                :label="t('zatca.fields.street')"
+                :error="fieldError('street')"
+                :hint="fieldHint('street')"
+                :required="!!fieldHint('street')"
+              />
             </div>
             <AppInput
               v-model="seller.building_number"
@@ -217,9 +240,23 @@ const statuses: ZatcaDocumentStatus[] = ['reported', 'warning', 'pending', 'reje
               inputmode="numeric"
               maxlength="4"
               :error="fieldError('building_number')"
+              :hint="fieldHint('building_number')"
+              :required="!!fieldHint('building_number')"
             />
-            <AppInput v-model="seller.district" :label="t('zatca.fields.district')" :error="fieldError('district')" />
-            <AppInput v-model="seller.city" :label="t('zatca.fields.city')" :error="fieldError('city')" />
+            <AppInput
+              v-model="seller.district"
+              :label="t('zatca.fields.district')"
+              :error="fieldError('district')"
+              :hint="fieldHint('district')"
+              :required="!!fieldHint('district')"
+            />
+            <AppInput
+              v-model="seller.city"
+              :label="t('zatca.fields.city')"
+              :error="fieldError('city')"
+              :hint="fieldHint('city')"
+              :required="!!fieldHint('city')"
+            />
             <AppInput
               v-model="seller.postal_code"
               :label="t('zatca.fields.postal_code')"
@@ -227,6 +264,8 @@ const statuses: ZatcaDocumentStatus[] = ['reported', 'warning', 'pending', 'reje
               inputmode="numeric"
               maxlength="5"
               :error="fieldError('postal_code')"
+              :hint="fieldHint('postal_code')"
+              :required="!!fieldHint('postal_code')"
             />
             <AppInput
               v-model="seller.additional_number"
@@ -234,7 +273,7 @@ const statuses: ZatcaDocumentStatus[] = ['reported', 'warning', 'pending', 'reje
               dir="ltr"
               inputmode="numeric"
               maxlength="4"
-              :hint="t('zatca.optional')"
+              :hint="fieldHint('additional_number') ?? t('zatca.optional')"
               :error="fieldError('additional_number')"
             />
           </div>

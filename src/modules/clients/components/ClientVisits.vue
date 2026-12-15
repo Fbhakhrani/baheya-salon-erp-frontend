@@ -43,7 +43,7 @@ function next(): void {
 
 <template>
   <AppCard :title="t('clients.visit_history')" :padded="false">
-    <div v-if="!summary" class="grid place-items-center py-10"><AppSpinner /></div>
+    <div v-if="!summary" class="grid place-items-center py-10"><AppSpinner class="text-muted" /></div>
     <template v-else>
       <p v-if="!summary.visits" class="p-5 text-sm text-muted">{{ t('clients.no_visits') }}</p>
       <template v-else>

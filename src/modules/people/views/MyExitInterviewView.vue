@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import AppCard from '@/components/ui/AppCard.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { exitApi } from '../api'
 import ExitInterviewForm from '../components/ExitInterviewForm.vue'
@@ -17,7 +17,7 @@ onMounted(async () => (data.value = await exitApi.mine()))
 <template>
   <div>
     <PageHeader :title="t('hr.exit.title')" :subtitle="t('hr.exit.my_hint')" />
-    <div v-if="!data" class="grid place-items-center py-20"><AppSpinner /></div>
+    <PageLoader v-if="!data" />
     <AppCard v-else-if="!data.data"
       ><p class="text-sm text-muted">{{ t('hr.exit.not_leaving') }}</p></AppCard
     >

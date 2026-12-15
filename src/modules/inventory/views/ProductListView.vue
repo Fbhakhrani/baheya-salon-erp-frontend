@@ -48,7 +48,9 @@ onMounted(() => void list.init())
   <div>
     <PageHeader
       :title="t('nav.inventory')"
-      :subtitle="list.total.value !== null ? t('inventory.product_count', { count: list.total.value }, list.total.value) : undefined"
+      :subtitle="
+        list.total.value !== null ? t('inventory.product_count', { count: format.number(list.total.value) }, list.total.value) : undefined
+      "
     >
       <template #actions>
         <AppButton

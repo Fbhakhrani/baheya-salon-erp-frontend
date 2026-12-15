@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import { hrApi, meApi } from '../api'
 import PrintSheet from '../components/PrintSheet.vue'
 import type { Letter } from '../types'
@@ -99,7 +99,7 @@ const body = computed(() => {
 </script>
 
 <template>
-  <div v-if="!letter" class="grid min-h-screen place-items-center"><AppSpinner /></div>
+  <PageLoader v-if="!letter" screen />
   <PrintSheet v-else :title="L(titles[letter.type]![0], titles[letter.type]![1])" :company="letter.company" :lang="ar ? 'ar' : 'en'">
     <div class="mb-6 flex justify-between text-xs text-muted">
       <span>{{ L('Ref.', 'الرقم') }}: {{ letter.code }}</span>

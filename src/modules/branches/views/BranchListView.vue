@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { http } from '@/app/http'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppCard from '@/components/ui/AppCard.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import type { Branch } from '@/types/api'
@@ -24,7 +24,7 @@ onMounted(async () => {
 <template>
   <div>
     <PageHeader :title="t('branches.title')" />
-    <div v-if="!branches" class="grid h-64 place-items-center"><AppSpinner class="size-6 text-muted" /></div>
+    <PageLoader v-if="!branches" />
     <div v-else class="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
       <AppCard v-for="branch in branches" :key="branch.id">
         <div class="flex items-start justify-between gap-3">

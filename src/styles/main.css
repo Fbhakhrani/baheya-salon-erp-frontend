@@ -61,3 +61,71 @@
 @utility menu-item {
   @apply flex w-full items-center gap-2 px-3 py-1.5 text-start text-sm text-ink hover:bg-surface-muted;
 }
+
+/*
+ * A row of tabs. On a narrow screen it scrolls sideways (swipe, or the mouse wheel), but never
+ * shows a scroll bar; the active tab's underline overlaps the bottom border without making the
+ * row scroll up and down.
+ */
+@utility tab-bar {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* A thin scroll bar that only shows while the pointer is over the area (the side menu). */
+@utility scroll-thin {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+
+  &:hover {
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: transparent;
+  }
+
+  &:hover::-webkit-scrollbar-thumb {
+    background: var(--color-line-strong);
+  }
+}
+
+/* The company icon breathing while a page loads. */
+@keyframes page-loader-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+}
+
+@utility animate-page-loader {
+  animation: page-loader-pulse 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/* The bottom line of a tab row, drawn inside it so the active tab's underline can cover it. */
+@utility tab-bar-line {
+  box-shadow: inset 0 -1px 0 var(--color-line);
+}

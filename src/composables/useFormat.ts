@@ -8,7 +8,10 @@ export function useFormat() {
 
   function date(value: string | null | undefined): string {
     if (!value) return '—'
-    return new Intl.DateTimeFormat(tag(), { calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(value))
+    // en-GB writes September as "Sept"; keep every month to three letters.
+    return new Intl.DateTimeFormat(tag(), { calendar: 'gregory', day: 'numeric', month: 'short', year: 'numeric' })
+      .format(new Date(value))
+      .replace('Sept', 'Sep')
   }
 
   function hijri(value: string | null | undefined): string {
@@ -24,6 +27,12 @@ export function useFormat() {
     return new Intl.NumberFormat(tag(), { style: 'currency', currency, maximumFractionDigits: 2 }).format(Number(value))
   }
 
+  /** Whole numbers with thousands separators: 124609 -> 124,609. */
+  function number(value: number | string | null | undefined): string {
+    if (value === null || value === undefined || value === '') return '—'
+    return Number(value).toLocaleString('en', { maximumFractionDigits: 2 })
+  }
+
   /** +966551234567 -> 055 123 4567 for Saudi numbers; other numbers unchanged. */
   function phone(value: string | null | undefined): string {
     if (!value) return '—'
@@ -31,5 +40,5 @@ export function useFormat() {
     return match ? `0${match[1]} ${match[2]} ${match[3]}` : value
   }
 
-  return { date, hijri, money, phone }
+  return { date, hijri, money, number, phone }
 }

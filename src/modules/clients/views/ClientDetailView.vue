@@ -7,7 +7,7 @@ import { errorMessage } from '@/app/http'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
@@ -52,7 +52,7 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-  <div v-if="!client" class="grid h-64 place-items-center"><AppSpinner class="size-6 text-muted" /></div>
+  <PageLoader v-if="!client" />
   <div v-else>
     <PageHeader :title="name" :subtitle="client.code">
       <template #actions>

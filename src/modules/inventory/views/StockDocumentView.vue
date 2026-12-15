@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { inventoryApi } from '@/modules/inventory/api'
@@ -35,7 +35,7 @@ onMounted(async () => {
     </PageHeader>
     <InventoryTabs />
 
-    <div v-if="!document" class="grid h-64 place-items-center"><AppSpinner class="size-6 text-muted" /></div>
+    <PageLoader v-if="!document" />
     <div v-else class="space-y-6">
       <AppCard>
         <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">

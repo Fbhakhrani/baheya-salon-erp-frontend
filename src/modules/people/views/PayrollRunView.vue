@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import type { Column } from '@/components/ui/ListTable.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
@@ -79,7 +79,7 @@ const open = (slip: Payslip) => router.push({ name: 'print.payslip', params: { r
 
 <template>
   <div>
-    <div v-if="!run" class="grid place-items-center py-20"><AppSpinner /></div>
+    <PageLoader v-if="!run" />
     <template v-else>
       <PageHeader
         :title="`${t('hr.payroll')} — ${month(run.month)}`"

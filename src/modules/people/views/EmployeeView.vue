@@ -6,7 +6,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppInput from '@/components/ui/AppInput.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import type { Column } from '@/components/ui/ListTable.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
@@ -200,7 +200,7 @@ const activeSeparation = computed(() => employee.value?.separations?.find((s) =>
 
 <template>
   <div>
-    <div v-if="!employee" class="grid place-items-center py-20"><AppSpinner /></div>
+    <PageLoader v-if="!employee" />
     <template v-else>
       <PageHeader :title="name(e)" :subtitle="`${e.code} · ${name(e.position) || t('hr.no_position')} · ${name(e.branch)}`">
         <template #actions>
@@ -223,13 +223,14 @@ const activeSeparation = computed(() => employee.value?.separations?.find((s) =>
       </PageHeader>
       <PeopleTabs />
 
-      <div class="mb-5 flex gap-2 overflow-x-auto">
+      <div v-tab-bar class="mb-5 tab-bar gap-2">
         <button
           v-for="item in tabs"
           :key="item.key"
           type="button"
           class="rounded-full px-4 py-1.5 text-sm whitespace-nowrap"
           :class="tab === item.key ? 'bg-ink text-white' : 'bg-surface text-ink-soft hover:bg-surface-muted'"
+          :data-active="tab === item.key"
           @click="tab = item.key"
         >
           {{ item.label }}

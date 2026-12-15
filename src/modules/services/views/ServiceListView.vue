@@ -43,7 +43,7 @@ onMounted(() => void list.init())
   <div>
     <PageHeader
       :title="t('services.title')"
-      :subtitle="list.total.value !== null ? t('services.count', { count: list.total.value }, list.total.value) : undefined"
+      :subtitle="list.total.value !== null ? t('services.count', { count: format.number(list.total.value) }, list.total.value) : undefined"
     >
       <template #actions>
         <AppButton :icon="FolderTree" :to="{ name: 'services.categories' }">{{ t('categories.title') }}</AppButton>

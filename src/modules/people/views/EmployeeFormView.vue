@@ -7,7 +7,7 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useToast } from '@/composables/useToast'
@@ -153,7 +153,7 @@ async function save(): Promise<void> {
   <div>
     <PageHeader :title="id ? t('hr.edit_employee') : t('hr.new_employee')" />
     <PeopleTabs />
-    <div v-if="loading" class="grid place-items-center py-20"><AppSpinner /></div>
+    <PageLoader v-if="loading" />
     <form v-else class="space-y-5" @submit.prevent="save">
       <AppCard :title="t('hr.personal')">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

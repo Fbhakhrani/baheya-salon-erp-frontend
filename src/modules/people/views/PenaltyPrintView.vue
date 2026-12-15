@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { lifecycleApi } from '../api'
 import PrintSheet from '../components/PrintSheet.vue'
@@ -16,7 +16,7 @@ onMounted(async () => (penalty.value = await lifecycleApi.penalty(props.id)))
 </script>
 
 <template>
-  <div v-if="!penalty" class="grid min-h-screen place-items-center"><AppSpinner /></div>
+  <PageLoader v-if="!penalty" screen />
   <PrintSheet v-else :title="t('hr.discipline.notice_title')" :lang="locale === 'ar' ? 'ar' : 'en'">
     <div class="mb-6 flex justify-between text-xs text-muted">
       <span>{{ penalty.code }}</span><span>{{ format.date(penalty.issued_on) }} — {{ format.hijri(penalty.issued_on) }}</span>

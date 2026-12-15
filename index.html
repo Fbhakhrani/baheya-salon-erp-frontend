@@ -4,13 +4,28 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/brand/baheya-icon-180.png" />
-    <meta name="theme-color" content="#0B0B0C" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f6f7" />
     <title>Baheya</title>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!-- Shown until the app starts: the company icon, pulsing. -->
+      <div style="display: grid; min-height: 100dvh; place-items: center; background: #f5f6f7">
+        <img src="/brand/baheya-app-icon.svg" alt="" width="56" height="56" class="boot-icon" />
+      </div>
+      <style>
+        @keyframes boot-pulse {
+          50% {
+            opacity: 0.55;
+            transform: scale(0.92);
+          }
+        }
+        .boot-icon {
+          animation: boot-pulse 1.4s ease-in-out infinite;
+        }
+      </style>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

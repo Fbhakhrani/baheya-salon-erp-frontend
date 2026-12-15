@@ -6,7 +6,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppInput from '@/components/ui/AppInput.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
@@ -125,7 +125,7 @@ async function save(): Promise<void> {
       </template>
     </PageHeader>
 
-    <div v-if="!loaded" class="grid h-64 place-items-center"><AppSpinner class="size-6 text-muted" /></div>
+    <PageLoader v-if="!loaded" />
     <div v-else class="grid gap-6 xl:grid-cols-3">
       <AppCard :title="t('settings.commission')" class="xl:col-span-2">
         <p class="mb-4 text-sm text-ink-soft">{{ t('settings.commission_intro') }}</p>

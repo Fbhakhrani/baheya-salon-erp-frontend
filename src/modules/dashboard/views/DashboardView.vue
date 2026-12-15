@@ -50,11 +50,11 @@ onMounted(async () => {
       </AppCard>
       <AppCard>
         <p class="text-sm text-muted">{{ t('dashboard.clients') }}</p>
-        <p class="mt-2 text-3xl font-semibold">{{ clientCount ?? '—' }}</p>
+        <p class="mt-2 text-3xl font-semibold">{{ format.number(clientCount) }}</p>
       </AppCard>
       <AppCard>
         <p class="text-sm text-muted">{{ t('dashboard.branches') }}</p>
-        <p class="mt-2 text-3xl font-semibold">{{ branchCount ?? '—' }}</p>
+        <p class="mt-2 text-3xl font-semibold">{{ format.number(branchCount) }}</p>
       </AppCard>
       <AppCard>
         <p class="text-sm text-muted">{{ t('dashboard.role') }}</p>

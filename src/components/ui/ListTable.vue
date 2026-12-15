@@ -93,14 +93,15 @@ const indent = (depth: number) => ({ paddingInlineStart: `${1 + depth * 1.5}rem`
                   <ChevronDown v-else-if="row.node.open" class="size-4 shrink-0 text-muted" />
                   <ChevronRight v-else class="size-4 shrink-0 text-muted rtl:rotate-180" />
                   <span class="truncate">{{ row.node.label }}</span>
-                  <span class="font-normal text-muted">({{ row.node.count }})</span>
+                  <span class="font-normal text-muted">({{ row.node.count.toLocaleString('en') }})</span>
                 </button>
                 <span
                   v-if="row.node.open && row.node.records && groupPages && groupPages(row.node).last > 1"
                   class="flex items-center gap-1 text-xs text-muted"
                   dir="ltr"
                 >
-                  {{ groupPages(row.node).from }}-{{ groupPages(row.node).to }} / {{ row.node.count }}
+                  {{ groupPages(row.node).from.toLocaleString('en') }}-{{ groupPages(row.node).to.toLocaleString('en') }} /
+                  {{ row.node.count.toLocaleString('en') }}
                   <button
                     type="button"
                     class="grid size-6 place-items-center rounded hover:bg-line disabled:opacity-40"
@@ -140,6 +141,10 @@ const indent = (depth: number) => ({ paddingInlineStart: `${1 + depth * 1.5}rem`
             </td>
           </tr>
         </template>
+        <!-- Room for the spinner while the first page loads, so it doesn't sit on the headings. -->
+        <tr v-if="loading && rows.length === 0" aria-hidden="true">
+          <td :colspan="columns.length" class="h-40" />
+        </tr>
         <tr v-if="!loading && rows.length === 0">
           <td :colspan="columns.length" class="px-4 py-12 text-center text-muted">{{ emptyText ?? t('common.no_results') }}</td>
         </tr>

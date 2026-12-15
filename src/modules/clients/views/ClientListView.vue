@@ -40,7 +40,7 @@ onMounted(() => void list.init())
   <div>
     <PageHeader
       :title="t('clients.title')"
-      :subtitle="list.total.value !== null ? t('clients.count', { count: list.total.value }) : undefined"
+      :subtitle="list.total.value !== null ? t('clients.count', { count: format.number(list.total.value) }) : undefined"
     >
       <template #actions>
         <AppButton v-if="session.can('clients.create')" variant="primary" :icon="Plus" :to="{ name: 'clients.create' }">{{

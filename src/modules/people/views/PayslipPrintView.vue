@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { meApi, payrollApi } from '../api'
 import PrintSheet from '../components/PrintSheet.vue'
@@ -20,7 +20,7 @@ const deductions = computed(() => slip.value?.lines?.filter((l) => l.kind === 'd
 </script>
 
 <template>
-  <div v-if="!slip" class="grid min-h-screen place-items-center"><AppSpinner /></div>
+  <PageLoader v-if="!slip" screen />
   <PrintSheet
     v-else
     :title="`${t('hr.payslip')} — ${month(slip.run?.month)}`"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { hrApi } from '../api'
 import PrintSheet from '../components/PrintSheet.vue'
@@ -16,7 +16,7 @@ onMounted(async () => (settlement.value = await hrApi.settlement(props.id)))
 </script>
 
 <template>
-  <div v-if="!settlement" class="grid min-h-screen place-items-center"><AppSpinner /></div>
+  <PageLoader v-if="!settlement" screen />
   <PrintSheet v-else :title="t('hr.eos.print_title')" :company="settlement.employee?.company" :lang="locale === 'ar' ? 'ar' : 'en'">
     <dl class="mb-6 grid grid-cols-2 gap-x-6 gap-y-2">
       <div>

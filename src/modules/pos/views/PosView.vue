@@ -535,13 +535,14 @@ function printReceipt(): void {
     <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
       <!-- Catalogue -->
       <section class="flex min-h-[32rem] flex-col rounded-(--radius-card) bg-surface shadow-(--shadow-card)">
-        <nav class="flex gap-1 overflow-x-auto border-b border-line px-3 pt-2" :aria-label="t('pos.catalog')">
+        <nav v-tab-bar class="tab-bar gap-1 tab-bar-line px-3 pt-2" :aria-label="t('pos.catalog')">
           <button
             v-for="item in catalogTabs"
             :key="item.key"
             type="button"
-            class="-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap"
+            class="flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm whitespace-nowrap"
             :class="tab === item.key ? 'border-primary font-medium text-ink' : 'border-transparent text-muted hover:text-ink'"
+            :data-active="tab === item.key"
             @click="tab = item.key"
           >
             <component :is="item.icon" class="size-4" /> {{ item.label }}

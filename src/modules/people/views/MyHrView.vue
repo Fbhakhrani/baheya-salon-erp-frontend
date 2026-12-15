@@ -7,7 +7,7 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import type { Column } from '@/components/ui/ListTable.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
@@ -197,20 +197,21 @@ const teamColumns = computed<Column[]>(() => [
 
 <template>
   <div>
-    <div v-if="!profile && !missing" class="grid place-items-center py-20"><AppSpinner /></div>
+    <PageLoader v-if="!profile && !missing" />
     <AppCard v-else-if="missing" class="mx-auto max-w-lg text-center">
       <p class="font-medium">{{ t('hr.me.not_linked') }}</p>
       <p class="mt-1 text-sm text-muted">{{ t('hr.me.not_linked_hint') }}</p>
     </AppCard>
     <template v-else-if="profile">
       <PageHeader :title="t('hr.me.title')" :subtitle="`${name(profile)} · ${profile.code}`" />
-      <div class="mb-5 flex gap-1 overflow-x-auto border-b border-line">
+      <div v-tab-bar class="mb-5 tab-bar gap-1 tab-bar-line">
         <button
           v-for="item in tabs"
           :key="item.key"
           type="button"
-          class="-mb-px border-b-2 px-4 py-2.5 text-sm whitespace-nowrap"
+          class="border-b-2 px-4 py-2.5 text-sm whitespace-nowrap"
           :class="tab === item.key ? 'border-primary font-medium text-ink' : 'border-transparent text-muted hover:text-ink'"
+          :data-active="tab === item.key"
           @click="tab = item.key"
         >
           {{ t(`hr.me.tabs.${item.key}`) }}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import AppSpinner from '@/components/ui/AppSpinner.vue'
+import PageLoader from '@/components/ui/PageLoader.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { exitApi } from '../api'
@@ -22,7 +22,7 @@ const save = (values: Record<string, unknown>) => exitApi.save(props.id, values)
 
 <template>
   <div>
-    <div v-if="!data" class="grid place-items-center py-20"><AppSpinner /></div>
+    <PageLoader v-if="!data" />
     <template v-else>
       <PageHeader
         :title="t('hr.exit.title')"
