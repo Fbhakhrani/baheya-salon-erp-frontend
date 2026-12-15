@@ -1,5 +1,5 @@
 import { http } from '@/app/http'
-import type { CartQuote, GiftCard, Invoice, PaymentMethod, PosCatalog, PosClient } from '@/types/api'
+import type { Appointment, CartQuote, GiftCard, Invoice, PaymentMethod, PosCatalog, PosClient } from '@/types/api'
 
 export interface CheckoutLine {
   kind: 'service' | 'product' | 'wallet_topup' | 'gift_card' | 'package' | 'bundle'
@@ -18,7 +18,18 @@ export interface CheckoutLine {
   quantity?: number
   amount?: number
   staff_member_id?: string | null
+  /** The client asked for this staff member. */
+  staff_requested?: boolean
+  /** A service booked for a day and time; without it, a service is a walk-in. */
+  booking?: { date: string; time: string }
   discount?: number
+}
+
+export interface ReserveInput {
+  branch_id: string
+  client_id: string
+  notes?: string | null
+  lines: { service_id: string; staff_member_id: string; staff_requested?: boolean; booking: { date: string; time: string } }[]
 }
 
 export interface CheckoutInput {
@@ -40,6 +51,11 @@ export const posApi = {
   },
   async client(clientId: string, branchId: string): Promise<PosClient> {
     const { data } = await http.get<{ data: PosClient }>(`/pos/clients/${clientId}`, { params: { branch_id: branchId } })
+    return data.data
+  },
+  /** Hold the booked services without payment until the end of today. */
+  async reserve(input: ReserveInput): Promise<Appointment[]> {
+    const { data } = await http.post<{ data: Appointment[] }>('/pos/reserve', input)
     return data.data
   },
   async checkout(input: CheckoutInput): Promise<Invoice> {

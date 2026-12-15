@@ -33,6 +33,7 @@ const form = reactive<{
   costing_hours_per_month: string
   booking_slot_minutes: number
   pay_before_start: boolean
+  pos_booking_order: 'staff_first' | 'time_first'
   gift_card_months: number
   pos_require_shift: boolean
 }>({
@@ -45,6 +46,7 @@ const form = reactive<{
   costing_hours_per_month: '208',
   booking_slot_minutes: 15,
   pay_before_start: true,
+  pos_booking_order: 'staff_first',
   gift_card_months: 12,
   pos_require_shift: false,
 })
@@ -63,6 +65,7 @@ onMounted(async () => {
     costing_hours_per_month: String(values.costing_hours_per_month),
     booking_slot_minutes: Number(values.booking_slot_minutes ?? 15),
     pay_before_start: values.pay_before_start ?? true,
+    pos_booking_order: values.pos_booking_order ?? 'staff_first',
     gift_card_months: Number(values.gift_card_months ?? 12),
     pos_require_shift: Boolean(values.pos_require_shift ?? false),
   })
@@ -187,6 +190,14 @@ async function save(): Promise<void> {
             <option v-for="m in [5, 10, 15, 20, 30, 60]" :key="m" :value="m">{{ t('bookings.duration_m', { m }) }}</option>
           </select>
           <span class="mt-1.5 block text-xs text-muted">{{ t('settings.slot_hint') }}</span>
+        </label>
+        <label class="mt-4 block">
+          <span class="mb-1.5 block text-sm font-medium text-ink-soft">{{ t('settings.pos_booking_order') }}</span>
+          <select v-model="form.pos_booking_order" class="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm">
+            <option value="staff_first">{{ t('pos.booking.staff_first') }}</option>
+            <option value="time_first">{{ t('pos.booking.time_first') }}</option>
+          </select>
+          <span class="mt-1.5 block text-xs text-muted">{{ t('settings.pos_booking_order_hint') }}</span>
         </label>
         <AppInput
           v-model.number="form.gift_card_months"

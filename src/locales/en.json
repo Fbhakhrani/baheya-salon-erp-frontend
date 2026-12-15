@@ -277,7 +277,9 @@
     "pos_require_shift": "Open the till before taking payments",
     "pos_require_shift_hint": "Cashiers must start a shift with the cash in the drawer, so every payment belongs to a till that is counted at the end.",
     "issue_materials": "The store keeper issues materials for each service",
-    "issue_materials_hint": "Materials leave stock only when they are issued from the warehouse (Inventory › Issue materials). Off: a sold service takes its recipe’s products by itself."
+    "issue_materials_hint": "Materials leave stock only when they are issued from the warehouse (Inventory › Issue materials). Off: a sold service takes its recipe’s products by itself.",
+    "pos_booking_order": "POS booking order",
+    "pos_booking_order_hint": "How the POS books a service by default. The cashier can switch for each sale."
   },
   "services": {
     "title": "Services",
@@ -766,7 +768,35 @@
     "refund_all": "Everything",
     "refund_none": "Choose at least one line.",
     "partly_refunded": "Partly refunded",
-    "credit_notes": "Credit notes"
+    "credit_notes": "Credit notes",
+    "booking": {
+      "mode": "Booking type",
+      "appointment": "Appointment",
+      "walk_in": "Walk-in",
+      "order": "Booking order",
+      "staff_first": "Beautician first",
+      "time_first": "Date first",
+      "specific_staff": "Choose beautician",
+      "choose_staff": "Choose the beautician",
+      "choose_date": "Choose the day",
+      "choose_time": "Choose the time",
+      "step_staff": "Beautician",
+      "step_date": "Day",
+      "step_time": "Time",
+      "anyone": "Next free beautician",
+      "free_today": "Has free time today",
+      "busy_today": "Fully booked today",
+      "no_staff": "No beautician does this service at this branch.",
+      "day_full": "Day off, leave or fully booked",
+      "days_hint": "Greyed-out days are days off, leave or fully booked.",
+      "no_times": "No free time left on this day. Choose another day.",
+      "free_staff": "{n} free",
+      "change": "Change",
+      "walk_in_line": "Walk-in · gets a queue number",
+      "reserve": "Reserve",
+      "reserve_hint": "Hold these bookings without payment until the end of today",
+      "reserved": "Reserved {codes}. Unpaid reservations are cancelled at the end of the day."
+    }
   },
   "gift": {
     "title": "Gift cards",

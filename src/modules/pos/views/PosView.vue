@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import {
   CalendarCheck,
+  CalendarClock,
+  Pencil,
   Crown,
   Gift,
   Layers,
@@ -28,7 +30,7 @@ import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { bookingsApi } from '@/modules/bookings/api'
 import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
-import { clock } from '@/modules/bookings/time'
+import { clock, dayTitle } from '@/modules/bookings/time'
 import type { NewClient, PickedClient } from '@/modules/bookings/types'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import { posApi, type CheckoutInput } from '@/modules/pos/api'
@@ -38,6 +40,7 @@ import GiftCardRedeemer from '@/modules/pos/components/GiftCardRedeemer.vue'
 import GiftCardSeller from '@/modules/pos/components/GiftCardSeller.vue'
 import InvoiceReceipt from '@/modules/pos/components/InvoiceReceipt.vue'
 import PaymentDialog from '@/modules/pos/components/PaymentDialog.vue'
+import ServiceBooking, { type BookingPick } from '@/modules/pos/components/ServiceBooking.vue'
 import TillButton from '@/modules/pos/shifts/TillButton.vue'
 import type { PaymentRow } from '@/modules/pos/types'
 import { useSettings } from '@/modules/settings/store'
@@ -97,6 +100,7 @@ const timezone = computed(() => branch.value?.timezone ?? 'Asia/Riyadh')
 onMounted(async () => {
   const [values] = await Promise.all([settings.load(), loadBranches()])
   vatRate.value = Number(values.vat_rate)
+  bookingOrder.value = values.pos_booking_order ?? 'staff_first'
   giftMonths.value = Number(values.gift_card_months ?? 12)
   await loadCatalog()
   if (typeof route.query.appointment === 'string') await addVisitById(route.query.appointment)
@@ -148,7 +152,69 @@ watch(tab, () => {
   term.value = ''
 })
 
+// ---------- Booking services (as on the Macros POS) ----------
+
+/** Appointment: a day, time and beautician; walk-in: the queue, the beautician optional. */
+const bookingMode = ref<'appointment' | 'walk_in'>('appointment')
+const bookingOrder = ref<'staff_first' | 'time_first'>('staff_first')
+const chooseBeautician = ref(false)
+const booking = ref<{ service: PosCatalog['services'][number]; lineKey: number | null; walkIn: boolean } | null>(null)
+const bookingOpen = computed({
+  get: () => booking.value !== null,
+  set: (v: boolean) => {
+    if (!v) booking.value = null
+  },
+})
+
+/** Other bookings in the cart, so the same beautician is not booked twice. */
+const takenTimes = computed(() =>
+  cart.state.lines
+    .filter((l) => l.booking && l.staffId && l.key !== booking.value?.lineKey)
+    .map((l) => ({ staffId: l.staffId!, startsAt: l.booking!.startsAt, endsAt: l.booking!.endsAt })),
+)
+const editingLine = computed(() => cart.state.lines.find((l) => l.key === booking.value?.lineKey) ?? null)
+
+function onBooked(pick: BookingPick): void {
+  const service = booking.value?.service
+  if (!service) return
+  const line = editingLine.value
+  if (line) {
+    line.staffId = pick.staffId
+    line.staffRequested = pick.requested
+    line.booking = pick.booking
+    return
+  }
+  cart.add({
+    kind: 'service',
+    name_en: service.name_en,
+    name_ar: service.name_ar,
+    unitPrice: Number(service.price),
+    staffId: pick.staffId,
+    staffIds: service.staff_ids,
+    serviceId: service.id,
+    staffRequested: pick.requested,
+    booking: pick.booking,
+  })
+}
+
+function editBooking(key: number): void {
+  const line = cart.state.lines.find((l) => l.key === key)
+  const service = catalog.value?.services.find((s) => s.id === line?.serviceId)
+  if (line && service) booking.value = { service, lineKey: key, walkIn: !line.booking }
+}
+
+const bookingLabel = (l: { booking?: { date: string; time: string }; staffId: string | null }) =>
+  l.booking ? `${dayTitle(l.booking.date, locale.value)} · ${l.booking.time}${l.staffId ? ` · ${staffName(l.staffId)}` : ''}` : ''
+const staffName = (id: string) => {
+  const s = catalog.value?.staff.find((m) => m.id === id)
+  return s ? local(s) : ''
+}
+
 function addService(s: PosCatalog['services'][number]): void {
+  if (bookingMode.value === 'appointment' || chooseBeautician.value) {
+    booking.value = { service: s, lineKey: null, walkIn: bookingMode.value === 'walk_in' }
+    return
+  }
   cart.add({
     kind: 'service',
     name_en: s.name_en,
@@ -400,6 +466,8 @@ function cartInput(): Omit<CheckoutInput, 'payments'> {
           }
         : {}),
       staff_member_id: l.appointmentLineId ? null : l.staffId,
+      ...(l.booking ? { booking: { date: l.booking.date, time: l.booking.time } } : {}),
+      ...(l.kind === 'service' && !l.appointmentLineId && l.staffId ? { staff_requested: l.staffRequested ?? true } : {}),
       discount: l.discount || 0,
     })),
   }
@@ -504,6 +572,44 @@ async function pay(payments: PaymentRow[], keepChange: boolean): Promise<void> {
   }
 }
 
+// ---------- Reserve: hold the bookings until the end of the day, unpaid ----------
+
+const canReserve = computed(
+  () =>
+    !!client.value &&
+    session.can('bookings.manage') &&
+    cart.state.lines.length > 0 &&
+    cart.state.lines.every((l) => l.kind === 'service' && l.booking && l.staffId && !l.appointmentLineId),
+)
+const reserving = ref(false)
+
+async function reserve(): Promise<void> {
+  if (!client.value || !branchId.value) return
+  reserving.value = true
+  try {
+    const visits = await posApi.reserve({
+      branch_id: branchId.value,
+      client_id: client.value.id,
+      notes: notes.value || null,
+      lines: cart.state.lines.map((l) => ({
+        service_id: l.serviceId!,
+        staff_member_id: l.staffId!,
+        staff_requested: l.staffRequested ?? true,
+        booking: { date: l.booking!.date, time: l.booking!.time },
+      })),
+    })
+    toast.success(t('pos.booking.reserved', { codes: visits.map((v) => v.code).join(', ') }))
+    cart.clear()
+    notes.value = ''
+    clientInfo.value = await posApi.client(client.value.id, branchId.value)
+  } catch (e) {
+    const invalid = validationErrors(e)
+    toast.error(invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong')))
+  } finally {
+    reserving.value = false
+  }
+}
+
 function printReceipt(): void {
   if (!issued.value) return
   window.open(router.resolve({ name: 'invoice.print', params: { id: issued.value.id } }).href, '_blank', 'width=420,height=720')
@@ -553,6 +659,45 @@ function printReceipt(): void {
         </nav>
 
         <div v-if="tab === 'services' || tab === 'products'" class="flex flex-1 flex-col p-4">
+          <div v-if="tab === 'services'" class="mb-3 flex flex-wrap items-center gap-3">
+            <div class="inline-flex rounded-lg border border-line p-0.5" role="radiogroup" :aria-label="t('pos.booking.mode')">
+              <button
+                v-for="m in ['appointment', 'walk_in'] as const"
+                :key="m"
+                type="button"
+                role="radio"
+                :aria-checked="bookingMode === m"
+                class="rounded-md px-3 py-1.5 text-sm"
+                :class="bookingMode === m ? 'bg-primary font-medium text-white' : 'text-ink-soft hover:text-ink'"
+                @click="bookingMode = m"
+              >
+                {{ t(`pos.booking.${m}`) }}
+              </button>
+            </div>
+            <div
+              v-if="bookingMode === 'appointment'"
+              class="inline-flex rounded-lg bg-surface-muted p-0.5 text-xs"
+              role="radiogroup"
+              :aria-label="t('pos.booking.order')"
+            >
+              <button
+                v-for="o in ['staff_first', 'time_first'] as const"
+                :key="o"
+                type="button"
+                role="radio"
+                :aria-checked="bookingOrder === o"
+                class="rounded-md px-2.5 py-1"
+                :class="bookingOrder === o ? 'bg-surface font-medium text-ink shadow-sm' : 'text-muted hover:text-ink'"
+                @click="bookingOrder = o"
+              >
+                {{ t(`pos.booking.${o}`) }}
+              </button>
+            </div>
+            <label v-else class="flex items-center gap-2 text-sm text-ink-soft">
+              <input v-model="chooseBeautician" type="checkbox" class="size-4 rounded border-line accent-primary" />
+              {{ t('pos.booking.specific_staff') }}
+            </label>
+          </div>
           <div class="relative mb-3">
             <Search class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
             <input
@@ -758,6 +903,12 @@ function printReceipt(): void {
                 <div class="min-w-0">
                   <p class="text-sm font-medium text-ink">{{ local(line) }}</p>
                   <p v-if="line.note" class="text-xs text-muted" dir="auto">{{ line.note }}</p>
+                  <p v-if="line.booking" class="mt-0.5 flex items-center gap-1 text-xs text-primary">
+                    <CalendarClock class="size-3" /> {{ bookingLabel(line) }}
+                  </p>
+                  <p v-else-if="line.kind === 'service' && !line.appointmentLineId" class="mt-0.5 text-xs text-muted">
+                    {{ t('pos.booking.walk_in_line') }}
+                  </p>
                   <p v-if="line.packageName" class="mt-0.5 flex items-center gap-1 text-xs text-info">
                     <Layers class="size-3" /> {{ t('offers.paid_by_package', { name: line.packageName }) }}
                     <button type="button" class="underline" @click="releasePackage(line.key)">{{ t('gift.dont_use') }}</button>
@@ -778,8 +929,11 @@ function printReceipt(): void {
                 </div>
               </div>
               <div class="mt-2 flex flex-wrap items-center gap-2">
+                <AppButton v-if="line.booking" size="sm" :icon="Pencil" @click="editBooking(line.key)">{{
+                  t('pos.booking.change')
+                }}</AppButton>
                 <select
-                  v-if="line.kind === 'service' && !line.appointmentLineId"
+                  v-else-if="line.kind === 'service' && !line.appointmentLineId"
                   v-model="line.staffId"
                   class="h-8 rounded-lg border border-line bg-surface px-2 text-xs"
                   :aria-label="t('bookings.staff')"
@@ -876,6 +1030,9 @@ function printReceipt(): void {
           <p v-if="quoteError" class="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">{{ quoteError }}</p>
           <div class="mt-3 flex gap-2">
             <AppButton :disabled="!cart.state.lines.length" @click="cart.clear()">{{ t('pos.clear') }}</AppButton>
+            <AppButton v-if="canReserve" :loading="reserving" :title="t('pos.booking.reserve_hint')" @click="reserve">{{
+              t('pos.booking.reserve')
+            }}</AppButton>
             <AppButton variant="primary" size="lg" block :disabled="!ready" @click="((payError = ''), (paying = true))">
               {{ t('pos.pay') }} {{ format.money(totals.total) }}
             </AppButton>
@@ -883,6 +1040,19 @@ function printReceipt(): void {
         </div>
       </section>
     </div>
+
+    <ServiceBooking
+      v-model:open="bookingOpen"
+      :service="booking?.service ?? null"
+      :staff="catalog?.staff ?? []"
+      :branch-id="branchId ?? ''"
+      :timezone="timezone"
+      :order="bookingOrder"
+      :walk-in="booking?.walkIn ?? false"
+      :taken="takenTimes"
+      :initial="editingLine ? { staffId: editingLine.staffId, date: editingLine.booking?.date } : null"
+      @pick="onBooked"
+    />
 
     <PaymentDialog
       v-model:open="paying"

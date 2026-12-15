@@ -14,6 +14,13 @@ export interface GiftSpec {
   expires_on?: string | null
 }
 
+export interface CartBooking {
+  date: string
+  time: string
+  startsAt: string
+  endsAt: string
+}
+
 export interface CartLine {
   key: number
   kind: 'service' | 'product' | 'wallet_topup' | 'gift_card' | 'package' | 'bundle'
@@ -33,6 +40,10 @@ export interface CartLine {
   serviceId?: string
   productId?: string
   appointmentLineId?: string
+  /** A service booked at the POS for a day and time (the staff member is staffId). */
+  booking?: CartBooking
+  /** The client asked for this staff member. */
+  staffRequested?: boolean
   /** Shown with booked services: "16:00 · BK-000012". */
   note?: string
   onHand?: number

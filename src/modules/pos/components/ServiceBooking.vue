@@ -1,0 +1,340 @@
+<script setup lang="ts">
+import { ArrowLeft, ArrowRight, CalendarDays, Clock, UserRound } from 'lucide-vue-next'
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { errorMessage } from '@/app/http'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppDialog from '@/components/ui/AppDialog.vue'
+import AppSpinner from '@/components/ui/AppSpinner.vue'
+import { bookingsApi } from '@/modules/bookings/api'
+import { businessToday, dayTitle } from '@/modules/bookings/time'
+import type { CartBooking } from '@/modules/pos/cart'
+import type { Availability, BookingDays, StaffRef } from '@/types/api'
+
+/**
+ * Booking a service from the POS, the way the front desk works:
+ *  - beautician first: the beautician, then a day she works and has time, then a free time;
+ *  - day first: the day, a free time, then one of the beauticians free at that time;
+ *  - walk-in: only the beautician, when the client asks for one.
+ * Times already taken by other services in the cart are left out.
+ */
+export interface BookingPick {
+  staffId: string | null
+  requested: boolean
+  booking?: CartBooking
+}
+
+const props = defineProps<{
+  open: boolean
+  service: { id: string; name_en: string; name_ar: string | null; duration_minutes: number; staff_ids: string[] } | null
+  staff: StaffRef[]
+  branchId: string
+  timezone: string
+  order: 'staff_first' | 'time_first'
+  walkIn: boolean
+  /** Other bookings in the cart. */
+  taken: { staffId: string; startsAt: string; endsAt: string }[]
+  /** Changing a booking already in the cart. */
+  initial?: { staffId: string | null; date?: string } | null
+}>()
+const emit = defineEmits<{ 'update:open': [boolean]; pick: [BookingPick] }>()
+
+const { t, locale } = useI18n()
+const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+
+type Step = 'staff' | 'date' | 'time' | 'slotStaff'
+const step = ref<Step>('staff')
+const staffId = ref<string | null>(null)
+const date = ref<string | null>(null)
+const days = ref<BookingDays | null>(null)
+const availability = ref<Availability | null>(null)
+const slot = ref<Availability['slots'][number] | null>(null)
+const loading = ref(false)
+const error = ref('')
+/** Walk-in: who has free time today. */
+const freeToday = ref<Set<string>>(new Set())
+
+const eligible = computed(() => props.staff.filter((s) => !props.service?.staff_ids.length || props.service.staff_ids.includes(s.id)))
+const staffName = (id: string | null) => {
+  const s = props.staff.find((m) => m.id === id)
+  return s ? local(s) : ''
+}
+
+const steps = computed<Step[]>(() =>
+  props.walkIn ? ['staff'] : props.order === 'staff_first' ? ['staff', 'date', 'time'] : ['date', 'time', 'slotStaff'],
+)
+
+watch(
+  () => props.open,
+  async (open) => {
+    if (!open || !props.service) return
+    error.value = ''
+    availability.value = null
+    slot.value = null
+    days.value = null
+    staffId.value = props.initial?.staffId ?? null
+    date.value = props.initial?.date ?? null
+    step.value = steps.value[0] ?? 'staff'
+    if (props.walkIn) await loadToday()
+    else if (step.value === 'date') await loadDays()
+  },
+)
+
+async function run(job: () => Promise<void>): Promise<void> {
+  loading.value = true
+  error.value = ''
+  try {
+    await job()
+  } catch (e) {
+    error.value = errorMessage(e, t('common.something_wrong'))
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadDays = () =>
+  run(async () => {
+    days.value = await bookingsApi.days({
+      branch_id: props.branchId,
+      service_id: props.service!.id,
+      staff_member_id: props.order === 'staff_first' ? staffId.value : null,
+      from: businessToday(props.timezone),
+      days: 42,
+    })
+  })
+
+const loadTimes = () =>
+  run(async () => {
+    availability.value = await bookingsApi.availability({
+      branch_id: props.branchId,
+      date: date.value!,
+      service_id: props.service!.id,
+      staff_member_id: props.order === 'staff_first' ? staffId.value : null,
+    })
+  })
+
+const loadToday = () =>
+  run(async () => {
+    const today = await bookingsApi.availability({
+      branch_id: props.branchId,
+      date: businessToday(props.timezone),
+      service_id: props.service!.id,
+    })
+    freeToday.value = new Set(today.slots.flatMap((s) => s.staff_ids))
+  })
+
+/** The calendar: weeks from Sunday, days before today left blank. */
+const calendar = computed(() => {
+  if (!days.value?.days.length) return []
+  const first = new Date(`${days.value.days[0]!.date}T12:00:00Z`).getUTCDay()
+  return [...Array<null>(first).fill(null), ...days.value.days]
+})
+const weekdays = computed(() =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar-SA-u-ca-gregory' : 'en-GB', { weekday: 'short', timeZone: 'UTC' }).format(
+      new Date(Date.UTC(2026, 0, 4 + i, 12)),
+    ),
+  ),
+)
+const dayNumber = (d: string) => Number(d.slice(8))
+const monthLabel = (d: string) =>
+  new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${d}T12:00:00Z`),
+  )
+
+const endOf = (startsAt: string) => new Date(new Date(startsAt).getTime() + (props.service?.duration_minutes ?? 0) * 60_000).toISOString()
+const clashes = (id: string, startsAt: string) => {
+  const from = new Date(startsAt).getTime()
+  const to = new Date(endOf(startsAt)).getTime()
+  return props.taken.some((b) => b.staffId === id && new Date(b.startsAt).getTime() < to && new Date(b.endsAt).getTime() > from)
+}
+
+/** Free times, without those taken by the cart. */
+const slots = computed(() =>
+  (availability.value?.slots ?? [])
+    .map((s) => ({ ...s, staff_ids: s.staff_ids.filter((id) => !clashes(id, s.starts_at)) }))
+    .filter((s) => s.staff_ids.length > 0),
+)
+
+async function chooseStaff(id: string | null): Promise<void> {
+  if (props.walkIn) {
+    emit('pick', { staffId: id, requested: id !== null })
+    emit('update:open', false)
+    return
+  }
+  staffId.value = id
+  if (step.value === 'slotStaff') return finish()
+  step.value = 'date'
+  await loadDays()
+}
+
+async function chooseDate(d: string): Promise<void> {
+  date.value = d
+  step.value = 'time'
+  await loadTimes()
+}
+
+function chooseTime(s: Availability['slots'][number]): void {
+  slot.value = s
+  if (props.order === 'staff_first') return finish()
+  if (s.staff_ids.length === 1) {
+    staffId.value = s.staff_ids[0]!
+    return finish(false)
+  }
+  step.value = 'slotStaff'
+}
+
+function finish(requested = true): void {
+  if (!slot.value || !date.value || !staffId.value) return
+  emit('pick', {
+    staffId: staffId.value,
+    requested,
+    booking: { date: date.value, time: slot.value.time, startsAt: slot.value.starts_at, endsAt: endOf(slot.value.starts_at) },
+  })
+  emit('update:open', false)
+}
+
+async function back(): Promise<void> {
+  const i = steps.value.indexOf(step.value)
+  if (i <= 0) return
+  step.value = steps.value[i - 1]!
+  if (step.value === 'date' && !days.value) await loadDays()
+}
+
+const stepTitle = computed(
+  () =>
+    ({
+      staff: t('pos.booking.choose_staff'),
+      date: t('pos.booking.choose_date'),
+      time: t('pos.booking.choose_time'),
+      slotStaff: t('pos.booking.choose_staff'),
+    })[step.value],
+)
+</script>
+
+<template>
+  <AppDialog :open="open" :title="service ? local(service) : ''" size="lg" @update:open="emit('update:open', $event)">
+    <div class="space-y-4">
+      <!-- Where we are -->
+      <div v-if="!walkIn" class="flex flex-wrap items-center gap-2 text-xs">
+        <span
+          v-for="(s, i) in steps"
+          :key="s"
+          class="flex items-center gap-1.5 rounded-full px-2.5 py-1"
+          :class="
+            s === step ? 'bg-primary text-white' : steps.indexOf(step) > i ? 'bg-success-soft text-success' : 'bg-surface-muted text-muted'
+          "
+        >
+          <component :is="s === 'date' ? CalendarDays : s === 'time' ? Clock : UserRound" class="size-3.5" />
+          <template v-if="s === 'date' && date && steps.indexOf(step) > i">{{ dayTitle(date, locale) }}</template>
+          <template v-else-if="s === 'time' && slot && steps.indexOf(step) > i">{{ slot.time }}</template>
+          <template v-else-if="(s === 'staff' || s === 'slotStaff') && staffId && steps.indexOf(step) > i">{{
+            staffName(staffId)
+          }}</template>
+          <template v-else>{{ t(`pos.booking.step_${s === 'slotStaff' ? 'staff' : s}`) }}</template>
+        </span>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-ink">{{ stepTitle }}</h3>
+        <span class="text-xs text-muted">{{ t('bookings.duration_m', { m: service?.duration_minutes ?? 0 }) }}</span>
+      </div>
+
+      <p v-if="error" class="rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">{{ error }}</p>
+      <div v-if="loading" class="grid place-items-center py-10"><AppSpinner /></div>
+
+      <!-- Beautician -->
+      <div v-else-if="step === 'staff' || step === 'slotStaff'" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <button
+          v-if="walkIn"
+          type="button"
+          class="flex min-h-16 items-center gap-2 rounded-lg border border-dashed border-line-strong p-3 text-start text-sm text-ink-soft hover:border-primary"
+          @click="chooseStaff(null)"
+        >
+          <UserRound class="size-4" /> {{ t('pos.booking.anyone') }}
+        </button>
+        <button
+          v-for="s in step === 'slotStaff' ? eligible.filter((m) => slot?.staff_ids.includes(m.id)) : eligible"
+          :key="s.id"
+          type="button"
+          class="flex min-h-16 items-center gap-2.5 rounded-lg border p-3 text-start hover:border-primary hover:shadow-sm"
+          :class="staffId === s.id ? 'border-primary bg-primary-soft' : 'border-line'"
+          @click="chooseStaff(s.id)"
+        >
+          <span
+            class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-white"
+            :style="{ background: s.color ?? 'var(--color-primary)' }"
+            >{{ local(s).slice(0, 1) }}</span
+          >
+          <span class="min-w-0">
+            <span class="block truncate text-sm font-medium text-ink">{{ local(s) }}</span>
+            <span v-if="walkIn" class="block text-xs" :class="freeToday.has(s.id) ? 'text-success' : 'text-muted'">{{
+              freeToday.has(s.id) ? t('pos.booking.free_today') : t('pos.booking.busy_today')
+            }}</span>
+            <span v-else-if="s.job_title_en" class="block truncate text-xs text-muted">{{
+              local({ name_en: s.job_title_en, name_ar: s.job_title_ar ?? null })
+            }}</span>
+          </span>
+        </button>
+        <p v-if="!eligible.length" class="col-span-full py-6 text-center text-sm text-muted">{{ t('pos.booking.no_staff') }}</p>
+      </div>
+
+      <!-- Day -->
+      <div v-else-if="step === 'date'">
+        <div class="grid grid-cols-7 gap-1 text-center text-[11px] text-muted">
+          <span v-for="w in weekdays" :key="w" class="py-1">{{ w }}</span>
+        </div>
+        <div class="grid grid-cols-7 gap-1">
+          <template v-for="(d, i) in calendar" :key="d?.date ?? `pad-${i}`">
+            <span v-if="!d" />
+            <button
+              v-else
+              type="button"
+              class="flex h-14 flex-col items-center justify-center rounded-lg border text-sm disabled:cursor-not-allowed disabled:border-transparent disabled:bg-surface-muted disabled:text-subtle"
+              :class="[
+                date === d.date ? 'border-primary bg-primary text-white' : 'border-line hover:border-primary',
+                d.date === days?.today && date !== d.date ? 'font-semibold text-primary' : '',
+              ]"
+              :disabled="!d.free"
+              :title="d.free ? dayTitle(d.date, locale) : t('pos.booking.day_full')"
+              @click="chooseDate(d.date)"
+            >
+              <span>{{ dayNumber(d.date) }}</span>
+              <span v-if="dayNumber(d.date) === 1 || i === 0 || d === calendar.find(Boolean)" class="text-[10px] opacity-75">{{
+                monthLabel(d.date)
+              }}</span>
+            </button>
+          </template>
+        </div>
+        <p class="mt-2 text-xs text-muted">{{ t('pos.booking.days_hint') }}</p>
+      </div>
+
+      <!-- Time -->
+      <div v-else-if="step === 'time'">
+        <p v-if="date" class="mb-2 text-xs text-muted">{{ dayTitle(date, locale) }}</p>
+        <div v-if="slots.length" class="grid grid-cols-4 gap-2 sm:grid-cols-6">
+          <button
+            v-for="s in slots"
+            :key="s.time"
+            type="button"
+            dir="ltr"
+            class="h-10 rounded-lg border border-line text-sm hover:border-primary hover:bg-primary-soft"
+            :class="slot?.time === s.time ? 'border-primary bg-primary text-white' : ''"
+            :title="order === 'time_first' ? t('pos.booking.free_staff', { n: s.staff_ids.length }) : undefined"
+            @click="chooseTime(s)"
+          >
+            {{ s.time }}
+          </button>
+        </div>
+        <p v-else class="py-6 text-center text-sm text-muted">{{ t('pos.booking.no_times') }}</p>
+      </div>
+    </div>
+
+    <template #footer>
+      <AppButton v-if="!walkIn && steps.indexOf(step) > 0" :icon="locale === 'ar' ? ArrowRight : ArrowLeft" @click="back">{{
+        t('common.back')
+      }}</AppButton>
+      <AppButton @click="emit('update:open', false)">{{ t('common.cancel') }}</AppButton>
+    </template>
+  </AppDialog>
+</template>

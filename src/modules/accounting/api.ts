@@ -270,8 +270,7 @@ export const accountingApi = {
     http.patch<{ lock_date: string | null; start_date: string | null }>('/accounting/settings', data).then((r) => r.data),
   catchUp: () => http.post('/accounting/catch-up'),
 
-  accounts: (query: Query = {}) =>
-    http.get<{ data: Account[] }>('/accounting/accounts', { params: clean(query) }).then((r) => r.data.data),
+  accounts: (query: Query = {}) => http.get<{ data: Account[] }>('/accounting/accounts', { params: clean(query) }).then((r) => r.data.data),
   createAccount: (data: Partial<Account>) => http.post<Account>('/accounting/accounts', data).then((r) => r.data),
   updateAccount: (id: string, data: Partial<Account>) => http.patch<Account>(`/accounting/accounts/${id}`, data).then((r) => r.data),
   deleteAccount: (id: string) => http.delete(`/accounting/accounts/${id}`),
@@ -292,8 +291,7 @@ export const accountingApi = {
   suppliers: (query: Query) => http.get<Paged<Supplier>>('/accounting/suppliers', { params: clean(query) }).then((r) => r.data),
   supplier: (id: string) => http.get<Supplier & { bills: Bill[] }>(`/accounting/suppliers/${id}`).then((r) => r.data),
   createSupplier: (data: Partial<Supplier>) => http.post<Supplier>('/accounting/suppliers', data).then((r) => r.data),
-  updateSupplier: (id: string, data: Partial<Supplier>) =>
-    http.patch<Supplier>(`/accounting/suppliers/${id}`, data).then((r) => r.data),
+  updateSupplier: (id: string, data: Partial<Supplier>) => http.patch<Supplier>(`/accounting/suppliers/${id}`, data).then((r) => r.data),
 
   bills: (query: Query) => http.get<Paged<Bill>>('/accounting/bills', { params: clean(query) }).then((r) => r.data),
   bill: (id: string) => http.get<BillDetail>(`/accounting/bills/${id}`).then((r) => r.data),
@@ -303,15 +301,11 @@ export const accountingApi = {
   cancelBill: (id: string) => http.post<BillDetail>(`/accounting/bills/${id}/cancel`).then((r) => r.data),
   payBill: (id: string, data: { date: string; account_id: string; amount: number; reference?: string | null }) =>
     http.post<BillDetail>(`/accounting/bills/${id}/payments`, data).then((r) => r.data),
-  unpayBill: (id: string, payment: string) =>
-    http.delete<BillDetail>(`/accounting/bills/${id}/payments/${payment}`).then((r) => r.data),
+  unpayBill: (id: string, payment: string) => http.delete<BillDetail>(`/accounting/bills/${id}/payments/${payment}`).then((r) => r.data),
 
-  trialBalance: (query: Query) =>
-    http.get<TrialBalance>('/accounting/reports/trial-balance', { params: clean(query) }).then((r) => r.data),
+  trialBalance: (query: Query) => http.get<TrialBalance>('/accounting/reports/trial-balance', { params: clean(query) }).then((r) => r.data),
   ledger: (query: Query) => http.get<LedgerReport>('/accounting/reports/ledger', { params: clean(query) }).then((r) => r.data),
-  profitLoss: (query: Query) =>
-    http.get<ProfitLoss>('/accounting/reports/profit-loss', { params: clean(query) }).then((r) => r.data),
-  balanceSheet: (query: Query) =>
-    http.get<BalanceSheet>('/accounting/reports/balance-sheet', { params: clean(query) }).then((r) => r.data),
+  profitLoss: (query: Query) => http.get<ProfitLoss>('/accounting/reports/profit-loss', { params: clean(query) }).then((r) => r.data),
+  balanceSheet: (query: Query) => http.get<BalanceSheet>('/accounting/reports/balance-sheet', { params: clean(query) }).then((r) => r.data),
   vatReturn: (query: Query) => http.get<VatReturn>('/accounting/reports/vat-return', { params: clean(query) }).then((r) => r.data),
 }

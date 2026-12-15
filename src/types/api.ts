@@ -100,6 +100,7 @@ export interface BusinessSettings {
   costing_hours_per_month: string | number
   booking_slot_minutes: number
   pay_before_start: boolean
+  pos_booking_order?: 'staff_first' | 'time_first'
   pos_require_shift?: boolean
   gift_card_months: number
 }
@@ -353,6 +354,7 @@ export interface Appointment {
   ends_at: string
   total: string
   invoice_id: string | null
+  reserved_until?: string | null
   notes: string | null
   cancel_reason: string | null
   branch_id: string
@@ -419,6 +421,12 @@ export interface Availability {
   duration_minutes: number
   staff: StaffRef[]
   slots: { time: string; starts_at: string; staff_ids: string[] }[]
+}
+
+/** Days ahead on which a service can still be booked. */
+export interface BookingDays {
+  today: string
+  days: { date: string; free: boolean }[]
 }
 
 export interface QueueBoard {

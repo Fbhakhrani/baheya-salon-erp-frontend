@@ -11,6 +11,7 @@ import type {
   Paginated,
   QueueBoard,
   TimeOff,
+  BookingDays,
 } from '@/types/api'
 
 export interface AppointmentLineInput {
@@ -68,6 +69,17 @@ export const bookingsApi = {
     except?: string | null
   }): Promise<Availability> {
     const { data } = await http.get<{ data: Availability }>('/bookings/availability', { params })
+    return data.data
+  },
+  /** Which of the coming days still have free time for the service (with the staff member, if given). */
+  async days(params: {
+    branch_id: string
+    service_id: string
+    staff_member_id?: string | null
+    from: string
+    days?: number
+  }): Promise<BookingDays> {
+    const { data } = await http.get<{ data: BookingDays }>('/bookings/days', { params })
     return data.data
   },
   async queue(branchId: string): Promise<QueueBoard> {
