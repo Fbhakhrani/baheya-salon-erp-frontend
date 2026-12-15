@@ -1,6 +1,8 @@
 import {
   Boxes,
+  BriefcaseBusiness,
   CalendarDays,
+  CircleUserRound,
   ChartColumn,
   LayoutDashboard,
   ReceiptText,
@@ -31,6 +33,8 @@ export const navigation: NavItem[] = [
   { key: 'services', label: 'nav.services', icon: Scissors, to: { name: 'services' }, permission: 'services.view' },
   { key: 'offers', label: 'nav.offers', icon: Tag, to: { name: 'offers' }, permission: 'sales.view' },
   { key: 'staff', label: 'nav.staff', icon: UserCog, to: { name: 'staff' }, permission: 'staff.view' },
+  { key: 'people', label: 'nav.people', icon: BriefcaseBusiness, to: { name: 'people' }, permission: 'hr.view' },
+  { key: 'my_hr', label: 'nav.my_hr', icon: CircleUserRound, to: { name: 'me' } },
   { key: 'inventory', label: 'nav.inventory', icon: Boxes, to: { name: 'inventory' }, permission: 'inventory.view' },
   { key: 'reports', label: 'nav.reports', icon: ChartColumn, to: { name: 'reports' }, permission: 'reports.view' },
   { key: 'branches', label: 'nav.branches', icon: Store, to: { name: 'branches' }, permission: 'branches.view' },
