@@ -87,12 +87,17 @@
     "client_since": "عميل منذ",
     "last_visit": "آخر زيارة",
     "visit_history": "سجل الزيارات",
-    "history_soon": "ستظهر الزيارات والفواتير هنا عند تفعيل نقطة البيع.",
     "call": "اتصال",
     "saved": "تم حفظ التغييرات",
     "created": "تم إنشاء العميل {code}",
     "deleted": "تم حذف العميل",
-    "confirm_delete": "حذف {name}؟ لا يمكن التراجع عن ذلك."
+    "confirm_delete": "حذف {name}؟ لا يمكن التراجع عن ذلك.",
+    "no_visits": "لا توجد زيارات بعد.",
+    "visits": "الزيارات",
+    "spent": "إجمالي الإنفاق",
+    "first_visit": "أول زيارة",
+    "favourites": "الخدمات المفضلة",
+    "more_visits": "عرض المزيد"
   },
   "branches": {
     "title": "الفروع",

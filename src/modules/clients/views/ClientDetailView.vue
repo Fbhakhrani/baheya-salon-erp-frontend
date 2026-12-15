@@ -13,6 +13,7 @@ import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { clientsApi } from '@/modules/clients/api'
+import ClientVisits from '@/modules/clients/components/ClientVisits.vue'
 import type { Client } from '@/types/api'
 
 const props = defineProps<{ id: string }>()
@@ -154,9 +155,7 @@ async function remove(): Promise<void> {
           <p class="text-sm whitespace-pre-line">{{ client.notes || t('clients.no_notes') }}</p>
         </AppCard>
 
-        <AppCard :title="t('clients.visit_history')">
-          <p class="text-sm text-muted">{{ t('clients.history_soon') }}</p>
-        </AppCard>
+        <ClientVisits :client-id="id" />
       </div>
     </div>
   </div>

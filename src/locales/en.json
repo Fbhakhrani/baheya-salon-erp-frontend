@@ -87,12 +87,17 @@
     "client_since": "Client since",
     "last_visit": "Last visit",
     "visit_history": "Visit history",
-    "history_soon": "Visits and invoices will show here once the POS module is live.",
     "call": "Call",
     "saved": "Changes saved",
     "created": "Client {code} created",
     "deleted": "Client deleted",
-    "confirm_delete": "Delete {name}? This can't be undone."
+    "confirm_delete": "Delete {name}? This can't be undone.",
+    "no_visits": "No visits yet.",
+    "visits": "Visits",
+    "spent": "Spent",
+    "first_visit": "First visit",
+    "favourites": "Favourite services",
+    "more_visits": "Show more"
   },
   "branches": {
     "title": "Branches",

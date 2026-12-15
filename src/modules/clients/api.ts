@@ -22,7 +22,33 @@ export type ClientInput = Partial<
   >
 >
 
+export interface ClientVisit {
+  id: string
+  code: string
+  type: 'invoice' | 'credit_note'
+  issued_at: string
+  total: string
+  branch: { name_en: string; name_ar: string | null } | null
+  items: { name_en: string; name_ar: string | null; quantity: string; staff: { name_en: string; name_ar: string | null } | null }[]
+}
+
+export interface ClientVisits {
+  summary: {
+    visits: number
+    spent: string
+    first: string | null
+    last: string | null
+    favourites: { name_en: string; name_ar: string | null; times: number }[]
+  }
+  data: ClientVisit[]
+  has_more: boolean
+}
+
 export const clientsApi = {
+  async visits(id: string, page = 1): Promise<ClientVisits> {
+    const { data } = await http.get<ClientVisits>(`/clients/${id}/visits`, { params: { page } })
+    return data
+  },
   async get(id: string): Promise<Client> {
     const { data } = await http.get<Client>(`/clients/${id}`)
     return data
