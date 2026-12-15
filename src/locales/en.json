@@ -1062,14 +1062,17 @@
     "all_branches": "All branches",
     "all_kinds": "Everything",
     "total": "Total",
-    "empty": "Nothing sold in these dates.",
+    "empty": "Nothing matches these dates and filters.",
     "vat_note": "Refunds are counted on the day the credit note was issued. Check the figures with your accountant before filing the VAT return.",
     "tabs": {
-      "sales": "Daily sales",
+      "sales": "Sales",
       "payments": "Payments",
       "staff": "Staff",
       "items": "Services & products",
-      "vat": "VAT"
+      "vat": "VAT",
+      "commission": "Commission",
+      "clients": "Clients",
+      "invoices": "Invoices"
     },
     "columns": {
       "day": "Day",
@@ -1100,7 +1103,22 @@
       "sales_net": "Sales (excl. VAT)",
       "sales_vat": "VAT on sales",
       "refunds_net": "Refunds (excl. VAT)",
-      "refunds_vat": "VAT on refunds"
+      "refunds_vat": "VAT on refunds",
+      "period": "Period",
+      "branch": "Branch",
+      "cashier": "Cashier",
+      "issued_at": "Date",
+      "code": "Number",
+      "type": "Type",
+      "staff": "Staff",
+      "service": "Service",
+      "rate": "Rate",
+      "rate_source": "Rate from",
+      "client": "Client",
+      "mobile": "Mobile",
+      "visits": "Visits",
+      "last_visit": "Last visit",
+      "methods": "Paid by"
     },
     "kinds": {
       "service": "Service",
@@ -1109,7 +1127,69 @@
       "package": "Package",
       "wallet_topup": "Wallet top-up"
     },
-    "in_sar": "Amounts in SAR."
+    "in_sar": "Amounts in SAR.",
+    "period": {
+      "label": "Period",
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "this_week": "This week",
+      "last_week": "Last week",
+      "this_month": "This month",
+      "last_month": "Last month",
+      "this_quarter": "This quarter",
+      "last_quarter": "Last quarter",
+      "this_year": "This year",
+      "last_year": "Last year",
+      "custom": "Custom dates"
+    },
+    "group": {
+      "label": "Show by",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month",
+      "branch": "Branch",
+      "cashier": "Cashier"
+    },
+    "filters": {
+      "button": "Filters",
+      "clear": "Clear filters",
+      "staff": "Staff",
+      "client": "Client",
+      "cashier": "Cashier",
+      "category": "Category",
+      "kind": "Item type",
+      "method": "Payment method",
+      "type": "Document",
+      "any": "Any",
+      "type_invoice": "Invoices only",
+      "type_credit_note": "Credit notes only",
+      "search": "Type to search…"
+    },
+    "types": {
+      "invoice": "Invoice",
+      "credit_note": "Credit note"
+    },
+    "sources": {
+      "staff": "Staff member’s own rate",
+      "service": "Service rate",
+      "default": "Default (Settings)",
+      "none": "No commission"
+    },
+    "week_of": "Week of {date}",
+    "unknown_cashier": "Not recorded (imported)",
+    "shown": "Showing the first {shown} of {count}. Download the CSV for all of them, or narrow the filters.",
+    "drill_staff": "Click a staff member to see each service behind their commission.",
+    "commission_help": {
+      "title": "How commission is worked out",
+      "services": "Only services earn commission, and only on the staff member who did them. Products, gift cards, packages and wallet top-ups earn none.",
+      "order": "The rate is chosen in this order: 1. the staff member’s own rate (on their staff file); 2. the service’s own rate (on the service); 3. the default rate in Settings. The first one that is set is used.",
+      "salary": "Staff paid by salary only earn no commission, whatever the rates.",
+      "base": "A percentage is taken from the price of the service before VAT, after any discount. A fixed amount is paid for each service, whatever its price.",
+      "covered": "A service paid with a gift card or a package earns commission on the value it was sold for.",
+      "refunds": "A refund takes the commission back in proportion to what was refunded, so credit notes show negative commission.",
+      "imported": "Sales imported from Macros keep the commission worked out there: the staff member’s Macros percentage of the price before VAT.",
+      "detail": "The Commission tab lists every service with the rate used and where it came from."
+    }
   },
   "hr": {
     "title": "People",
