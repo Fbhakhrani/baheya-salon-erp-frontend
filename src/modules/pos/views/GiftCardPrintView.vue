@@ -29,7 +29,7 @@ const local = (item: { name_en: string; name_ar: string | null } | null) =>
 <template>
   <main v-if="card" class="grid min-h-screen place-items-center bg-white p-4">
     <article class="w-[85.6mm] rounded-2xl border-2 border-ink p-5 text-center text-ink">
-      <p class="text-xs tracking-widest text-muted uppercase">{{ session.companyName($i18n.locale) }}</p>
+      <img src="/brand/baheya-wordmark.svg" :alt="session.companyName($i18n.locale)" class="mx-auto h-7" />
       <h1 class="mt-1 text-2xl font-bold">{{ t('gift.card_title') }}</h1>
       <p v-if="card.recipient_name" class="mt-2 text-sm">{{ t('gift.for', { name: card.recipient_name }) }}</p>
       <p v-if="card.message" class="mt-1 text-sm italic" dir="auto">{{ card.message }}</p>

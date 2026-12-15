@@ -47,6 +47,7 @@ const discountOnly = computed(() => Number(props.invoice.discount) - giftCovered
 <template>
   <article class="receipt mx-auto w-full max-w-sm bg-surface text-sm text-ink">
     <header class="text-center">
+      <img src="/brand/baheya-monogram-black.svg" alt="" class="mx-auto mb-2 h-12" />
       <p class="text-base font-bold">{{ company?.legal_name_ar }}</p>
       <p v-if="company?.legal_name_en" class="font-semibold">{{ company.legal_name_en }}</p>
       <p class="text-xs text-muted">

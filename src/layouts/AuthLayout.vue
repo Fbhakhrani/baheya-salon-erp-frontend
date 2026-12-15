@@ -12,7 +12,7 @@ const name = computed(() => brandName(locale.value))
 <template>
   <div class="grid min-h-dvh lg:grid-cols-[1fr_minmax(0,560px)]">
     <aside class="relative hidden overflow-hidden bg-primary p-12 text-white lg:flex lg:flex-col lg:justify-between">
-      <BrandMark inverted />
+      <img src="/brand/baheya-logo-white.svg" :alt="name" class="w-64" />
       <div class="max-w-md">
         <h2 class="text-3xl leading-tight font-semibold">{{ t('auth.business_welcome', { name }) }}</h2>
         <p class="mt-4 text-white/70">{{ t('auth.business_text') }}</p>
