@@ -1,5 +1,6 @@
 import {
   Boxes,
+  BookOpenCheck,
   BriefcaseBusiness,
   CalendarDays,
   CircleUserRound,
@@ -36,6 +37,7 @@ export const navigation: NavItem[] = [
   { key: 'people', label: 'nav.people', icon: BriefcaseBusiness, to: { name: 'people' }, permission: 'hr.view' },
   { key: 'my_hr', label: 'nav.my_hr', icon: CircleUserRound, to: { name: 'me' } },
   { key: 'inventory', label: 'nav.inventory', icon: Boxes, to: { name: 'inventory' }, permission: 'inventory.view' },
+  { key: 'accounting', label: 'nav.accounting', icon: BookOpenCheck, to: { name: 'accounting' }, permission: 'accounting.view' },
   { key: 'reports', label: 'nav.reports', icon: ChartColumn, to: { name: 'reports' }, permission: 'reports.view' },
   { key: 'branches', label: 'nav.branches', icon: Store, to: { name: 'branches' }, permission: 'branches.view' },
   { key: 'zatca', label: 'nav.zatca', icon: ReceiptText, to: { name: 'zatca' }, permission: 'zatca.manage' },

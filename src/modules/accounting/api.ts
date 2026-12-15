@@ -1,0 +1,317 @@
+import { http } from '@/app/http'
+
+export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense'
+export const ACCOUNT_TYPES: AccountType[] = ['asset', 'liability', 'equity', 'income', 'expense']
+
+export interface Account {
+  id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+  type: AccountType
+  parent_id: string | null
+  is_group: boolean
+  key: string | null
+  description: string | null
+  is_active: boolean
+  balance: string
+  used: boolean
+}
+
+export interface Paged<T> {
+  data: T[]
+  current_page: number
+  last_page: number
+  total: number
+  per_page: number
+  from: number | null
+  to: number | null
+}
+
+interface Named {
+  id: string
+  name_en: string
+  name_ar: string | null
+}
+
+export interface JournalEntry {
+  id: string
+  code: string
+  date: string
+  kind: 'auto' | 'manual' | 'opening' | 'reversal'
+  source_type: string | null
+  source_id: string | null
+  reference: string | null
+  memo: string | null
+  total: string
+  branch: Named | null
+  reverses_id: string | null
+  reversed_by_id: string | null
+}
+
+export interface JournalLine {
+  id: string
+  account_id: string
+  debit: string
+  credit: string
+  memo: string | null
+  party_type: string | null
+  party_id: string | null
+  party_name: string | null
+  account: { id: string; code: string; name_en: string; name_ar: string | null; type: AccountType }
+}
+
+export interface JournalDetail extends JournalEntry {
+  lines: JournalLine[]
+  creator: { id: string; name: string } | null
+  reverses: string | null
+  reversed_by: string | null
+  created_at: string
+}
+
+export interface Supplier {
+  id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+  vat_number: string | null
+  cr_number: string | null
+  mobile: string | null
+  email: string | null
+  address: string | null
+  default_account_id: string | null
+  payment_days: number | null
+  notes: string | null
+  is_active: boolean
+  balance: string
+}
+
+export interface BillLine {
+  id?: string
+  account_id: string
+  description: string | null
+  amount: string
+  vat_rate: string
+  vat: string
+  account?: { id: string; code: string; name_en: string; name_ar: string | null }
+}
+
+export interface BillPayment {
+  id: string
+  date: string
+  amount: string
+  reference: string | null
+  account: { id: string; code: string; name_en: string; name_ar: string | null }
+}
+
+export interface Bill {
+  id: string
+  code: string
+  number: string | null
+  supplier_id: string
+  branch_id: string | null
+  bill_date: string
+  due_date: string | null
+  status: 'draft' | 'posted' | 'cancelled'
+  subtotal: string
+  vat: string
+  total: string
+  paid: string
+  notes: string | null
+  supplier: { id: string; code: string; name_en: string; name_ar: string | null }
+}
+
+export interface BillDetail extends Bill {
+  lines: BillLine[]
+  payments: BillPayment[]
+  balance: string
+  payment_status: 'unpaid' | 'partly_paid' | 'paid'
+  entry: { id: string; code: string } | null
+}
+
+export interface BillInput {
+  supplier_id: string
+  branch_id?: string | null
+  number?: string | null
+  bill_date: string
+  due_date?: string | null
+  notes?: string | null
+  lines: { account_id: string; description?: string | null; amount: number; vat_rate?: number; vat?: number | null }[]
+  post?: boolean
+  pay_from?: string | null
+}
+
+export interface Overview {
+  cash: { key: string; balance: string }[]
+  receivable: string
+  payable: string
+  vat_due: string
+  client_balances: string
+  suspense: string
+  months: { month: string; income: string; expenses: string; profit: string }[]
+  lock_date: string | null
+  start_date: string | null
+  entries: number
+  last_entry: string | null
+}
+
+export interface ReportAccount {
+  account_id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+  type: AccountType
+  is_group: boolean
+  key: string | null
+}
+
+export interface TrialRow extends ReportAccount {
+  opening_debit: string
+  opening_credit: string
+  debit: string
+  credit: string
+  closing_debit: string
+  closing_credit: string
+}
+
+export interface TrialBalance {
+  from: string
+  to: string
+  data: TrialRow[]
+  totals: Omit<TrialRow, keyof ReportAccount>
+}
+
+export interface LedgerRow {
+  id: string
+  date: string
+  entry_id: string
+  code: string
+  reference: string | null
+  memo: string | null
+  source_type: string | null
+  source_id: string | null
+  kind: string
+  party: string | null
+  debit: string
+  credit: string
+  balance: string
+}
+
+export interface LedgerReport {
+  account: ReportAccount
+  from: string
+  to: string
+  opening: string
+  closing: string
+  debit: string
+  credit: string
+  data: LedgerRow[]
+  count: number
+  page: number
+  last_page: number
+}
+
+export interface TreeRow extends Partial<ReportAccount> {
+  code: string
+  name_en: string
+  name_ar: string | null
+  depth: number
+  amount: string
+}
+
+export interface Tree {
+  rows: TreeRow[]
+  total: string
+}
+
+export interface ProfitLossFigures {
+  income: string
+  expenses: string
+  profit: string
+  cost_of_sales: string
+  gross_profit: string
+  sections: { income: Tree; expense: Tree }
+}
+
+export interface ProfitLoss extends ProfitLossFigures {
+  from: string
+  to: string
+  compare: ProfitLossFigures | null
+}
+
+export interface BalanceSheet {
+  date: string
+  sections: { asset: Tree; liability: Tree; equity: Tree }
+  liabilities_and_equity: string
+  balanced: boolean
+}
+
+export interface VatReturn {
+  from: string
+  to: string
+  sales_standard: string
+  sales_standard_vat: string
+  sales_zero: string
+  sales_total: string
+  purchases_standard: string
+  purchases_standard_vat: string
+  purchases_zero: string
+  purchases_total: string
+  net_vat: string
+}
+
+type Query = Record<string, string | number | boolean | null | undefined>
+const clean = (query: Query) => Object.fromEntries(Object.entries(query).filter(([, v]) => v !== '' && v !== null && v !== undefined))
+
+export const accountingApi = {
+  overview: () => http.get<Overview>('/api/v1/accounting/overview').then((r) => r.data),
+  settings: () => http.get<{ lock_date: string | null; start_date: string | null }>('/api/v1/accounting/settings').then((r) => r.data),
+  saveSettings: (data: { lock_date?: string | null; start_date?: string | null }) =>
+    http.patch<{ lock_date: string | null; start_date: string | null }>('/api/v1/accounting/settings', data).then((r) => r.data),
+  catchUp: () => http.post('/api/v1/accounting/catch-up'),
+
+  accounts: (query: Query = {}) =>
+    http.get<{ data: Account[] }>('/api/v1/accounting/accounts', { params: clean(query) }).then((r) => r.data.data),
+  createAccount: (data: Partial<Account>) => http.post<Account>('/api/v1/accounting/accounts', data).then((r) => r.data),
+  updateAccount: (id: string, data: Partial<Account>) => http.patch<Account>(`/api/v1/accounting/accounts/${id}`, data).then((r) => r.data),
+  deleteAccount: (id: string) => http.delete(`/api/v1/accounting/accounts/${id}`),
+
+  journals: (query: Query) => http.get<Paged<JournalEntry>>('/api/v1/accounting/journals', { params: clean(query) }).then((r) => r.data),
+  journal: (id: string) => http.get<JournalDetail>(`/api/v1/accounting/journals/${id}`).then((r) => r.data),
+  createJournal: (data: {
+    date: string
+    kind: 'manual' | 'opening'
+    branch_id?: string | null
+    reference?: string | null
+    memo?: string | null
+    lines: { account_id: string; debit?: number; credit?: number; memo?: string | null }[]
+  }) => http.post<JournalDetail>('/api/v1/accounting/journals', data).then((r) => r.data),
+  reverseJournal: (id: string, data: { date?: string | null; memo?: string | null }) =>
+    http.post<JournalDetail>(`/api/v1/accounting/journals/${id}/reverse`, data).then((r) => r.data),
+
+  suppliers: (query: Query) => http.get<Paged<Supplier>>('/api/v1/accounting/suppliers', { params: clean(query) }).then((r) => r.data),
+  supplier: (id: string) => http.get<Supplier & { bills: Bill[] }>(`/api/v1/accounting/suppliers/${id}`).then((r) => r.data),
+  createSupplier: (data: Partial<Supplier>) => http.post<Supplier>('/api/v1/accounting/suppliers', data).then((r) => r.data),
+  updateSupplier: (id: string, data: Partial<Supplier>) =>
+    http.patch<Supplier>(`/api/v1/accounting/suppliers/${id}`, data).then((r) => r.data),
+
+  bills: (query: Query) => http.get<Paged<Bill>>('/api/v1/accounting/bills', { params: clean(query) }).then((r) => r.data),
+  bill: (id: string) => http.get<BillDetail>(`/api/v1/accounting/bills/${id}`).then((r) => r.data),
+  createBill: (data: BillInput) => http.post<BillDetail>('/api/v1/accounting/bills', data).then((r) => r.data),
+  updateBill: (id: string, data: Partial<BillInput>) => http.patch<BillDetail>(`/api/v1/accounting/bills/${id}`, data).then((r) => r.data),
+  postBill: (id: string) => http.post<BillDetail>(`/api/v1/accounting/bills/${id}/post`).then((r) => r.data),
+  cancelBill: (id: string) => http.post<BillDetail>(`/api/v1/accounting/bills/${id}/cancel`).then((r) => r.data),
+  payBill: (id: string, data: { date: string; account_id: string; amount: number; reference?: string | null }) =>
+    http.post<BillDetail>(`/api/v1/accounting/bills/${id}/payments`, data).then((r) => r.data),
+  unpayBill: (id: string, payment: string) =>
+    http.delete<BillDetail>(`/api/v1/accounting/bills/${id}/payments/${payment}`).then((r) => r.data),
+
+  trialBalance: (query: Query) =>
+    http.get<TrialBalance>('/api/v1/accounting/reports/trial-balance', { params: clean(query) }).then((r) => r.data),
+  ledger: (query: Query) => http.get<LedgerReport>('/api/v1/accounting/reports/ledger', { params: clean(query) }).then((r) => r.data),
+  profitLoss: (query: Query) =>
+    http.get<ProfitLoss>('/api/v1/accounting/reports/profit-loss', { params: clean(query) }).then((r) => r.data),
+  balanceSheet: (query: Query) =>
+    http.get<BalanceSheet>('/api/v1/accounting/reports/balance-sheet', { params: clean(query) }).then((r) => r.data),
+  vatReturn: (query: Query) => http.get<VatReturn>('/api/v1/accounting/reports/vat-return', { params: clean(query) }).then((r) => r.data),
+}
