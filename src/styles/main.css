@@ -77,6 +77,23 @@
   &::-webkit-scrollbar {
     display: none;
   }
+
+  /* Fade the edge where more tabs are hidden (set by v-tab-bar). */
+  &[data-more='end'] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
+  &[data-more='start'] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+  }
+  &[data-more='both'] {
+    mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+  }
+  [dir='rtl'] &[data-more='end'] {
+    mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent);
+  }
+  [dir='rtl'] &[data-more='start'] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent);
+  }
 }
 
 /* A thin scroll bar that only shows while the pointer is over the area (the side menu). */
