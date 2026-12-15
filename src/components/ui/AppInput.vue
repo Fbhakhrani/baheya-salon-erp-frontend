@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useId } from 'vue'
 import AppField from './AppField.vue'
+import { useFieldError } from '@/composables/useFieldError'
 
 defineOptions({ inheritAttrs: false })
 
 const model = defineModel<string | number | null>()
 
-defineProps<{
+const props = defineProps<{
   label?: string
   error?: string
   hint?: string
@@ -15,11 +16,13 @@ defineProps<{
   dir?: 'ltr' | 'rtl' | 'auto'
 }>()
 
+const shownError = useFieldError(() => props.error, model)
+
 const id = useId()
 </script>
 
 <template>
-  <AppField :label="label" :for="id" :error="error" :hint="hint" :required="required">
+  <AppField :label="label" :for="id" :error="shownError" :hint="hint" :required="required">
     <input
       :id="id"
       v-model="model"
@@ -27,9 +30,9 @@ const id = useId()
       :type="type ?? 'text'"
       :dir="dir"
       :required="required"
-      :aria-invalid="!!error"
+      :aria-invalid="!!shownError"
       class="h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
-      :class="error ? 'border-danger' : 'border-line'"
+      :class="shownError ? 'border-danger' : 'border-line'"
     />
   </AppField>
 </template>
