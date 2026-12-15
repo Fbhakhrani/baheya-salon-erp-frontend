@@ -296,6 +296,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'inventory.view', title: 'inventory.product', section: 'nav.inventory' },
       },
       {
+        path: 'inventory/issues',
+        name: 'inventory.issues',
+        component: () => import('@/modules/inventory/views/MaterialIssuesView.vue'),
+        meta: { permission: 'inventory.view', title: 'issues.tab', section: 'nav.inventory' },
+      },
+      {
         path: 'inventory/operations',
         name: 'inventory.operations',
         component: () => import('@/modules/inventory/views/StockDocumentListView.vue'),

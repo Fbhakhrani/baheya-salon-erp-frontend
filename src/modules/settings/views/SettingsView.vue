@@ -29,7 +29,7 @@ const form = reactive<{
   vat_rate: string
   costing_include_salary: boolean
   costing_include_overheads: boolean
-  costing_adjust_usage: boolean
+  inventory_issue_materials: boolean
   costing_hours_per_month: string
   booking_slot_minutes: number
   pay_before_start: boolean
@@ -41,7 +41,7 @@ const form = reactive<{
   vat_rate: '15',
   costing_include_salary: false,
   costing_include_overheads: false,
-  costing_adjust_usage: false,
+  inventory_issue_materials: true,
   costing_hours_per_month: '208',
   booking_slot_minutes: 15,
   pay_before_start: true,
@@ -225,9 +225,9 @@ async function save(): Promise<void> {
             :description="t('settings.include_overheads_hint')"
           />
           <AppCheckbox
-            v-model="form.costing_adjust_usage"
-            :label="t('settings.adjust_usage')"
-            :description="t('settings.adjust_usage_hint')"
+            v-model="form.inventory_issue_materials"
+            :label="t('settings.issue_materials')"
+            :description="t('settings.issue_materials_hint')"
           />
         </div>
 

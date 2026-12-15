@@ -274,7 +274,9 @@
     "gift_card_months": "Gift cards are valid for (months)",
     "gift_card_months_hint": "0 means no expiry. Can be changed on each card.",
     "pos_require_shift": "Open the till before taking payments",
-    "pos_require_shift_hint": "Cashiers must start a shift with the cash in the drawer, so every payment belongs to a till that is counted at the end."
+    "pos_require_shift_hint": "Cashiers must start a shift with the cash in the drawer, so every payment belongs to a till that is counted at the end.",
+    "issue_materials": "The store keeper issues materials for each service",
+    "issue_materials_hint": "Materials leave stock only when they are issued from the warehouse (Inventory › Issue materials). Off: a sold service takes its recipe’s products by itself."
   },
   "services": {
     "title": "Services",
@@ -2027,5 +2029,60 @@
       "avg_pay": "Pay rating"
     },
     "any": "Any"
+  },
+  "issues": {
+    "tab": "Issue materials",
+    "desk": "Services to issue",
+    "usage": "Usage against recipes",
+    "date": "Day",
+    "search": "Search",
+    "search_hint": "Invoice, service, staff or client",
+    "status": {
+      "pending": "Waiting",
+      "issued": "Issued",
+      "all": "All"
+    },
+    "time": "Time",
+    "invoice": "Invoice",
+    "service": "Service",
+    "staff": "Staff",
+    "client": "Client",
+    "warehouse": "Warehouse",
+    "issued_value": "Issued",
+    "issue": "Issue",
+    "view": "View",
+    "refunded": "Refunded",
+    "no_recipe": "no recipe",
+    "empty": "No services on this day.",
+    "issued_toast": "Materials issued ({code}).",
+    "cancel_confirm": "Take back {code}? The materials return to the warehouse.",
+    "cancelled_toast": "Issue cancelled: the materials are back in stock.",
+    "cancelled": "Cancelled",
+    "cancel": "Take back",
+    "recipe": "Recipe",
+    "not_in_recipe": "not in the recipe",
+    "issue_more": "Issue more",
+    "to_issue": "Materials to issue",
+    "no_recipe_hint": "This service has no recipe: add the products handed over.",
+    "product": "Product",
+    "on_hand": "In stock",
+    "quantity": "Quantity",
+    "remove": "Remove",
+    "add_product": "Add a product used in services…",
+    "notes": "Note (optional)",
+    "nothing_to_issue": "Enter the quantity of at least one product.",
+    "issue_now": "Issue {count} product | Issue {count} products",
+    "services": "Services",
+    "value": "Issued (cost)",
+    "standard_value": "Recipe (cost)",
+    "difference": "Difference",
+    "standard_quantity": "Recipe quantity",
+    "usage_hint": "What was issued, at cost, against what the services’ recipes say. A positive difference means more was used than the recipe.",
+    "usage_empty": "Nothing issued in these dates.",
+    "by": {
+      "staff": "Staff member",
+      "service": "Service",
+      "product": "Product"
+    }
   }
 }
