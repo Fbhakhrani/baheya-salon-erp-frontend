@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BrandMark from '@/layouts/BrandMark.vue'
 import LanguageSwitch from '@/layouts/LanguageSwitch.vue'
+import { navigation } from '@/layouts/navigation'
 import { useSession } from '@/modules/auth/session'
 
 defineEmits<{ toggleNav: [] }>()
@@ -21,6 +22,9 @@ const sectionLabel = computed(() => {
   if (!section) return null
   return title && t(section) === t(title) ? null : t(section)
 })
+
+/** Where the section in the breadcrumb leads: the same page as its item in the side menu. */
+const sectionLink = computed(() => navigation.find((item) => item.label === route.meta.section)?.to ?? null)
 
 const menuOpen = ref(false)
 const menu = useTemplateRef('menu')
@@ -57,7 +61,8 @@ async function signOut(): Promise<void> {
 
     <nav class="hidden items-center gap-1.5 text-sm text-muted md:flex" :aria-label="t('nav.breadcrumb')">
       <template v-if="sectionLabel">
-        <span>{{ sectionLabel }}</span>
+        <RouterLink v-if="sectionLink" :to="sectionLink" class="rounded hover:text-ink hover:underline">{{ sectionLabel }}</RouterLink>
+        <span v-else>{{ sectionLabel }}</span>
         <ChevronRight class="size-3.5 rtl:rotate-180" />
       </template>
       <span class="text-ink">{{ route.meta.title ? t(route.meta.title) : '' }}</span>

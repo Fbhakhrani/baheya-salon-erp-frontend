@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { WeeklyHours } from '@/types/api'
 
@@ -17,10 +17,13 @@ const props = defineProps<{
   error?: string
 }>()
 const { t } = useI18n()
+// One name for both choices, so the browser treats them as one group.
+const group = useId()
 const DAYS = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'] as const
 
 const own = computed({
-  get: () => model.value !== null,
+  // A record without hours (null or missing) follows the branch.
+  get: () => model.value != null,
   set: (on: boolean) => {
     model.value = on ? structuredClone(props.template ?? defaultHours()) : null
   },
@@ -51,11 +54,11 @@ const overnight = (day: string) => {
   <div class="flex flex-col gap-3">
     <div v-if="inherit" class="flex flex-col gap-2" role="radiogroup">
       <label class="flex cursor-pointer items-center gap-2 text-sm">
-        <input type="radio" :checked="!own" :disabled="disabled" class="accent-primary" @change="own = false" />
+        <input type="radio" :name="group" :checked="!own" :disabled="disabled" class="accent-primary" @change="own = false" />
         {{ inheritLabel ?? t('hours.same_as_branch') }}
       </label>
       <label class="flex cursor-pointer items-center gap-2 text-sm">
-        <input type="radio" :checked="own" :disabled="disabled" class="accent-primary" @change="own = true" />
+        <input type="radio" :name="group" :checked="own" :disabled="disabled" class="accent-primary" @change="own = true" />
         {{ ownLabel ?? t('hours.own_hours') }}
       </label>
     </div>
