@@ -197,6 +197,32 @@
       "warehouse_note": "A warehouse for the branch's stock is created with it.",
       "run": "Copy",
       "done": "Copied · {services} services and {staff} staff added"
+    },
+    "seller": {
+      "title": "E-invoicing (ZATCA) seller",
+      "hint": "ZATCA onboards each branch separately. A branch can use the company's registration, or its own CR and/or its own VAT registration. These details are printed on the branch's tax invoices and used when onboarding it.",
+      "vat_number": "VAT number",
+      "cr_number": "Commercial registration (CR)",
+      "same_as_company": "Same as the company",
+      "own": "Branch's own",
+      "not_set": "Not set on the company",
+      "vat_number_own_hint": "The branch is registered for VAT separately.",
+      "cr_number_own_hint": "The branch has its own commercial registration.",
+      "legal_name": "Legal name on invoices",
+      "own_legal_name": "The branch trades under its own legal name",
+      "address": "National address",
+      "own_address": "The branch has its own national address",
+      "company_value": "Company: {value}",
+      "read_only": "Only people who set up e-invoicing can change these.",
+      "reonboard": "This branch already has an e-invoicing unit. After changing its VAT or CR, onboard it again on the E-invoicing page so its invoices carry the new registration.",
+      "parts": {
+        "street": "Street",
+        "building_number": "Building number",
+        "district": "District",
+        "city": "City",
+        "postal_code": "Postal code",
+        "additional_number": "Additional number"
+      }
     }
   },
   "days": {
@@ -1096,8 +1122,8 @@
       "sandbox": "Sandbox: invoices are signed and sent to ZATCA's developer portal for testing. They are not tax records. The sandbox issues every unit the same test certificate for VAT 399999999900003, so reports are only accepted when the VAT number below is 399999999900003; other numbers are rejected with \"certificate-permissions\". Production is switched on in the server settings (ZATCA_ENV) once testing is done.",
       "simulation": "Simulation: onboarding uses real OTPs from the Fatoora simulation portal, but invoices are not tax records yet."
     },
-    "seller": "Seller details",
-    "seller_intro": "ZATCA checks these on every invoice. They are the same for all branches.",
+    "seller": "Company seller details",
+    "seller_intro": "ZATCA checks these on every invoice. Branches use them unless a branch has its own legal name, VAT, CR or national address (set on the branch).",
     "seller_complete": "The seller details are complete.",
     "national_address": "National address",
     "optional": "Optional",
@@ -1154,7 +1180,11 @@
     "counter": "Invoice counter (ICV)",
     "hash": "Invoice hash",
     "reported_at": "Reported",
-    "download_xml": "Download XML"
+    "download_xml": "Download XML",
+    "vat_short": "VAT",
+    "cr_short": "CR",
+    "own": "Branch's own",
+    "branch_seller_link": "Branch seller details"
   },
   "shifts": {
     "title": "Shifts",

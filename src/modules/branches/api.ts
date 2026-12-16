@@ -1,5 +1,5 @@
 import { http } from '@/app/http'
-import type { Branch, BranchSetup, WeeklyHours } from '@/types/api'
+import type { AddressPart, Branch, BranchSetup, WeeklyHours } from '@/types/api'
 
 export interface BranchInput {
   code: string
@@ -20,6 +20,12 @@ export interface BranchInput {
   /** Sent only by people who manage settings. */
   monthly_overheads?: string | null
   stations?: number | null
+  /** Seller details on tax invoices; null = the company's. Sent only by people who set up e-invoicing. */
+  legal_name_en?: string | null
+  legal_name_ar?: string | null
+  vat_number?: string | null
+  cr_number?: string | null
+  national_address?: Partial<Record<AddressPart, string | null>> | null
   /** A new branch: start from another branch's services and staff. */
   copy_from?: string | null
   copy?: ('services' | 'staff')[]

@@ -57,7 +57,23 @@ export interface Branch {
   attendance_radius?: number
   /** How far the branch is set up; on its page, and on the list with summary=1. */
   setup?: BranchSetup
+  /** Seller details on tax invoices; empty = the company's. */
+  legal_name_en?: string | null
+  legal_name_ar?: string | null
+  vat_number?: string | null
+  cr_number?: string | null
+  national_address?: Partial<Record<AddressPart, string | null>> | null
+  /** On the branch page: the company's details, used where the branch has none. */
+  company_seller?: {
+    legal_name_en: string
+    legal_name_ar: string | null
+    vat_number: string | null
+    cr_number: string | null
+    address: Partial<Record<AddressPart, string | null>> | null
+  }
 }
+
+export type AddressPart = 'street' | 'building_number' | 'district' | 'city' | 'postal_code' | 'additional_number'
 
 export interface BranchSetup {
   services: number

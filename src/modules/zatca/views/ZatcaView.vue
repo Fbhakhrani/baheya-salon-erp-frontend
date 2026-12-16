@@ -305,6 +305,22 @@ const statuses: ZatcaDocumentStatus[] = ['reported', 'warning', 'pending', 'reje
                 <td class="px-5 py-3 align-top">
                   <p class="font-medium text-ink">{{ branchName(branch) }}</p>
                   <p class="text-xs text-muted" dir="ltr">{{ branch.device?.common_name ?? branch.code }}</p>
+                  <p v-if="branch.seller" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
+                    <span dir="ltr">{{ t('zatca.vat_short') }} {{ branch.seller.vat_number || '—' }}</span>
+                    <AppBadge v-if="branch.seller.own.vat_number" tone="info">{{ t('zatca.own') }}</AppBadge>
+                    <span class="text-subtle">·</span>
+                    <span dir="ltr">{{ t('zatca.cr_short') }} {{ branch.seller.cr_number || '—' }}</span>
+                    <AppBadge v-if="branch.seller.own.cr_number" tone="info">{{ t('zatca.own') }}</AppBadge>
+                  </p>
+                  <ul v-if="Object.keys(branch.missing).length" class="mt-1 list-disc ps-4 text-xs text-danger">
+                    <li v-for="(message, field) in branch.missing" :key="field">{{ message }}</li>
+                  </ul>
+                  <RouterLink
+                    v-if="session.can('branches.view')"
+                    :to="{ name: 'branches.edit', params: { id: branch.id }, hash: '#seller' }"
+                    class="mt-1 inline-block text-xs text-primary hover:underline"
+                    >{{ t('zatca.branch_seller_link') }}</RouterLink
+                  >
                 </td>
                 <td class="px-3 py-3 align-top">
                   <AppBadge :tone="deviceState(branch.device).tone">{{

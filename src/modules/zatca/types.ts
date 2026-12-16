@@ -25,6 +25,14 @@ export interface ZatcaBranch {
   name_ar: string
   /** What the seller details still lack, field => message. */
   missing: Record<string, string>
+  /** Who sells at the branch: its own registration where set, else the company's. */
+  seller?: {
+    legal_name_en: string
+    legal_name_ar: string | null
+    vat_number: string | null
+    cr_number: string | null
+    own: { legal_name: boolean; vat_number: boolean; cr_number: boolean; address: boolean }
+  }
   device: ZatcaDevice | null
 }
 
