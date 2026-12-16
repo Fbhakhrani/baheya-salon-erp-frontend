@@ -39,6 +39,7 @@ import ClientPackages from '@/modules/pos/components/ClientPackages.vue'
 import GiftCardRedeemer from '@/modules/pos/components/GiftCardRedeemer.vue'
 import GiftCardSeller from '@/modules/pos/components/GiftCardSeller.vue'
 import InvoiceReceipt from '@/modules/pos/components/InvoiceReceipt.vue'
+import CategoryFilter, { type FilterCategory } from '@/modules/pos/components/CategoryFilter.vue'
 import PaymentDialog from '@/modules/pos/components/PaymentDialog.vue'
 import ServiceBooking, { type BookingPick } from '@/modules/pos/components/ServiceBooking.vue'
 import TillButton from '@/modules/pos/shifts/TillButton.vue'
@@ -127,8 +128,13 @@ watch(client, async (c) => {
 
 const categories = computed(() => {
   const list = tab.value === 'products' ? (catalog.value?.products ?? []) : (catalog.value?.services ?? [])
-  const seen = new Map<string, { id: string; name_en: string; name_ar: string | null }>()
-  for (const item of list) if (item.category && !seen.has(item.category.id)) seen.set(item.category.id, item.category)
+  const seen = new Map<string, FilterCategory>()
+  for (const item of list) {
+    if (!item.category) continue
+    const c = seen.get(item.category.id)
+    if (c) c.count++
+    else seen.set(item.category.id, { ...item.category, count: 1 })
+  }
   return [...seen.values()]
 })
 
@@ -136,12 +142,16 @@ const matches = (item: {
   name_en: string
   name_ar: string | null
   code: string
-  category: { id: string } | null
+  category: { id: string; name_en: string; name_ar: string | null } | null
   barcode?: string | null
 }) => {
   const q = term.value.trim().toLowerCase()
   const inCategory = !category.value || item.category?.id === category.value
-  const found = !q || `${item.name_en} ${item.name_ar ?? ''} ${item.code} ${item.barcode ?? ''}`.toLowerCase().includes(q)
+  const found =
+    !q ||
+    `${item.name_en} ${item.name_ar ?? ''} ${item.code} ${item.barcode ?? ''} ${item.category?.name_en ?? ''} ${item.category?.name_ar ?? ''}`
+      .toLowerCase()
+      .includes(q)
   return inCategory && found
 }
 const services = computed(() => (catalog.value?.services ?? []).filter(matches))
@@ -715,26 +725,7 @@ function printReceipt(): void {
               local(d)
             }}</span>
           </div>
-          <div v-if="categories.length > 1" class="mb-3 flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              class="rounded-full border px-3 py-1 text-xs"
-              :class="category === null ? 'border-primary bg-primary text-white' : 'border-line text-ink-soft'"
-              @click="category = null"
-            >
-              {{ t('pos.all') }}
-            </button>
-            <button
-              v-for="c in categories"
-              :key="c.id"
-              type="button"
-              class="rounded-full border px-3 py-1 text-xs"
-              :class="category === c.id ? 'border-primary bg-primary text-white' : 'border-line text-ink-soft'"
-              @click="category = c.id"
-            >
-              {{ local(c) }}
-            </button>
-          </div>
+          <CategoryFilter v-if="categories.length > 1" v-model="category" :categories="categories" :storage-key="tab" class="mb-3" />
 
           <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 2xl:grid-cols-4">
             <template v-if="tab === 'services'">
