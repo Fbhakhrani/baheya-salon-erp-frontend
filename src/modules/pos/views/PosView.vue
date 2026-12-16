@@ -37,7 +37,7 @@ import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
 import { clock, dayTitle } from '@/modules/bookings/time'
 import type { NewClient, PickedClient } from '@/modules/bookings/types'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
-import { posApi, type CheckoutInput, type PosDraftRow } from '@/modules/pos/api'
+import { posApi, type CheckoutInput } from '@/modules/pos/api'
 import { useCart, type CartState, type GiftSpec } from '@/modules/pos/cart'
 import ClientPackages from '@/modules/pos/components/ClientPackages.vue'
 import GiftCardRedeemer from '@/modules/pos/components/GiftCardRedeemer.vue'
@@ -48,6 +48,7 @@ import DiscountInput from '@/modules/pos/components/DiscountInput.vue'
 import PaymentDialog from '@/modules/pos/components/PaymentDialog.vue'
 import ServiceBooking, { type BookingPick } from '@/modules/pos/components/ServiceBooking.vue'
 import TillButton from '@/modules/pos/shifts/TillButton.vue'
+import UnfinishedSales from '@/modules/pos/components/UnfinishedSales.vue'
 import type { PaymentRow } from '@/modules/pos/types'
 import { useSettings } from '@/modules/settings/store'
 import type { Appointment, CartQuote, ClientPackage, GiftCard, Invoice, Package as PackageType, PosCatalog, PosClient } from '@/types/api'
@@ -812,17 +813,8 @@ async function discardSale(): Promise<void> {
 }
 
 const draftsOpen = ref(false)
-const drafts = ref<PosDraftRow[]>([])
-const draftsLoading = ref(false)
-async function openDrafts(): Promise<void> {
-  if (!branchId.value) return
-  draftsOpen.value = true
-  draftsLoading.value = true
-  try {
-    drafts.value = (await posApi.drafts(branchId.value)).filter((d) => d.id !== draftId.value)
-  } finally {
-    draftsLoading.value = false
-  }
+function openDrafts(): void {
+  if (branchId.value) draftsOpen.value = true
 }
 async function pickDraft(id: string): Promise<void> {
   await saveDraft()
@@ -830,20 +822,16 @@ async function pickDraft(id: string): Promise<void> {
   resetSale()
   await resume(id)
 }
-async function dropDraft(id: string): Promise<void> {
-  await posApi.removeDraft(id)
-  drafts.value = drafts.value.filter((d) => d.id !== id)
-}
 const draftCount = ref(0)
 async function countDrafts(): Promise<void> {
   if (!branchId.value) return
   try {
-    draftCount.value = (await posApi.drafts(branchId.value)).filter((d) => d.id !== draftId.value).length
+    draftCount.value = (await posApi.drafts(branchId.value, { except: draftId.value, per_page: 1 })).meta.all
   } catch {
     draftCount.value = 0
   }
 }
-watch([branchId, draftId], () => void countDrafts())
+watch([branchId, draftId, draftsOpen], () => void countDrafts())
 useIntervalFn(() => void countDrafts(), 60_000)
 
 // ---------- Held times: a booked time in the cart is held, so other tills see it taken ----------
@@ -1395,24 +1383,14 @@ function printReceipt(): void {
       @pay="pay"
     />
 
-    <AppDialog v-model:open="draftsOpen" :title="t('pos.drafts.title')">
-      <p class="mb-3 text-sm text-muted">{{ t('pos.drafts.hint') }}</p>
-      <p v-if="draftsLoading" class="py-6 text-center text-sm text-muted">…</p>
-      <p v-else-if="!drafts.length" class="py-6 text-center text-sm text-muted">{{ t('pos.drafts.none') }}</p>
-      <ul v-else class="divide-y divide-line rounded-lg border border-line">
-        <li v-for="d in drafts" :key="d.id" class="flex items-center gap-3 px-3 py-2.5">
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-medium text-ink">{{ d.label || t('pos.drafts.no_client') }}</p>
-            <p class="text-xs text-muted">
-              {{ t('pos.drafts.items', { n: d.items }, d.items) }} · {{ format.money(d.total) }} · {{ d.user?.name ?? '' }} ·
-              {{ format.relative(d.updated_at) }}
-            </p>
-          </div>
-          <AppButton size="sm" variant="primary" @click="pickDraft(d.id)">{{ t('pos.drafts.resume') }}</AppButton>
-          <AppButton size="sm" variant="ghost" :icon="Trash2" :aria-label="t('pos.drafts.discard')" @click="dropDraft(d.id)" />
-        </li>
-      </ul>
-    </AppDialog>
+    <UnfinishedSales
+      v-if="branchId"
+      v-model:open="draftsOpen"
+      :branch-id="branchId"
+      :current="draftId"
+      @resume="pickDraft"
+      @changed="countDrafts"
+    />
 
     <AppDialog :open="issued !== null" :title="t('pos.paid_title')" @update:open="(v) => !v && (issued = null)">
       <InvoiceReceipt v-if="issued" :invoice="issued" />

@@ -991,7 +991,29 @@
       "held": "Held",
       "held_hint": "This time is held for this sale: other tills see it as taken until it is paid or removed.",
       "time_lost": "This time was taken while the sale waited.",
-      "choose_again": "Choose another time"
+      "choose_again": "Choose another time",
+      "search": "Client, mobile, service or product",
+      "cashier": "Cashier",
+      "all_cashiers": "All cashiers",
+      "mine": "Mine",
+      "sort": "Sort",
+      "sorts": {
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "total": "Largest total",
+        "items": "Most items"
+      },
+      "ages": {
+        "all": "All",
+        "hour": "Last hour",
+        "today": "Today",
+        "older": "Before today"
+      },
+      "holding": "Holding booked times",
+      "reset": "Clear filters",
+      "held_n": "{n} time held | {n} times held",
+      "showing": "Showing {shown} of {total}",
+      "more": "Show more"
     }
   },
   "gift": {

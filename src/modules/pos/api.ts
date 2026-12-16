@@ -59,12 +59,45 @@ export interface PosDraftRow {
   total: string
   user: { id: string; name: string } | null
   updated_at: string
+  /** Booked times it still holds. */
+  held: number
+  summary: string[]
+  mobile: string | null
+}
+
+export interface PosDraftFilters {
+  q?: string
+  user_id?: string | null
+  age?: 'hour' | 'today' | 'older' | null
+  held?: boolean
+  sort?: 'newest' | 'oldest' | 'total' | 'items'
+  except?: string | null
+  page?: number
+  per_page?: number
+}
+
+export interface PosDraftPage {
+  data: PosDraftRow[]
+  meta: {
+    total: number
+    current_page: number
+    last_page: number
+    all: number
+    ages: { hour: number; today: number; older: number }
+    cashiers: { id: string; name: string; count: number }[]
+  }
 }
 
 export const posApi = {
-  async drafts(branchId: string): Promise<PosDraftRow[]> {
-    const { data } = await http.get<{ data: PosDraftRow[] }>('/pos/drafts', { params: { branch_id: branchId } })
-    return data.data
+  /** Unfinished sales of a branch, filtered, a page at a time. */
+  async drafts(branchId: string, filters: PosDraftFilters = {}): Promise<PosDraftPage> {
+    const params = Object.fromEntries(
+      Object.entries({ branch_id: branchId, ...filters, held: filters.held ? 1 : undefined }).filter(
+        ([, v]) => v !== null && v !== undefined && v !== '',
+      ),
+    )
+    const { data } = await http.get<PosDraftPage>('/pos/drafts', { params })
+    return data
   },
   async draft(id: string): Promise<PosDraftRow & { payload: Record<string, unknown> }> {
     const { data } = await http.get<{ data: PosDraftRow & { payload: Record<string, unknown> } }>(`/pos/drafts/${id}`)
