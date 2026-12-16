@@ -560,6 +560,8 @@ export interface Invoice {
   guest_name: string | null
   gross: string
   discount: string
+  voucher_discount?: string
+  voucher?: { id: string; code: string; name_en: string; name_ar: string | null } | null
   net: string
   vat: string
   total: string
@@ -721,7 +723,32 @@ export interface Deal {
   is_active: boolean
 }
 
-export type DiscountSource = 'manual' | 'membership' | 'deal' | 'bundle' | 'gift_card' | 'package'
+export interface Voucher {
+  id: string
+  code: string
+  status: 'running' | 'scheduled' | 'ended' | 'paused'
+  name_en: string
+  name_ar: string | null
+  discount_type: 'percent' | 'fixed'
+  value: string
+  max_discount: string | null
+  min_spend: string | null
+  applies_to: 'services' | 'products' | 'all'
+  service_ids: string[] | null
+  category_ids: string[] | null
+  product_ids: string[] | null
+  with_offers: boolean
+  branch_ids: string[] | null
+  starts_on: string
+  ends_on: string | null
+  usage_limit: number | null
+  per_client_limit: number | null
+  is_active: boolean
+  uses: number
+  discount_given?: string
+}
+
+export type DiscountSource = 'manual' | 'membership' | 'deal' | 'bundle' | 'voucher' | 'gift_card' | 'package'
 
 export interface CartQuote {
   lines: {
@@ -742,8 +769,17 @@ export interface CartQuote {
   gross: string
   covered: string
   offers: string
+  voucher: string
   discount: string
   net: string
   vat: string
   total: string
+  voucher_info: {
+    id: string
+    code: string
+    name_en: string
+    name_ar: string | null
+    discount_type: 'percent' | 'fixed'
+    value: string
+  } | null
 }

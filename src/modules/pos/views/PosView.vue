@@ -14,8 +14,10 @@ import {
   Scissors,
   Search,
   ShoppingBag,
+  TicketPercent,
   Trash2,
   Wallet,
+  X,
 } from 'lucide-vue-next'
 import { watchDebounced } from '@vueuse/core'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -40,6 +42,7 @@ import GiftCardRedeemer from '@/modules/pos/components/GiftCardRedeemer.vue'
 import GiftCardSeller from '@/modules/pos/components/GiftCardSeller.vue'
 import InvoiceReceipt from '@/modules/pos/components/InvoiceReceipt.vue'
 import CategoryFilter, { type FilterCategory } from '@/modules/pos/components/CategoryFilter.vue'
+import DiscountInput from '@/modules/pos/components/DiscountInput.vue'
 import PaymentDialog from '@/modules/pos/components/PaymentDialog.vue'
 import ServiceBooking, { type BookingPick } from '@/modules/pos/components/ServiceBooking.vue'
 import TillButton from '@/modules/pos/shifts/TillButton.vue'
@@ -453,7 +456,8 @@ function cartInput(): Omit<CheckoutInput, 'payments'> {
           }
         : { guest_name: guestName.value || null }),
     notes: notes.value || null,
-    discount: cart.state.discount || 0,
+    ...(cart.state.discountMode === 'percent' ? { discount_percent: cart.state.discount || 0 } : { discount: cart.state.discount || 0 }),
+    ...(cart.state.voucher ? { voucher_code: cart.state.voucher } : {}),
     lines: cart.state.lines.map((l) => ({
       kind: l.kind,
       ...(l.appointmentLineId ? { appointment_line_id: l.appointmentLineId } : {}),
@@ -478,9 +482,39 @@ function cartInput(): Omit<CheckoutInput, 'payments'> {
       staff_member_id: l.appointmentLineId ? null : l.staffId,
       ...(l.booking ? { booking: { date: l.booking.date, time: l.booking.time } } : {}),
       ...(l.kind === 'service' && !l.appointmentLineId && l.staffId ? { staff_requested: l.staffRequested ?? true } : {}),
-      discount: l.discount || 0,
+      ...(l.discountMode === 'percent' ? { discount_percent: l.discount || 0 } : { discount: l.discount || 0 }),
     })),
   }
+}
+
+// ---------- Discount voucher: checked by a quote before it is kept on the cart ----------
+
+const voucherInput = ref('')
+const voucherError = ref('')
+const voucherChecking = ref(false)
+
+async function applyVoucher(): Promise<void> {
+  const code = voucherInput.value.trim().toUpperCase()
+  if (!code || !branchId.value || !cart.state.lines.length) return
+  voucherChecking.value = true
+  voucherError.value = ''
+  try {
+    await posApi.quote({ ...cartInput(), voucher_code: code })
+    cart.state.voucher = code
+    voucherInput.value = ''
+  } catch (e) {
+    const invalid = validationErrors(e)
+    voucherError.value = invalid
+      ? (invalid.errors.voucher_code?.[0] ?? Object.values(invalid.errors)[0]?.[0] ?? invalid.message)
+      : errorMessage(e, t('common.something_wrong'))
+  } finally {
+    voucherChecking.value = false
+  }
+}
+
+function removeVoucher(): void {
+  cart.state.voucher = null
+  voucherError.value = ''
 }
 
 // ---------- Quote: the server's prices, with deals, memberships and packages ----------
@@ -539,10 +573,11 @@ function lineRow(key: number): { gross: number; discount: number; total: number;
 
 const totals = computed(() => {
   const q = quoted.value
-  if (!q) return { ...cart.totals.value, offers: 0 }
+  if (!q) return { ...cart.totals.value, offers: 0, voucher: 0 }
   return {
     covered: Number(q.covered),
     offers: Number(q.offers),
+    voucher: Number(q.voucher ?? 0),
     discount: Number(q.discount),
     net: Number(q.net),
     vat: Number(q.vat),
@@ -946,20 +981,19 @@ function printReceipt(): void {
                     <Plus class="size-3.5" />
                   </button>
                 </div>
-                <label
+                <div
                   v-if="canDiscount && ['service', 'product'].includes(line.kind) && !line.giftCardItemId && !line.clientPackageItemId"
                   class="flex items-center gap-1 text-xs text-muted"
                 >
                   {{ t('pos.discount') }}
-                  <input
-                    v-model.number="line.discount"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    dir="ltr"
-                    class="h-8 w-20 rounded-lg border border-line px-2 text-xs"
+                  <DiscountInput
+                    v-model="line.discount"
+                    :mode="line.discountMode ?? 'amount'"
+                    size="sm"
+                    :label="t('pos.line_discount', { name: local(line) })"
+                    @update:mode="(m) => (line.discountMode = m)"
                   />
-                </label>
+                </div>
                 <button
                   type="button"
                   class="ms-auto grid size-8 place-items-center rounded-lg text-subtle hover:bg-danger-soft hover:text-danger"
@@ -980,16 +1014,50 @@ function printReceipt(): void {
         </div>
 
         <div class="border-t border-line p-4">
+          <div v-if="cart.state.lines.length" class="mb-3">
+            <div
+              v-if="cart.state.voucher"
+              class="flex items-center justify-between gap-2 rounded-lg border border-success/40 bg-success-soft px-3 py-2 text-sm"
+            >
+              <span class="flex min-w-0 items-center gap-2">
+                <TicketPercent class="size-4 shrink-0 text-success" />
+                <span class="font-mono font-semibold tracking-wide" dir="ltr">{{ cart.state.voucher }}</span>
+                <span v-if="quoted?.voucher_info" class="truncate text-xs text-muted">{{ local(quoted.voucher_info) }}</span>
+              </span>
+              <button
+                type="button"
+                class="grid size-7 shrink-0 place-items-center rounded-md text-muted hover:bg-danger-soft hover:text-danger"
+                :aria-label="t('pos.voucher_remove')"
+                @click="removeVoucher"
+              >
+                <X class="size-4" />
+              </button>
+            </div>
+            <form v-else class="flex gap-2" @submit.prevent="applyVoucher">
+              <div class="relative min-w-0 flex-1">
+                <TicketPercent class="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-subtle" />
+                <input
+                  v-model="voucherInput"
+                  dir="ltr"
+                  class="h-9 w-full rounded-lg border border-line bg-surface ps-8 pe-2 font-mono text-sm uppercase placeholder:font-sans placeholder:normal-case"
+                  :class="voucherError ? 'border-danger' : ''"
+                  :placeholder="t('pos.voucher_code')"
+                  :aria-label="t('pos.voucher_code')"
+                  :aria-invalid="!!voucherError"
+                  @input="voucherError = ''"
+                />
+              </div>
+              <AppButton type="submit" :loading="voucherChecking" :disabled="!voucherInput.trim()">{{ t('pos.voucher_apply') }}</AppButton>
+            </form>
+            <p v-if="voucherError" class="mt-1 text-xs text-danger" role="alert">{{ voucherError }}</p>
+          </div>
           <div v-if="canDiscount && cart.state.lines.length" class="mb-3 flex items-center justify-between gap-2 text-sm">
             <label for="cart-discount" class="text-muted">{{ t('pos.cart_discount') }}</label>
-            <input
+            <DiscountInput
               id="cart-discount"
-              v-model.number="cart.state.discount"
-              type="number"
-              min="0"
-              step="0.01"
-              dir="ltr"
-              class="h-8 w-28 rounded-lg border border-line px-2 text-sm"
+              v-model="cart.state.discount"
+              v-model:mode="cart.state.discountMode"
+              :label="t('pos.cart_discount')"
             />
           </div>
           <dl class="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
@@ -1000,6 +1068,10 @@ function printReceipt(): void {
             <template v-if="totals.offers > 0">
               <dt class="text-muted">{{ t('offers.offers') }}</dt>
               <dd class="text-end text-success">−{{ format.money(totals.offers) }}</dd>
+            </template>
+            <template v-if="totals.voucher > 0">
+              <dt class="text-muted">{{ t('pos.voucher', { code: cart.state.voucher }) }}</dt>
+              <dd class="text-end text-success">−{{ format.money(totals.voucher) }}</dd>
             </template>
             <template v-if="totals.discount > 0">
               <dt class="text-muted">{{ t('pos.discount') }}</dt>

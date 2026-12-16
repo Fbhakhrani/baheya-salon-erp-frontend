@@ -41,7 +41,8 @@ const qty = (v: string) => Number(Math.abs(Number(v)).toFixed(3))
 const giftCovered = computed(() =>
   (props.invoice.lines ?? []).filter((l) => l.gift_card_item_id || l.client_package_item_id).reduce((s, l) => s + Number(l.discount), 0),
 )
-const discountOnly = computed(() => Number(props.invoice.discount) - giftCovered.value)
+const voucherDiscount = computed(() => Number(props.invoice.voucher_discount ?? 0))
+const discountOnly = computed(() => Number(props.invoice.discount) - giftCovered.value - voucherDiscount.value)
 </script>
 
 <template>
@@ -121,6 +122,10 @@ const discountOnly = computed(() => Number(props.invoice.discount) - giftCovered
       <template v-if="giftCovered !== 0">
         <dt>{{ t('offers.prepaid') }}</dt>
         <dd class="text-end">−{{ money(giftCovered) }}</dd>
+      </template>
+      <template v-if="voucherDiscount !== 0">
+        <dt>{{ t('pos.voucher', { code: invoice.voucher?.code ?? '' }) }}</dt>
+        <dd class="text-end">−{{ money(voucherDiscount) }}</dd>
       </template>
       <template v-if="discountOnly !== 0">
         <dt>{{ t('pos.discount') }}</dt>

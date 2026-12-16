@@ -1,4 +1,4 @@
-import type { Deal } from '@/types/api'
+import type { Deal, Voucher } from '@/types/api'
 
 type T = (key: string, values?: Record<string, unknown>) => string
 
@@ -14,4 +14,13 @@ export function dealSummary(deal: Deal, t: T, money: (v: number | string) => str
   return free
     ? t('offers.summary.buy_get_free', { buy: deal.buy_quantity, get: deal.get_quantity })
     : t('offers.summary.buy_get', { buy: deal.buy_quantity, get: deal.get_quantity, percent: Number(deal.get_percent) })
+}
+
+/** "20% off everything (up to SAR 30.00), from SAR 100.00". */
+export function voucherSummary(voucher: Voucher, t: T, money: (v: number | string) => string): string {
+  const amount = voucher.discount_type === 'percent' ? `${Number(voucher.value)}%` : money(voucher.value)
+  let text = t('offers.summary.discount', { amount, on: t(`offers.applies.${voucher.applies_to}`) })
+  if (voucher.max_discount) text += ` · ${t('offers.voucher_summary.up_to', { amount: money(voucher.max_discount) })}`
+  if (voucher.min_spend) text += ` · ${t('offers.voucher_summary.min', { amount: money(voucher.min_spend) })}`
+  return text
 }

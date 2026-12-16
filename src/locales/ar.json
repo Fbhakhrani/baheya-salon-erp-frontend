@@ -828,7 +828,7 @@
     "add": "إضافة",
     "empty_cart": "أضف خدمات أو منتجات أو زيارات العميلة.",
     "discount": "خصم",
-    "cart_discount": "خصم على السلة (ريال)",
+    "cart_discount": "خصم على السلة",
     "total_excl_vat": "الإجمالي قبل الضريبة",
     "vat": "ضريبة القيمة المضافة {rate}%",
     "vat_15": "ضريبة القيمة المضافة",
@@ -932,7 +932,14 @@
       "clear": "عرض كل الفئات",
       "quick": "الفئات الأخيرة والأكثر استخداماً",
       "search": "ابحث في الفئات…"
-    }
+    },
+    "discount_in": "الخصم بـ",
+    "sar": "ريال",
+    "line_discount": "خصم على {name}",
+    "voucher_code": "رمز قسيمة الخصم",
+    "voucher_apply": "تطبيق",
+    "voucher_remove": "إزالة القسيمة",
+    "voucher": "قسيمة {code}"
   },
   "gift": {
     "title": "بطاقات الهدايا",
@@ -1108,6 +1115,32 @@
       "combo": "{n} خدمات بسعر {price}",
       "buy_get_free": "اشترِ {buy} واحصل على {get} مجانًا",
       "buy_get": "اشترِ {buy} واحصل على {get} بخصم {percent}%"
+    },
+    "vouchers": "القسائم",
+    "voucher": "قسيمة",
+    "new_voucher": "قسيمة جديدة",
+    "voucher_code": "الرمز",
+    "voucher_code_hint": "ما تقدمه العميلة عند الدفع. حروف وأرقام و - و _.",
+    "new_code": "إنشاء رمز جديد",
+    "voucher_amount_off": "مبلغ خصم",
+    "percent": "النسبة (%)",
+    "max_discount": "بحد أقصى (ريال)",
+    "optional": "اختياري",
+    "min_spend": "الحد الأدنى للشراء (ريال)",
+    "min_spend_hint": "على ما تشمله القسيمة. فارغ: بلا حد.",
+    "usage_limit": "عدد الاستخدامات الكلي",
+    "no_limit_hint": "فارغ: بلا حد.",
+    "per_client_limit": "الاستخدامات لكل عميلة",
+    "per_client_hint": "فارغ: بلا حد. عند تحديده يجب اختيار العميلة.",
+    "with_offers": "تشمل أيضاً ما عليه عرض",
+    "with_offers_hint": "العروض والعضويات وأسعار الباقات. ألغِ التحديد لاستثنائها.",
+    "search_services": "ابحث في الخدمات",
+    "uses": "الاستخدامات",
+    "times_used": "مرات الاستخدام",
+    "discount_given": "الخصم الممنوح",
+    "voucher_summary": {
+      "up_to": "بحد أقصى {amount}",
+      "min": "من {amount}"
     }
   },
   "zatca": {

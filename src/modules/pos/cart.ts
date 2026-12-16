@@ -33,7 +33,9 @@ export interface CartLine {
   name_ar: string | null
   unitPrice: number
   quantity: number
+  /** An amount (SAR) or a percent of the line, as discountMode says. */
   discount: number
+  discountMode?: 'amount' | 'percent'
   staffId: string | null
   /** For services: who can do it (empty = anyone). */
   staffIds: string[]
@@ -57,12 +59,21 @@ export interface CartLine {
   gift?: GiftSpec
 }
 
+export interface CartState {
+  lines: CartLine[]
+  /** An amount (SAR) or a percent of the cart, as discountMode says. */
+  discount: number
+  discountMode: 'amount' | 'percent'
+  /** A discount voucher's code, once checked. */
+  voucher: string | null
+}
+
 const round = (n: number) => Math.round(n * 100) / 100
 
 let nextKey = 1
 
 export function useCart(vatRate: () => number) {
-  const state = reactive({ lines: [] as CartLine[], discount: 0 })
+  const state = reactive<CartState>({ lines: [], discount: 0, discountMode: 'amount', voucher: null })
 
   function add(line: Omit<CartLine, 'key' | 'discount' | 'quantity'> & { quantity?: number }): void {
     // The same product again adds to its quantity.
@@ -81,22 +92,26 @@ export function useCart(vatRate: () => number) {
   function clear(): void {
     state.lines = []
     state.discount = 0
+    state.discountMode = 'amount'
+    state.voucher = null
   }
 
   const priced = computed(() => {
     const rows = state.lines.map((l) => {
       const gross = round(l.unitPrice * l.quantity)
       // A service paid by a gift card is fully covered; an amount gift card carries no VAT when sold.
-      const discount = l.giftCardItemId || l.clientPackageItemId ? gross : Math.min(l.discount || 0, gross)
+      const manual = l.discountMode === 'percent' ? round((gross * Math.min(l.discount || 0, 100)) / 100) : l.discount || 0
+      const discount = l.giftCardItemId || l.clientPackageItemId ? gross : Math.min(manual, gross)
       const taxable = l.kind === 'gift_card' ? l.gift?.type === 'services' : l.kind !== 'wallet_topup'
       return { line: l, gross, discount, taxable }
     })
     const taxable = rows.filter((r) => r.taxable && r.gross > r.discount)
     const base = taxable.reduce((s, r) => s + r.gross - r.discount, 0)
-    let left = Math.min(state.discount || 0, base)
+    const cartDiscount = state.discountMode === 'percent' ? round((base * Math.min(state.discount || 0, 100)) / 100) : state.discount || 0
+    let left = Math.min(cartDiscount, base)
     taxable.forEach((r, i) => {
       const remaining = r.gross - r.discount
-      const share = i === taxable.length - 1 ? left : Math.min(remaining, round(((state.discount || 0) * remaining) / (base || 1)))
+      const share = i === taxable.length - 1 ? left : Math.min(remaining, round((cartDiscount * remaining) / (base || 1)))
       r.discount = round(r.discount + share)
       left = round(left - share)
     })

@@ -828,7 +828,7 @@
     "add": "Add",
     "empty_cart": "Add services, products or the client's visits.",
     "discount": "Discount",
-    "cart_discount": "Discount on the cart (SAR)",
+    "cart_discount": "Discount on the cart",
     "total_excl_vat": "Total excl. VAT",
     "vat": "VAT {rate}%",
     "vat_15": "VAT",
@@ -932,7 +932,14 @@
       "clear": "Show all categories",
       "quick": "Recent and popular categories",
       "search": "Search categories…"
-    }
+    },
+    "discount_in": "Discount in",
+    "sar": "SAR",
+    "line_discount": "Discount on {name}",
+    "voucher_code": "Discount voucher code",
+    "voucher_apply": "Apply",
+    "voucher_remove": "Remove the voucher",
+    "voucher": "Voucher {code}"
   },
   "gift": {
     "title": "Gift cards",
@@ -1108,6 +1115,32 @@
       "combo": "{n} services for {price}",
       "buy_get_free": "Buy {buy}, get {get} free",
       "buy_get": "Buy {buy}, get {get} at {percent}% off"
+    },
+    "vouchers": "Vouchers",
+    "voucher": "Voucher",
+    "new_voucher": "New voucher",
+    "voucher_code": "Code",
+    "voucher_code_hint": "What the client gives at the till. Letters, numbers, - and _.",
+    "new_code": "Make a new code",
+    "voucher_amount_off": "Amount off",
+    "percent": "Percent (%)",
+    "max_discount": "At most (SAR)",
+    "optional": "Optional",
+    "min_spend": "Minimum spend (SAR)",
+    "min_spend_hint": "On what the voucher applies to. Empty: none.",
+    "usage_limit": "Uses in all",
+    "no_limit_hint": "Empty: no limit.",
+    "per_client_limit": "Uses per client",
+    "per_client_hint": "Empty: no limit. Set: the client must be chosen.",
+    "with_offers": "Also on items that already have an offer",
+    "with_offers_hint": "Deals, memberships and bundle prices. Untick to keep the voucher off them.",
+    "search_services": "Search services",
+    "uses": "Uses",
+    "times_used": "Times used",
+    "discount_given": "Discount given",
+    "voucher_summary": {
+      "up_to": "up to {amount}",
+      "min": "from {amount}"
     }
   },
   "zatca": {

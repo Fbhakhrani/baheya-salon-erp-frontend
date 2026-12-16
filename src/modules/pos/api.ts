@@ -23,6 +23,7 @@ export interface CheckoutLine {
   /** A service booked for a day and time; without it, a service is a walk-in. */
   booking?: { date: string; time: string }
   discount?: number
+  discount_percent?: number
 }
 
 export interface ReserveInput {
@@ -39,6 +40,8 @@ export interface CheckoutInput {
   guest_name?: string | null
   notes?: string | null
   discount?: number
+  discount_percent?: number
+  voucher_code?: string | null
   keep_change?: boolean
   lines: CheckoutLine[]
   payments: { method: PaymentMethod; amount: number; reference?: string | null; gift_card_code?: string | null }[]

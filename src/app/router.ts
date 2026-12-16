@@ -330,6 +330,25 @@ const routes: RouteRecordRaw[] = [
         props: true,
         meta: { permission: 'sales.view', title: 'offers.deal', section: 'nav.offers' },
       },
+      {
+        path: 'offers/vouchers',
+        name: 'offers.vouchers',
+        component: () => import('@/modules/offers/views/VoucherListView.vue'),
+        meta: { permission: 'sales.view', title: 'offers.vouchers', section: 'nav.offers' },
+      },
+      {
+        path: 'offers/vouchers/new',
+        name: 'offers.vouchers.create',
+        component: () => import('@/modules/offers/views/VoucherFormView.vue'),
+        meta: { permission: 'offers.manage', title: 'offers.new_voucher', section: 'nav.offers' },
+      },
+      {
+        path: 'offers/vouchers/:id',
+        name: 'offers.vouchers.edit',
+        component: () => import('@/modules/offers/views/VoucherFormView.vue'),
+        props: true,
+        meta: { permission: 'sales.view', title: 'offers.voucher', section: 'nav.offers' },
+      },
       { path: 'bookings', name: 'bookings', redirect: { name: 'bookings.calendar' } },
       {
         path: 'bookings/calendar',

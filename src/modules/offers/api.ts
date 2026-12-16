@@ -1,10 +1,11 @@
 import { http } from '@/app/http'
-import type { Deal, Package, Paginated, PosProduct } from '@/types/api'
+import type { Deal, Package, Paginated, PosProduct, Voucher } from '@/types/api'
 
 export type PackageInput = Omit<Package, 'id' | 'code' | 'created_at' | 'items'> & {
   items: { service_id: string | null; product_id: string | null; quantity: number }[]
 }
 export type DealInput = Omit<Deal, 'id' | 'code' | 'status'>
+export type VoucherInput = Omit<Voucher, 'id' | 'status' | 'uses' | 'discount_given'>
 
 export const offersApi = {
   async package(id: string): Promise<Package> {
@@ -28,6 +29,17 @@ export const offersApi = {
   },
   async removeDeal(id: string): Promise<void> {
     await http.delete(`/deals/${id}`)
+  },
+  async voucher(id: string): Promise<Voucher> {
+    const { data } = await http.get<Voucher>(`/vouchers/${id}`)
+    return data
+  },
+  async saveVoucher(id: string | null, input: VoucherInput): Promise<Voucher> {
+    const { data } = id ? await http.put<Voucher>(`/vouchers/${id}`, input) : await http.post<Voucher>('/vouchers', input)
+    return data
+  },
+  async removeVoucher(id: string): Promise<void> {
+    await http.delete(`/vouchers/${id}`)
   },
   async products(): Promise<Pick<PosProduct, 'id' | 'code' | 'name_en' | 'name_ar'>[]> {
     const { data } = await http.get<Paginated<PosProduct>>('/products', {
