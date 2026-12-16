@@ -4,14 +4,15 @@ import type {
   AppointmentSource,
   AppointmentStatus,
   Availability,
+  BookingDays,
   BookingOptions,
   Branch,
   CalendarDay,
   Client,
   Paginated,
   QueueBoard,
+  SupervisorDesk,
   TimeOff,
-  BookingDays,
 } from '@/types/api'
 
 export interface AppointmentLineInput {
@@ -78,9 +79,27 @@ export const bookingsApi = {
     staff_member_id?: string | null
     from: string
     days?: number
+    except?: string | null
   }): Promise<BookingDays> {
     const { data } = await http.get<{ data: BookingDays }>('/bookings/days', { params })
     return data.data
+  },
+  /** The supervisor's desk: every service of the day, each with its own step. */
+  async desk(branchId: string, date?: string | null): Promise<SupervisorDesk> {
+    const { data } = await http.get<{ data: SupervisorDesk }>('/bookings/desk', {
+      params: { branch_id: branchId, date: date ?? undefined },
+    })
+    return data.data
+  },
+  /** Gives a service to another staff member before it starts (null: anyone, for walk-ins). */
+  async changeStaff(id: string, lineId: string, staffId: string | null): Promise<Appointment> {
+    const { data } = await http.post<Appointment>(`/appointments/${id}/staff`, { line_id: lineId, staff_member_id: staffId })
+    return data
+  },
+  /** The service is for another client; the invoice stays as issued. */
+  async changeClient(id: string, clientId: string): Promise<Appointment> {
+    const { data } = await http.post<Appointment>(`/appointments/${id}/client`, { client_id: clientId })
+    return data
   },
   async queue(branchId: string): Promise<QueueBoard> {
     const { data } = await http.get<{ data: QueueBoard }>('/bookings/queue', { params: { branch_id: branchId } })

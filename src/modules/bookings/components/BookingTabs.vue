@@ -7,6 +7,7 @@ const { t } = useI18n()
 const tabs = [
   { name: 'bookings.calendar', label: 'bookings.calendar' },
   { name: 'bookings.queue', label: 'bookings.queue' },
+  { name: 'bookings.desk', label: 'desk.title' },
   { name: 'bookings.list', label: 'bookings.all' },
 ]
 </script>

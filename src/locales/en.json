@@ -2573,5 +2573,71 @@
     "show_here": "Already on this shift",
     "show_inactive": "Show inactive ({n})",
     "empty": "No shifts yet. Create shifts like \"10 AM – 10 PM\" or a night shift, then assign staff to them. Bookings follow the shift and each person's days off."
+  },
+  "desk": {
+    "title": "Supervisor desk",
+    "subtitle": "Each paid service: give walk-ins a beautician, check clients in, mark services done.",
+    "today": "Today",
+    "previous_day": "Previous day",
+    "next_day": "Next day",
+    "refresh": "Refresh",
+    "search": "Search client, mobile, queue no., invoice, service or beautician…",
+    "more": "More actions",
+    "tabs": {
+      "to_check_in": "To check in",
+      "in_service": "In service",
+      "completed": "Done",
+      "cancelled": "Cancelled",
+      "all": "All"
+    },
+    "cols": {
+      "when": "Queue / time",
+      "client": "Client",
+      "service": "Service and beautician",
+      "invoice": "Invoice",
+      "status": "Step"
+    },
+    "check_in": "Check in",
+    "complete": "Complete",
+    "choose_first": "Choose the beautician first",
+    "choose_staff": "Choose beautician",
+    "change_staff": "Change beautician",
+    "reschedule": "Reschedule",
+    "change_client": "Change client",
+    "change_client_hint": "The service is done for this client. The invoice stays as it was issued.",
+    "cancel": "Cancel visit",
+    "cancel_reason": "Reason (optional)",
+    "paid_cancel_hint": "Paid: cancel it by refunding the invoice.",
+    "walk_in_now": "walk-in, now",
+    "current": "Current",
+    "free_at": "Free at {time}",
+    "busy_at": "Busy at {time}",
+    "staff_changed": "Beautician changed",
+    "client_changed": "Client changed",
+    "moved": "Moved to {day}, {time}",
+    "started": "Started {time}",
+    "finished": "Done at {time}",
+    "refunded": "Refunded",
+    "reserved": "Reserved, not paid",
+    "not_paid": "Not paid",
+    "materials": {
+      "pending": "Materials not issued",
+      "issued": "Materials issued"
+    },
+    "done": {
+      "in_service": "{client} checked in",
+      "completed": "{client}'s service is done",
+      "cancelled": "Visit cancelled",
+      "no_show": "Marked as no-show"
+    },
+    "empty": {
+      "to_check_in": "No one to check in.",
+      "in_service": "No services in progress.",
+      "completed": "No services done yet.",
+      "cancelled": "No cancelled visits.",
+      "all": "No services on this day."
+    },
+    "free_now": "Free now",
+    "free_from": "Free from {time}"
   }
 }

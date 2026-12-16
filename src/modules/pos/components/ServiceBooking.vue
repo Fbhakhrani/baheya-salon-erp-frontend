@@ -36,6 +36,8 @@ const props = defineProps<{
   taken: { staffId: string; startsAt: string; endsAt: string }[]
   /** Changing a booking already in the cart. */
   initial?: { staffId: string | null; date?: string } | null
+  /** Moving a booked visit: its own time does not count as taken. */
+  except?: string | null
 }>()
 const emit = defineEmits<{ 'update:open': [boolean]; pick: [BookingPick] }>()
 
@@ -149,6 +151,7 @@ const loadDays = () =>
       staff_member_id: props.order === 'staff_first' ? staffId.value : null,
       from: businessToday(props.timezone),
       days: 42,
+      except: props.except ?? null,
     })
   })
 
@@ -159,6 +162,7 @@ const loadTimes = () =>
       date: date.value!,
       service_id: props.service!.id,
       staff_member_id: props.order === 'staff_first' ? staffId.value : null,
+      except: props.except ?? null,
     })
   })
 

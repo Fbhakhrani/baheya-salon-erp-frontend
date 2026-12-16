@@ -344,6 +344,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'bookings.view', title: 'bookings.queue', section: 'nav.bookings' },
       },
       {
+        path: 'bookings/desk',
+        name: 'bookings.desk',
+        component: () => import('@/modules/bookings/views/SupervisorDeskView.vue'),
+        meta: { permission: 'bookings.view', title: 'desk.title', section: 'nav.bookings' },
+      },
+      {
         path: 'bookings/all',
         name: 'bookings.list',
         component: () => import('@/modules/bookings/views/AppointmentListView.vue'),

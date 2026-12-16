@@ -396,6 +396,25 @@ export interface AppointmentLine {
   price: string
 }
 
+/** A service on the supervisor's desk: what paid it and whether its materials were issued. */
+export interface DeskLine extends AppointmentLine {
+  invoice: { id: string; code: string; invoice_line_id: string; refunded: boolean } | null
+  /** none: the service uses no recorded materials (or issuing is off). */
+  materials: 'none' | 'pending' | 'issued'
+}
+
+export interface DeskVisit extends Omit<Appointment, 'lines'> {
+  lines: DeskLine[]
+}
+
+export interface SupervisorDesk {
+  date: string
+  today: string
+  now: string
+  visits: DeskVisit[]
+  counts: { to_check_in: number; in_service: number; completed: number; cancelled: number }
+}
+
 export interface Appointment {
   id: string
   code: string
