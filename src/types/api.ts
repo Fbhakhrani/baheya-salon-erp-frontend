@@ -51,6 +51,20 @@ export interface Branch {
   /** Only for people who see costs. */
   monthly_overheads?: string | null
   stations?: number | null
+  /** Where staff may clock in from a phone, and how far away (metres). */
+  latitude?: number | null
+  longitude?: number | null
+  attendance_radius?: number
+  /** How far the branch is set up; on its page, and on the list with summary=1. */
+  setup?: BranchSetup
+}
+
+export interface BranchSetup {
+  services: number
+  staff: number
+  users: number
+  warehouse: { id: string; code: string; name_en: string; name_ar: string | null } | null
+  zatca: { status: string; environment: string; onboarded_at: string | null } | null
 }
 
 export interface Client {
