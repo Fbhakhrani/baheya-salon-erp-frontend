@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, CalendarDays, Clock, UserRound } from 'lucide-vue-next'
-import { computed, ref, watch } from 'vue'
+import { ArrowLeft, ArrowRight, CalendarDays, Clock, Search, UserRound } from 'lucide-vue-next'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage } from '@/app/http'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -55,6 +55,51 @@ const error = ref('')
 const freeToday = ref<Set<string>>(new Set())
 
 const eligible = computed(() => props.staff.filter((s) => !props.service?.staff_ids.length || props.service.staff_ids.includes(s.id)))
+
+// ---------- Finding a beautician among many ----------
+
+/** Cards drawn at once; the rest come with "Show more", so a long list stays quick. */
+const PAGE = 60
+const staffQuery = ref('')
+const freeOnly = ref(false)
+const shown = ref(PAGE)
+const searchBox = ref<HTMLInputElement | null>(null)
+
+const staffChoices = computed(() => {
+  const base = step.value === 'slotStaff' ? eligible.value.filter((m) => slot.value?.staff_ids.includes(m.id)) : eligible.value
+  const words = staffQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const found = base.filter((m) => {
+    if (props.walkIn && freeOnly.value && !freeToday.value.has(m.id)) return false
+    const text = `${m.name_en} ${m.name_ar ?? ''} ${m.code ?? ''} ${m.job_title_en ?? ''} ${m.job_title_ar ?? ''}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+  // Walk-ins: whoever still has free time today comes first.
+  return props.walkIn ? [...found].sort((a, b) => Number(freeToday.value.has(b.id)) - Number(freeToday.value.has(a.id))) : found
+})
+const freeCount = computed(() => eligible.value.filter((m) => freeToday.value.has(m.id)).length)
+
+watch([staffQuery, freeOnly], () => (shown.value = PAGE))
+watch(step, async (s) => {
+  staffQuery.value = ''
+  shown.value = PAGE
+  if (s === 'staff' || s === 'slotStaff') {
+    await nextTick()
+    searchBox.value?.focus()
+  }
+})
+
+// The search box appears once the list has loaded; put the cursor in it then.
+watch(loading, async (busy) => {
+  if (busy || (step.value !== 'staff' && step.value !== 'slotStaff')) return
+  await nextTick()
+  searchBox.value?.focus()
+})
+
+/** Enter picks the beautician when the search leaves only one, or the first match. */
+function pickFirst(): void {
+  const first = staffChoices.value[0]
+  if (first) void chooseStaff(first.id)
+}
 const staffName = (id: string | null) => {
   const s = props.staff.find((m) => m.id === id)
   return s ? local(s) : ''
@@ -75,6 +120,10 @@ watch(
     staffId.value = props.initial?.staffId ?? null
     date.value = props.initial?.date ?? null
     step.value = steps.value[0] ?? 'staff'
+    staffQuery.value = ''
+    freeOnly.value = false
+    shown.value = PAGE
+    if (step.value === 'staff') void nextTick(() => searchBox.value?.focus())
     if (props.walkIn) await loadToday()
     else if (step.value === 'date') await loadDays()
   },
@@ -244,39 +293,70 @@ const stepTitle = computed(
       <div v-if="loading" class="grid place-items-center py-10"><AppSpinner /></div>
 
       <!-- Beautician -->
-      <div v-else-if="step === 'staff' || step === 'slotStaff'" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <button
-          v-if="walkIn"
-          type="button"
-          class="flex min-h-16 items-center gap-2 rounded-lg border border-dashed border-line-strong p-3 text-start text-sm text-ink-soft hover:border-primary"
-          @click="chooseStaff(null)"
-        >
-          <UserRound class="size-4" /> {{ t('pos.booking.anyone') }}
-        </button>
-        <button
-          v-for="s in step === 'slotStaff' ? eligible.filter((m) => slot?.staff_ids.includes(m.id)) : eligible"
-          :key="s.id"
-          type="button"
-          class="flex min-h-16 items-center gap-2.5 rounded-lg border p-3 text-start hover:border-primary hover:shadow-sm"
-          :class="staffId === s.id ? 'border-primary bg-primary-soft' : 'border-line'"
-          @click="chooseStaff(s.id)"
-        >
-          <span
-            class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-white"
-            :style="{ background: s.color ?? 'var(--color-primary)' }"
-            >{{ local(s).slice(0, 1) }}</span
+      <div v-else-if="step === 'staff' || step === 'slotStaff'" class="space-y-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="relative min-w-0 flex-1">
+            <Search class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
+            <input
+              ref="searchBox"
+              v-model="staffQuery"
+              type="search"
+              autocomplete="off"
+              :aria-label="t('pos.booking.search_staff')"
+              :placeholder="t('pos.booking.search_staff')"
+              class="h-10 w-full rounded-lg border border-line ps-9 pe-3 text-sm focus:border-primary focus:outline-none"
+              @keydown.enter.prevent="pickFirst"
+            />
+          </div>
+          <label v-if="walkIn" class="flex shrink-0 items-center gap-2 text-sm text-ink-soft">
+            <input v-model="freeOnly" type="checkbox" class="size-4 rounded border-line accent-primary" />
+            {{ t('pos.booking.free_only', { n: freeCount }) }}
+          </label>
+          <span class="shrink-0 text-xs text-muted">{{ t('pos.booking.staff_count', { n: staffChoices.length }) }}</span>
+        </div>
+        <div class="grid max-h-[55vh] grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
+          <button
+            v-if="walkIn && !staffQuery.trim()"
+            type="button"
+            class="flex min-h-16 items-center gap-2 rounded-lg border border-dashed border-line-strong p-3 text-start text-sm text-ink-soft hover:border-primary"
+            @click="chooseStaff(null)"
           >
-          <span class="min-w-0">
-            <span class="block truncate text-sm font-medium text-ink">{{ local(s) }}</span>
-            <span v-if="walkIn" class="block text-xs" :class="freeToday.has(s.id) ? 'text-success' : 'text-muted'">{{
-              freeToday.has(s.id) ? t('pos.booking.free_today') : t('pos.booking.busy_today')
-            }}</span>
-            <span v-else-if="s.job_title_en" class="block truncate text-xs text-muted">{{
-              local({ name_en: s.job_title_en, name_ar: s.job_title_ar ?? null })
-            }}</span>
-          </span>
-        </button>
-        <p v-if="!eligible.length" class="col-span-full py-6 text-center text-sm text-muted">{{ t('pos.booking.no_staff') }}</p>
+            <UserRound class="size-4" /> {{ t('pos.booking.anyone') }}
+          </button>
+          <button
+            v-for="s in staffChoices.slice(0, shown)"
+            :key="s.id"
+            type="button"
+            class="flex min-h-16 items-center gap-2.5 rounded-lg border p-3 text-start hover:border-primary hover:shadow-sm"
+            :class="staffId === s.id ? 'border-primary bg-primary-soft' : 'border-line'"
+            @click="chooseStaff(s.id)"
+          >
+            <span
+              class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-white"
+              :style="{ background: s.color ?? 'var(--color-primary)' }"
+              >{{ local(s).slice(0, 1) }}</span
+            >
+            <span class="min-w-0">
+              <span class="block truncate text-sm font-medium text-ink">{{ local(s) }}</span>
+              <span v-if="walkIn" class="block text-xs" :class="freeToday.has(s.id) ? 'text-success' : 'text-muted'">{{
+                freeToday.has(s.id) ? t('pos.booking.free_today') : t('pos.booking.busy_today')
+              }}</span>
+              <span v-else-if="s.job_title_en" class="block truncate text-xs text-muted">{{
+                local({ name_en: s.job_title_en, name_ar: s.job_title_ar ?? null })
+              }}</span>
+            </span>
+          </button>
+          <p v-if="!eligible.length" class="col-span-full py-6 text-center text-sm text-muted">{{ t('pos.booking.no_staff') }}</p>
+          <p v-else-if="!staffChoices.length" class="col-span-full py-6 text-center text-sm text-muted">{{ t('common.no_results') }}</p>
+          <button
+            v-if="staffChoices.length > shown"
+            type="button"
+            class="col-span-full h-10 rounded-lg border border-dashed border-line-strong text-sm text-ink-soft hover:border-primary hover:text-ink"
+            @click="shown += PAGE"
+          >
+            {{ t('pos.booking.show_more', { n: staffChoices.length - shown }) }}
+          </button>
+        </div>
       </div>
 
       <!-- Day -->

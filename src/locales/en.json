@@ -795,7 +795,11 @@
       "walk_in_line": "Walk-in · gets a queue number",
       "reserve": "Reserve",
       "reserve_hint": "Hold these bookings without payment until the end of today",
-      "reserved": "Reserved {codes}. Unpaid reservations are cancelled at the end of the day."
+      "reserved": "Reserved {codes}. Unpaid reservations are cancelled at the end of the day.",
+      "search_staff": "Search by name, code or job title…",
+      "free_only": "Free today only ({n})",
+      "staff_count": "{n} shown",
+      "show_more": "Show more ({n} left)"
     },
     "categories": {
       "all": "All categories ({n})",
