@@ -70,6 +70,8 @@ function reset(): void {
   held.value = false
 }
 
+const hoursLeft = (iso: string) => (new Date(iso).getTime() - Date.now()) / 3_600_000
+
 async function discard(id: string): Promise<void> {
   await posApi.removeDraft(id)
   rows.value = rows.value.filter((r) => r.id !== id)
@@ -81,6 +83,7 @@ async function discard(id: string): Promise<void> {
 <template>
   <AppDialog v-model:open="open" :title="t('pos.drafts.title')" size="lg">
     <div class="flex flex-col gap-3">
+      <p class="text-xs text-muted">{{ t('pos.drafts.removed_hint') }}</p>
       <div class="flex flex-wrap gap-2">
         <div class="relative min-w-56 flex-1">
           <Search class="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-subtle" />
@@ -152,6 +155,9 @@ async function discard(id: string): Promise<void> {
             <p class="text-xs text-muted">
               {{ t('pos.drafts.items', { n: d.items }, d.items) }} · {{ format.money(d.total) }} · {{ d.user?.name ?? '' }} ·
               {{ format.relative(d.updated_at) }}
+              <span v-if="d.expires_at" :class="hoursLeft(d.expires_at) <= 2 ? 'font-medium text-warning' : ''">
+                · {{ t('pos.drafts.removed_in', { time: format.relative(d.expires_at) }) }}</span
+              >
             </p>
           </div>
           <AppButton size="sm" variant="primary" @click="emit('resume', d.id)">{{ t('pos.drafts.resume') }}</AppButton>

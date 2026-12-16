@@ -1013,7 +1013,9 @@
       "reset": "Clear filters",
       "held_n": "{n} time held | {n} times held",
       "showing": "Showing {shown} of {total}",
-      "more": "Show more"
+      "more": "Show more",
+      "removed_in": "removed {time}",
+      "removed_hint": "Unfinished sales are removed automatically 24 hours after they were started, with the times they hold."
     }
   },
   "gift": {

@@ -59,6 +59,9 @@ export interface PosDraftRow {
   total: string
   user: { id: string; name: string } | null
   updated_at: string
+  created_at: string | null
+  /** When it is removed: 24 hours after it was started. */
+  expires_at: string | null
   /** Booked times it still holds. */
   held: number
   summary: string[]
