@@ -63,3 +63,56 @@ export function duration(minutes: number, t: (key: string, values?: Record<strin
   if (h && m) return t('bookings.duration_hm', { h, m })
   return h ? t('bookings.duration_h', { h }) : t('bookings.duration_m', { m })
 }
+
+/** 0 = Sunday … 6 = Saturday. */
+export function weekday(date: string): number {
+  return new Date(`${date}T12:00:00Z`).getUTCDay()
+}
+
+/** The Sunday that starts the week of a date (the working week in Saudi Arabia). */
+export function weekStart(date: string): string {
+  return addDays(date, -weekday(date))
+}
+
+/** First and last day of a date's month. */
+export function monthBounds(date: string): [string, string] {
+  const first = `${date.slice(0, 8)}01`
+  const next = new Date(`${first}T12:00:00Z`)
+  next.setUTCMonth(next.getUTCMonth() + 1)
+  return [first, addDays(next.toISOString().slice(0, 10), -1)]
+}
+
+/** The same day a number of months on, kept inside the month ("31 Jan" + 1 → "28 Feb"). */
+export function addMonths(date: string, months: number): string {
+  const d = new Date(`${date.slice(0, 8)}01T12:00:00Z`)
+  d.setUTCMonth(d.getUTCMonth() + months)
+  const last = monthBounds(d.toISOString().slice(0, 10))[1]
+  const day = Math.min(Number(date.slice(8, 10)), Number(last.slice(8, 10)))
+  return `${last.slice(0, 8)}${String(day).padStart(2, '0')}`
+}
+
+const fmt = (locale: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', { timeZone: 'UTC', ...options })
+
+/** "December 2026". */
+export function monthTitle(date: string, locale: string): string {
+  return fmt(locale, { month: 'long', year: 'numeric' }).format(new Date(`${date}T12:00:00Z`))
+}
+
+/** "13 – 19 December 2026", or across months "27 Dec – 2 Jan 2027". */
+export function rangeTitle(from: string, to: string, locale: string): string {
+  return fmt(locale, { day: 'numeric', month: 'long', year: 'numeric' }).formatRange(
+    new Date(`${from}T12:00:00Z`),
+    new Date(`${to}T12:00:00Z`),
+  )
+}
+
+/** "Sun", "Mon" … for a date. */
+export function weekdayShort(date: string, locale: string): string {
+  return fmt(locale, { weekday: 'short' }).format(new Date(`${date}T12:00:00Z`))
+}
+
+/** "14 Dec". */
+export function shortDate(date: string, locale: string): string {
+  return fmt(locale, { day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00Z`))
+}

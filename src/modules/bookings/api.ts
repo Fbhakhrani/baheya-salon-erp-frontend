@@ -8,6 +8,7 @@ import type {
   BookingOptions,
   Branch,
   CalendarDay,
+  CalendarRange,
   Client,
   Paginated,
   QueueBoard,
@@ -85,6 +86,21 @@ export const bookingsApi = {
     return data.data
   },
   /** The supervisor's desk: every service of the day, each with its own step. */
+  /** Bookings day by day for the week and month calendars. */
+  async range(params: {
+    branch_id: string
+    from: string
+    to: string
+    staff_member_id?: string | null
+    cancelled?: boolean
+    per_day?: number
+  }): Promise<CalendarRange> {
+    const { staff_member_id, cancelled, ...rest } = params
+    const { data } = await http.get<{ data: CalendarRange }>('/bookings/range', {
+      params: { ...rest, ...(staff_member_id ? { staff_member_id } : {}), ...(cancelled ? { cancelled: 1 } : {}) },
+    })
+    return data.data
+  },
   async desk(branchId: string, date?: string | null): Promise<SupervisorDesk> {
     const { data } = await http.get<{ data: SupervisorDesk }>('/bookings/desk', {
       params: { branch_id: branchId, date: date ?? undefined },

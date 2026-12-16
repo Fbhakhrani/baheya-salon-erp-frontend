@@ -28,7 +28,8 @@
     "zatca": "E-invoicing",
     "people": "People",
     "my_hr": "My HR",
-    "accounting": "Accounting"
+    "accounting": "Accounting",
+    "desk": "Supervisor desk"
   },
   "common": {
     "active": "Active",
@@ -769,12 +770,36 @@
       "empty_in_service": "No services going on.",
       "empty_expected": "No more bookings today.",
       "empty_done": "Nothing finished yet.",
-      "later_today": "1 more booking later today | {count} more bookings later today"
+      "later_today": "1 more booking later today | {count} more bookings later today",
+      "show_staff": "Show staff",
+      "find_staff": "Find a beautician",
+      "free": "Free",
+      "busy": "Busy",
+      "away": "On break or leave",
+      "everyone": "Everyone"
     },
     "take_payment": "Take payment",
     "paid": "Paid",
     "paid_see_invoice": "Paid · see the invoice",
-    "on_leave": "On leave"
+    "on_leave": "On leave",
+    "views": {
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "view": "Calendar view",
+    "previous_week": "Previous week",
+    "next_week": "Next week",
+    "previous_month": "Previous month",
+    "next_month": "Next month",
+    "all_staff": "All staff",
+    "more_staff": "{n} more: type to narrow down",
+    "open_day": "Open this day",
+    "booked_time": "{time} booked",
+    "no_bookings": "No bookings",
+    "more_visits": "+{n} more",
+    "how_busy": "How busy, against the busiest day",
+    "not_at_branch": "This staff member does not work at this branch."
   },
   "hours": {
     "same_as_branch": "Same as the branch opening hours",
@@ -2671,6 +2696,19 @@
       "all": "No services on this day."
     },
     "free_now": "Free now",
-    "free_from": "Free from {time}"
+    "free_from": "Free from {time}",
+    "sort_by": "Sort",
+    "sort_asc": "Ascending",
+    "sort_desc": "Descending",
+    "sort": {
+      "default": "Queue, then time",
+      "time": "Time",
+      "waiting": "Waiting longest",
+      "client": "Client",
+      "staff": "Beautician",
+      "service": "Service",
+      "status": "Step",
+      "invoice": "Invoice"
+    }
   }
 }

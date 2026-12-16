@@ -14,14 +14,30 @@ import { bookingsApi } from '@/modules/bookings/api'
 import AppointmentDialog from '@/modules/bookings/components/AppointmentDialog.vue'
 import AppointmentPanel from '@/modules/bookings/components/AppointmentPanel.vue'
 import BookingTabs from '@/modules/bookings/components/BookingTabs.vue'
+import CalendarMonth from '@/modules/bookings/components/CalendarMonth.vue'
+import CalendarWeek from '@/modules/bookings/components/CalendarWeek.vue'
+import StaffFilter from '@/modules/bookings/components/StaffFilter.vue'
 import TimeOffDialog from '@/modules/bookings/components/TimeOffDialog.vue'
-import { addDays, businessToday, clock, dayTitle, hijriTitle, minutesBetween } from '@/modules/bookings/time'
+import {
+  addDays,
+  addMonths,
+  businessToday,
+  clock,
+  dayTitle,
+  hijriTitle,
+  minutesBetween,
+  monthBounds,
+  monthTitle,
+  rangeTitle,
+  weekStart,
+} from '@/modules/bookings/time'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
-import type { Appointment, AppointmentLine, CalendarDay, TimeOff } from '@/types/api'
+import type { Appointment, AppointmentLine, CalendarDay, CalendarRange, TimeOff } from '@/types/api'
 
 /**
- * The day calendar: one column per staff member, their working hours, bookings and breaks.
- * Click an empty time to book, a visit to see it, and drag a visit to move it.
+ * The calendar by day, week or month. The day: one column per staff member, their working
+ * hours, bookings and breaks; click an empty time to book, a visit to see it, drag to move it.
+ * The week and month: each day's bookings, for the branch or one staff member.
  */
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -34,8 +50,20 @@ const { branches, branchId, branch, load: loadBranches, choose } = useBookingBra
 const PPM = 1.6
 
 const day = ref<CalendarDay | null>(null)
+const range = ref<CalendarRange | null>(null)
 const loading = ref(false)
 const date = ref('')
+type View = 'day' | 'week' | 'month'
+const view = ref<View>(['week', 'month'].includes(String(route.query.view)) ? (route.query.view as View) : 'day')
+const staffId = ref<string | null>(typeof route.query.staff === 'string' ? route.query.staff : null)
+/** Who works at the branch, to show one of them only. */
+const staffList = computed(() => (view.value === 'day' ? (day.value?.staff ?? []) : (range.value?.staff ?? [])))
+/** The days the week or month shows: whole weeks from Sunday. */
+const bounds = computed<[string, string]>(() => {
+  if (view.value === 'week') return [weekStart(date.value), addDays(weekStart(date.value), 6)]
+  const [first, last] = monthBounds(date.value)
+  return [weekStart(first), addDays(weekStart(last), 6)]
+})
 const showCancelled = ref(false)
 const selectedId = ref<string | null>(null)
 const dialog = ref<{ open: boolean; walkIn: boolean; appointment: Appointment | null; start: string | null; staffId: string | null }>({
@@ -63,6 +91,23 @@ let scrolledFor = ''
 async function load(): Promise<void> {
   if (!branchId.value || !date.value) return
   loading.value = true
+  if (view.value !== 'day') {
+    scrolledFor = '' // the day grid is built again when it comes back
+
+    try {
+      range.value = await bookingsApi.range({
+        branch_id: branchId.value,
+        from: bounds.value[0],
+        to: bounds.value[1],
+        staff_member_id: staffId.value,
+        cancelled: showCancelled.value,
+        per_day: view.value === 'week' ? 200 : 3,
+      })
+    } finally {
+      loading.value = false
+    }
+    return
+  }
   try {
     day.value = await bookingsApi.calendar(branchId.value, date.value, showCancelled.value)
   } finally {
@@ -86,10 +131,29 @@ onMounted(async () => {
   await load()
 })
 
-watch([branchId, date, showCancelled], () => {
-  void router.replace({ query: { ...route.query, date: date.value } })
+watch([branchId, date, showCancelled, view, staffId], () => {
+  void router.replace({
+    query: { ...route.query, date: date.value, view: view.value === 'day' ? undefined : view.value, staff: staffId.value ?? undefined },
+  })
   void load()
 })
+
+function shift(step: number): void {
+  date.value =
+    view.value === 'day' ? addDays(date.value, step) : view.value === 'week' ? addDays(date.value, step * 7) : addMonths(date.value, step)
+}
+function openDay(d: string): void {
+  date.value = d
+  view.value = 'day'
+}
+const title = computed(() => {
+  if (!date.value) return ''
+  if (view.value === 'week') return rangeTitle(bounds.value[0], bounds.value[1], locale.value)
+  if (view.value === 'month') return monthTitle(date.value, locale.value)
+  return dayTitle(date.value, locale.value)
+})
+/** The day calendar of one staff member, when one is chosen. */
+const dayStaff = computed(() => (day.value?.staff ?? []).filter((m) => !staffId.value || m.id === staffId.value))
 
 // Keep the day fresh while it is on screen.
 const visibility = useDocumentVisibility()
@@ -249,7 +313,13 @@ function blockStyle(block: Block): Record<string, string> {
 }
 
 const counts = computed(() => {
-  const list = (day.value?.appointments ?? []).filter((a) => !['cancelled', 'no_show'].includes(a.status))
+  if (view.value !== 'day') {
+    const days = (range.value?.days ?? []).filter((d) => view.value === 'week' || d.date.slice(0, 7) === date.value.slice(0, 7))
+    return { visits: days.reduce((n, d) => n + d.visits, 0), services: days.reduce((n, d) => n + d.services, 0) }
+  }
+  const list = (day.value?.appointments ?? []).filter(
+    (a) => !['cancelled', 'no_show'].includes(a.status) && (!staffId.value || (a.lines ?? []).some((l) => l.staff?.id === staffId.value)),
+  )
   return { visits: list.length, services: list.reduce((n, a) => n + (a.lines?.length ?? 0), 0) }
 })
 </script>
@@ -282,8 +352,8 @@ const counts = computed(() => {
         <button
           type="button"
           class="grid size-10 place-items-center text-muted hover:text-ink"
-          :aria-label="t('bookings.previous_day')"
-          @click="date = addDays(date, -1)"
+          :aria-label="t(`bookings.previous_${view}`)"
+          @click="shift(-1)"
         >
           <ChevronLeft class="size-4 rtl:rotate-180" />
         </button>
@@ -298,8 +368,8 @@ const counts = computed(() => {
         <button
           type="button"
           class="grid size-10 place-items-center text-muted hover:text-ink"
-          :aria-label="t('bookings.next_day')"
-          @click="date = addDays(date, 1)"
+          :aria-label="t(`bookings.next_${view}`)"
+          @click="shift(1)"
         >
           <ChevronRight class="size-4 rtl:rotate-180" />
         </button>
@@ -310,26 +380,63 @@ const counts = computed(() => {
         class="h-10 rounded-lg border border-line bg-surface px-3 text-sm"
         :aria-label="t('bookings.date')"
       />
+      <div class="inline-flex rounded-lg border border-line bg-surface p-0.5" role="radiogroup" :aria-label="t('bookings.view')">
+        <button
+          v-for="v in ['day', 'week', 'month'] as const"
+          :key="v"
+          type="button"
+          role="radio"
+          :aria-checked="view === v"
+          class="rounded-md px-3 py-1.5 text-sm"
+          :class="view === v ? 'bg-primary font-medium text-white' : 'text-ink-soft hover:text-ink'"
+          @click="view = v"
+        >
+          {{ t(`bookings.views.${v}`) }}
+        </button>
+      </div>
+      <StaffFilter v-model="staffId" :staff="staffList" />
       <div class="min-w-0">
-        <p class="text-sm font-semibold text-ink">{{ date ? dayTitle(date, locale) : '' }}</p>
-        <p class="text-xs text-muted">{{ date ? hijriTitle(date, locale) : '' }}</p>
+        <p class="text-sm font-semibold text-ink">{{ title }}</p>
+        <p v-if="view === 'day'" class="text-xs text-muted">{{ date ? hijriTitle(date, locale) : '' }}</p>
       </div>
       <div class="ms-auto flex items-center gap-4 text-sm text-muted">
-        <span v-if="day">{{ t('bookings.visit_count', { count: counts.visits }, counts.visits) }}</span>
+        <span v-if="view === 'day' ? day : range">{{ t('bookings.visit_count', { count: counts.visits }, counts.visits) }}</span>
         <label class="inline-flex cursor-pointer items-center gap-2">
           <input v-model="showCancelled" type="checkbox" class="size-4 accent-primary" /> {{ t('bookings.show_cancelled') }}
         </label>
       </div>
     </div>
 
-    <AppCard :padded="false">
-      <div v-if="day && !day.staff.length" class="p-8 text-center text-sm text-muted">{{ t('bookings.no_staff') }}</div>
+    <AppCard v-if="view !== 'day'" :padded="false" :class="loading ? 'opacity-80' : ''">
+      <CalendarWeek
+        v-if="view === 'week' && range"
+        :range="range"
+        :today="today"
+        :timezone="timezone"
+        @open="(id) => (selectedId = id)"
+        @day="openDay"
+      />
+      <CalendarMonth
+        v-else-if="view === 'month' && range"
+        :range="range"
+        :month="date"
+        :today="today"
+        :timezone="timezone"
+        @open="(id) => (selectedId = id)"
+        @day="openDay"
+      />
+      <div v-else class="p-8 text-center text-sm text-muted">…</div>
+    </AppCard>
+    <AppCard v-else :padded="false">
+      <div v-if="day && !dayStaff.length" class="p-8 text-center text-sm text-muted">
+        {{ staffId ? t('bookings.not_at_branch') : t('bookings.no_staff') }}
+      </div>
       <div v-else-if="day" ref="scroller" class="relative max-h-[calc(100vh-15rem)] overflow-auto" :class="loading ? 'opacity-80' : ''">
-        <div class="grid min-w-max" :style="{ gridTemplateColumns: `3.5rem repeat(${day.staff.length}, minmax(9.5rem, 1fr))` }">
+        <div class="grid min-w-max" :style="{ gridTemplateColumns: `3.5rem repeat(${dayStaff.length}, minmax(9.5rem, 1fr))` }">
           <!-- Staff headers -->
           <div class="sticky start-0 top-0 z-30 border-b border-line bg-surface" />
           <div
-            v-for="member in day.staff"
+            v-for="member in dayStaff"
             :key="`h-${member.id}`"
             class="sticky top-0 z-20 flex items-center gap-2 border-b border-s border-line bg-surface px-3 py-2.5"
           >
@@ -366,7 +473,7 @@ const counts = computed(() => {
 
           <!-- Staff columns -->
           <div
-            v-for="member in day.staff"
+            v-for="member in dayStaff"
             :key="member.id"
             class="relative border-s border-line"
             :class="[canManage ? 'cursor-copy' : '', dropTarget === member.id ? 'bg-primary/5' : '']"

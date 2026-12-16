@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
-import { AlertTriangle, CalendarPlus, Footprints, Heart } from 'lucide-vue-next'
+import { useDocumentVisibility, useIntervalFn, useLocalStorage } from '@vueuse/core'
+import { AlertTriangle, CalendarPlus, ChevronDown, Footprints, Heart, Search } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage, validationErrors } from '@/app/http'
@@ -68,6 +68,34 @@ const until = (iso: string) => minutesBetween(now.value, iso)
 const soon = computed(() => (board.value?.expected ?? []).filter((a) => until(a.starts_at) <= 180))
 const laterToday = computed(() => (board.value?.expected.length ?? 0) - soon.value.length)
 
+// ---------- Staff now ----------
+
+const staffOpen = useLocalStorage('queue.staff_open', false)
+const staffFilter = ref<'free' | 'busy' | 'away' | 'all'>('free')
+const staffQuery = ref('')
+type QueueStaff = QueueBoard['staff'][number]
+const kindOf = (m: QueueStaff) => (!m.busy_until ? 'free' : m.busy_with === 'leave' || m.busy_with === 'time_off' ? 'away' : 'busy')
+const staffFilters = computed(() => {
+  const list = board.value?.staff ?? []
+  const n = (k: string) => list.filter((m) => kindOf(m) === k).length
+  return [
+    { key: 'free' as const, label: t('bookings.board.free'), n: n('free'), tone: 'border-success/40 bg-success-soft text-success' },
+    { key: 'busy' as const, label: t('bookings.board.busy'), n: n('busy'), tone: 'border-line text-ink-soft' },
+    { key: 'away' as const, label: t('bookings.board.away'), n: n('away'), tone: 'border-line text-muted' },
+    { key: 'all' as const, label: t('bookings.board.everyone'), n: list.length, tone: 'border-line text-ink-soft' },
+  ]
+})
+const shownStaff = computed(() => {
+  const words = staffQuery.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  return (board.value?.staff ?? [])
+    .filter((m) => staffFilter.value === 'all' || kindOf(m) === staffFilter.value)
+    .filter((m) => {
+      const text = `${m.name_en} ${m.name_ar ?? ''} ${m.code ?? ''}`.toLowerCase()
+      return words.every((w) => text.includes(w))
+    })
+    .sort((a, b) => (a.busy_until ?? '').localeCompare(b.busy_until ?? '') || local(a).localeCompare(local(b), locale.value))
+})
+
 const columns = computed(() => [
   { key: 'waiting', title: t('bookings.board.waiting'), items: board.value?.waiting ?? [] },
   { key: 'in_service', title: t('bookings.board.in_service'), items: board.value?.in_service ?? [] },
@@ -132,37 +160,75 @@ function edit(appointment: Appointment): void {
     </PageHeader>
     <BookingTabs />
 
-    <!-- Who is free -->
-    <section v-if="board" class="mb-5" :aria-label="t('bookings.board.staff_now')">
-      <h2 class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">{{ t('bookings.board.staff_now') }}</h2>
-      <p v-if="!board.staff.length" class="text-sm text-muted">{{ t('bookings.board.no_one_working') }}</p>
-      <ul class="flex flex-wrap gap-2">
-        <li
-          v-for="member in board.staff"
-          :key="member.id"
-          class="flex items-center gap-2 rounded-full border py-1 ps-1 pe-3 text-sm"
-          :class="member.busy_until ? 'border-line bg-surface' : 'border-success/40 bg-success-soft'"
+    <!-- Who is free: counts always; the names on demand, searchable, in a box of its own -->
+    <section v-if="board" class="mb-5 rounded-(--radius-card) border border-line bg-surface" :aria-label="t('bookings.board.staff_now')">
+      <div class="flex flex-wrap items-center gap-2 p-3">
+        <button
+          type="button"
+          class="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted uppercase hover:text-ink"
+          :aria-expanded="staffOpen"
+          aria-controls="staff-now-list"
+          @click="staffOpen = !staffOpen"
         >
-          <span
-            class="grid size-7 place-items-center rounded-full text-xs font-semibold text-white"
-            :style="{ background: member.color ?? '#64748b' }"
-            >{{ local(member).slice(0, 1) }}</span
+          <ChevronDown class="size-4 transition-transform" :class="staffOpen ? '' : '-rotate-90 rtl:rotate-90'" />
+          {{ t('bookings.board.staff_now') }}
+        </button>
+        <div class="flex flex-wrap gap-1.5" role="radiogroup" :aria-label="t('bookings.board.show_staff')">
+          <button
+            v-for="f in staffFilters"
+            :key="f.key"
+            type="button"
+            role="radio"
+            :aria-checked="staffFilter === f.key"
+            class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs"
+            :class="staffFilter === f.key ? 'border-primary bg-primary text-white' : f.tone"
+            @click="((staffFilter = f.key), (staffOpen = true))"
           >
-          <span class="font-medium text-ink">{{ local(member) }}</span>
-          <span v-if="member.busy_until" class="text-xs text-muted" dir="auto">
-            {{
-              member.busy_with === 'leave'
-                ? t('bookings.on_leave')
-                : member.busy_with === 'time_off'
-                  ? t('bookings.board.on_break_until', { time: clock(member.busy_until, timezone) })
-                  : t('bookings.board.busy_until', { time: clock(member.busy_until, timezone) })
-            }}
-          </span>
-          <span v-else-if="member.free_until" class="text-xs text-success">{{
-            t('bookings.board.free_until', { time: clock(member.free_until, timezone) })
-          }}</span>
-        </li>
-      </ul>
+            {{ f.label }} <span class="font-semibold tabular-nums">{{ f.n }}</span>
+          </button>
+        </div>
+        <div v-if="staffOpen" class="relative ms-auto w-full sm:w-64">
+          <Search class="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-subtle" />
+          <input
+            v-model="staffQuery"
+            type="search"
+            class="h-9 w-full rounded-lg border border-line bg-surface ps-8 pe-2 text-sm"
+            :placeholder="t('bookings.board.find_staff')"
+            :aria-label="t('bookings.board.find_staff')"
+          />
+        </div>
+      </div>
+      <div v-if="staffOpen" id="staff-now-list" class="border-t border-line p-3">
+        <p v-if="!board.staff.length" class="text-sm text-muted">{{ t('bookings.board.no_one_working') }}</p>
+        <p v-else-if="!shownStaff.length" class="text-sm text-muted">{{ t('common.no_results') }}</p>
+        <ul class="flex max-h-36 flex-wrap gap-2 overflow-y-auto">
+          <li
+            v-for="member in shownStaff"
+            :key="member.id"
+            class="flex items-center gap-2 rounded-full border py-1 ps-1 pe-3 text-sm"
+            :class="member.busy_until ? 'border-line bg-surface' : 'border-success/40 bg-success-soft'"
+          >
+            <span
+              class="grid size-7 place-items-center rounded-full text-xs font-semibold text-white"
+              :style="{ background: member.color ?? '#64748b' }"
+              >{{ local(member).slice(0, 1) }}</span
+            >
+            <span class="font-medium text-ink">{{ local(member) }}</span>
+            <span v-if="member.busy_until" class="text-xs text-muted" dir="auto">
+              {{
+                member.busy_with === 'leave'
+                  ? t('bookings.on_leave')
+                  : member.busy_with === 'time_off'
+                    ? t('bookings.board.on_break_until', { time: clock(member.busy_until, timezone) })
+                    : t('bookings.board.busy_until', { time: clock(member.busy_until, timezone) })
+              }}
+            </span>
+            <span v-else-if="member.free_until" class="text-xs text-success">{{
+              t('bookings.board.free_until', { time: clock(member.free_until, timezone) })
+            }}</span>
+          </li>
+        </ul>
+      </div>
     </section>
 
     <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

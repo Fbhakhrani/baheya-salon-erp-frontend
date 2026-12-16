@@ -502,6 +502,33 @@ export interface BookingDays {
   days: { date: string; free: boolean }[]
 }
 
+export interface RangeVisit {
+  id: string
+  code: string
+  status: AppointmentStatus
+  queue_number: number | null
+  starts_at: string
+  ends_at: string
+  paid: boolean
+  client: { full_name: string; full_name_ar: string | null } | null
+  guest_name: string | null
+  lines: {
+    id: string
+    starts_at: string
+    duration_minutes: number
+    service: { name_en: string; name_ar: string | null; color: string | null }
+    staff: { id: string; name_en: string; name_ar: string | null; color: string | null } | null
+  }[]
+}
+
+export interface CalendarRange {
+  from: string
+  to: string
+  timezone: string
+  days: { date: string; visits: number; services: number; minutes: number; more: number; items: RangeVisit[] }[]
+  staff: { id: string; code: string | null; name_en: string; name_ar: string | null; color: string | null }[]
+}
+
 export interface QueueBoard {
   date: string
   now: string

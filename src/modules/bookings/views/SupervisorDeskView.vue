@@ -2,6 +2,9 @@
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
 import {
   AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
@@ -14,7 +17,7 @@ import {
   UserRound,
   UserRoundCog,
 } from 'lucide-vue-next'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage, validationErrors } from '@/app/http'
 import AppBadge from '@/components/ui/AppBadge.vue'
@@ -27,7 +30,6 @@ import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { bookingsApi } from '@/modules/bookings/api'
 import AppointmentPanel from '@/modules/bookings/components/AppointmentPanel.vue'
-import BookingTabs from '@/modules/bookings/components/BookingTabs.vue'
 import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
 import DeskStaffDialog from '@/modules/bookings/components/DeskStaffDialog.vue'
 import { statusTone } from '@/modules/bookings/status'
@@ -60,6 +62,12 @@ const query = ref('')
 const now = ref(new Date())
 const busyId = ref<string | null>(null)
 const menuId = ref<string | null>(null)
+/** Where the open "more" menu sits: fixed on the page, so the table cannot cut it off. */
+const menuStyle = ref<Record<string, string>>({})
+
+type SortKey = 'default' | 'time' | 'client' | 'service' | 'staff' | 'waiting' | 'status' | 'invoice'
+const sortKey = ref<SortKey>('default')
+const sortDir = ref<'asc' | 'desc'>('asc')
 const detailsId = ref<string | null>(null)
 
 const timezone = computed(() => branch.value?.timezone ?? 'Asia/Riyadh')
@@ -125,11 +133,81 @@ const rows = computed(() => {
       .toLowerCase()
     return words.every((w) => text.includes(w))
   })
-  // Waiting walk-ins by queue number, then bookings by time.
-  return [...found].sort((a, b) => {
+  const byDefault = (a: DeskVisit, b: DeskVisit) => {
+    // Waiting walk-ins by queue number, then bookings by time.
     if (tab.value === 'to_check_in' && (a.status === 'waiting') !== (b.status === 'waiting')) return a.status === 'waiting' ? -1 : 1
     return (a.queue_number ?? 0) - (b.queue_number ?? 0) || a.starts_at.localeCompare(b.starts_at)
+  }
+  if (sortKey.value === 'default') return [...found].sort(byDefault)
+  const text = (x: string) => x.toLocaleLowerCase(locale.value)
+  const value = (v: DeskVisit): string | number => {
+    switch (sortKey.value) {
+      case 'time':
+        return v.starts_at
+      case 'client':
+        return text(clientName(v))
+      case 'service':
+        return text(v.lines[0] ? local(v.lines[0].service) : '')
+      case 'staff':
+        return text(v.lines[0]?.staff ? local(v.lines[0].staff) : '\uffff')
+      case 'waiting':
+        // Longest wait first: walk-ins since they came, bookings since they were due.
+        if (v.status === 'waiting' || v.status === 'arrived') return -since(v.arrived_at ?? v.created_at)
+        if (v.status === 'booked' || v.status === 'confirmed') return Math.min(0, untilStart(v.starts_at))
+        return 1
+      case 'status':
+        return STEPS.all.indexOf(v.status)
+      case 'invoice':
+        return v.lines[0]?.invoice?.code ?? '\uffff'
+      default:
+        return 0
+    }
+  }
+  const dir = sortDir.value === 'asc' ? 1 : -1
+  return [...found].sort((a, b) => {
+    const x = value(a)
+    const y = value(b)
+    const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), locale.value)
+    return c * dir || byDefault(a, b)
   })
+})
+
+/** Click a column: sort by it; again: the other way; a third time: back to the usual order. */
+function sortBy(key: SortKey): void {
+  if (sortKey.value !== key) {
+    sortKey.value = key
+    sortDir.value = 'asc'
+  } else if (sortDir.value === 'asc') sortDir.value = 'desc'
+  else sortKey.value = 'default'
+}
+const sortIcon = (key: SortKey) => (sortKey.value !== key ? ArrowUpDown : sortDir.value === 'asc' ? ArrowUp : ArrowDown)
+const ariaSort = (key: SortKey) => (sortKey.value !== key ? 'none' : sortDir.value === 'asc' ? 'ascending' : 'descending')
+
+function toggleMenu(v: DeskVisit, event: MouseEvent): void {
+  if (menuId.value === v.id) {
+    menuId.value = null
+    return
+  }
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const width = 232
+  const rtl = document.documentElement.dir === 'rtl'
+  const left = Math.min(Math.max(8, rtl ? rect.left : rect.right - width), window.innerWidth - width - 8)
+  // Open upwards when there is no room below.
+  const below = window.innerHeight - rect.bottom
+  menuStyle.value =
+    below < 300 && rect.top > below
+      ? { left: `${left}px`, bottom: `${window.innerHeight - rect.top + 4}px`, width: `${width}px` }
+      : { left: `${left}px`, top: `${rect.bottom + 4}px`, width: `${width}px` }
+  menuId.value = v.id
+}
+const closeMenu = () => (menuId.value = null)
+onMounted(() => {
+  window.addEventListener('scroll', closeMenu, true)
+  window.addEventListener('resize', closeMenu)
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', closeMenu, true)
+  window.removeEventListener('resize', closeMenu)
 })
 
 const since = (iso: string | null | undefined) => (iso ? Math.max(0, minutesBetween(iso, now.value)) : 0)
@@ -291,6 +369,20 @@ async function confirmCancel(): Promise<void> {
   await step(v, 'cancelled', cancelDialog.value.reason || undefined)
 }
 
+const headers = computed<{ key: string; label: string; sort?: SortKey; class?: string }[]>(() => [
+  { key: 'when', label: t('desk.cols.when'), sort: 'time', class: 'w-24' },
+  { key: 'client', label: t('desk.cols.client'), sort: 'client' },
+  { key: 'service', label: t('desk.cols.service'), sort: 'service' },
+  { key: 'invoice', label: t('desk.cols.invoice'), sort: 'invoice', class: 'hidden lg:table-cell' },
+  { key: 'status', label: t('desk.cols.status'), sort: 'status', class: 'hidden md:table-cell' },
+])
+const sortOptions = computed(() =>
+  (['default', 'time', 'waiting', 'client', 'staff', 'service', 'status', 'invoice'] as const).map((k) => ({
+    value: k,
+    label: t(`desk.sort.${k}`),
+  })),
+)
+
 const materialTone = { none: 'neutral', pending: 'warning', issued: 'success' } as const
 const tabs = computed(() => [
   { key: 'to_check_in' as const, label: t('desk.tabs.to_check_in'), n: desk.value?.counts.to_check_in },
@@ -338,7 +430,6 @@ const tabs = computed(() => [
         <AppButton :icon="RefreshCw" :loading="loading" :aria-label="t('desk.refresh')" @click="load" />
       </template>
     </PageHeader>
-    <BookingTabs />
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
       <div class="inline-flex flex-wrap rounded-lg border border-line bg-surface p-0.5" role="tablist">
@@ -370,6 +461,22 @@ const tabs = computed(() => [
           class="h-10 w-full rounded-lg border border-line bg-surface ps-9 pe-3 text-sm focus:border-primary focus:outline-none"
         />
       </div>
+      <div class="flex items-center rounded-lg border border-line bg-surface">
+        <label class="sr-only" for="desk-sort">{{ t('desk.sort_by') }}</label>
+        <select id="desk-sort" v-model="sortKey" class="h-10 rounded-s-lg bg-transparent ps-3 pe-2 text-sm" @change="sortDir = 'asc'">
+          <option v-for="o in sortOptions" :key="o.value" :value="o.value">{{ t('desk.sort_by') }}: {{ o.label }}</option>
+        </select>
+        <button
+          type="button"
+          class="grid size-10 place-items-center border-s border-line text-muted hover:text-ink disabled:opacity-40"
+          :disabled="sortKey === 'default'"
+          :aria-label="sortDir === 'asc' ? t('desk.sort_desc') : t('desk.sort_asc')"
+          :title="sortDir === 'asc' ? t('desk.sort_desc') : t('desk.sort_asc')"
+          @click="sortDir = sortDir === 'asc' ? 'desc' : 'asc'"
+        >
+          <component :is="sortDir === 'asc' ? ArrowUp : ArrowDown" class="size-4" />
+        </button>
+      </div>
     </div>
 
     <div class="overflow-hidden rounded-(--radius-card) border border-line bg-surface">
@@ -377,11 +484,23 @@ const tabs = computed(() => [
       <table v-else class="w-full text-sm">
         <thead class="border-b border-line bg-surface-muted/60 text-xs text-muted">
           <tr>
-            <th class="w-24 px-4 py-2.5 text-start font-medium">{{ t('desk.cols.when') }}</th>
-            <th class="px-4 py-2.5 text-start font-medium">{{ t('desk.cols.client') }}</th>
-            <th class="px-4 py-2.5 text-start font-medium">{{ t('desk.cols.service') }}</th>
-            <th class="hidden px-4 py-2.5 text-start font-medium lg:table-cell">{{ t('desk.cols.invoice') }}</th>
-            <th class="hidden px-4 py-2.5 text-start font-medium md:table-cell">{{ t('desk.cols.status') }}</th>
+            <th
+              v-for="col in headers"
+              :key="col.key"
+              class="px-4 py-2.5 text-start font-medium"
+              :class="col.class"
+              :aria-sort="col.sort ? ariaSort(col.sort) : undefined"
+            >
+              <button
+                v-if="col.sort"
+                type="button"
+                class="inline-flex items-center gap-1 hover:text-ink"
+                :class="sortKey === col.sort ? 'text-ink' : ''"
+                @click="sortBy(col.sort)"
+              >
+                {{ col.label }} <component :is="sortIcon(col.sort)" class="size-3" />
+              </button>
+            </th>
             <th class="px-4 py-2.5" />
           </tr>
         </thead>
@@ -510,67 +629,74 @@ const tabs = computed(() => [
                     variant="ghost"
                     :icon="MoreHorizontal"
                     :aria-label="t('desk.more')"
-                    @click="menuId = menuId === v.id ? null : v.id"
+                    :aria-expanded="menuId === v.id"
+                    aria-haspopup="menu"
+                    @click="toggleMenu(v, $event)"
                   />
-                  <div
-                    v-if="menuId === v.id"
-                    class="absolute end-0 top-full z-20 mt-1 w-56 overflow-hidden rounded-lg border border-line bg-surface py-1 text-sm shadow-lg"
-                    role="menu"
-                  >
-                    <button
-                      v-for="line in canChangeStaff(v) ? v.lines : []"
-                      :key="`s-${line.id}`"
-                      type="button"
-                      role="menuitem"
-                      class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                      @click="openStaff(v, line)"
+                  <Teleport to="body">
+                    <div v-if="menuId === v.id" class="fixed inset-0 z-40" @click="closeMenu" />
+                    <div
+                      v-if="menuId === v.id"
+                      class="fixed z-50 overflow-hidden rounded-lg border border-line bg-surface py-1 text-sm shadow-lg"
+                      :style="menuStyle"
+                      role="menu"
+                      @keydown.esc="closeMenu"
                     >
-                      <UserRoundCog class="size-4 text-muted" />{{ line.staff ? t('desk.change_staff') : t('desk.choose_staff') }}
-                    </button>
-                    <button
-                      v-for="line in canMove(v) ? v.lines : []"
-                      :key="`m-${line.id}`"
-                      type="button"
-                      role="menuitem"
-                      class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                      @click="openMove(v, line)"
-                    >
-                      <CalendarClock class="size-4 text-muted" />{{ t('desk.reschedule') }}
-                    </button>
-                    <button
-                      v-if="canChangeClient(v)"
-                      type="button"
-                      role="menuitem"
-                      class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                      @click="openClient(v)"
-                    >
-                      <UserRound class="size-4 text-muted" />{{ t('desk.change_client') }}
-                    </button>
-                    <button
-                      v-if="canNoShow(v)"
-                      type="button"
-                      role="menuitem"
-                      class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                      @click="step(v, 'no_show')"
-                    >
-                      {{ t('bookings.actions.no_show') }}
-                    </button>
-                    <button
-                      v-if="canCancel(v)"
-                      type="button"
-                      role="menuitem"
-                      class="flex w-full items-center gap-2 px-3 py-2 text-start text-danger hover:bg-danger-soft"
-                      @click="openCancel(v)"
-                    >
-                      {{ t('desk.cancel') }}
-                    </button>
-                    <p
-                      v-if="paid(v) && ['waiting', 'booked', 'confirmed', 'arrived'].includes(v.status)"
-                      class="border-t border-line px-3 py-2 text-xs text-muted"
-                    >
-                      {{ t('desk.paid_cancel_hint') }}
-                    </p>
-                  </div>
+                      <button
+                        v-for="line in canChangeStaff(v) ? v.lines : []"
+                        :key="`s-${line.id}`"
+                        type="button"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
+                        @click="openStaff(v, line)"
+                      >
+                        <UserRoundCog class="size-4 text-muted" />{{ line.staff ? t('desk.change_staff') : t('desk.choose_staff') }}
+                      </button>
+                      <button
+                        v-for="line in canMove(v) ? v.lines : []"
+                        :key="`m-${line.id}`"
+                        type="button"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
+                        @click="openMove(v, line)"
+                      >
+                        <CalendarClock class="size-4 text-muted" />{{ t('desk.reschedule') }}
+                      </button>
+                      <button
+                        v-if="canChangeClient(v)"
+                        type="button"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
+                        @click="openClient(v)"
+                      >
+                        <UserRound class="size-4 text-muted" />{{ t('desk.change_client') }}
+                      </button>
+                      <button
+                        v-if="canNoShow(v)"
+                        type="button"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
+                        @click="step(v, 'no_show')"
+                      >
+                        {{ t('bookings.actions.no_show') }}
+                      </button>
+                      <button
+                        v-if="canCancel(v)"
+                        type="button"
+                        role="menuitem"
+                        class="flex w-full items-center gap-2 px-3 py-2 text-start text-danger hover:bg-danger-soft"
+                        @click="openCancel(v)"
+                      >
+                        {{ t('desk.cancel') }}
+                      </button>
+                      <p
+                        v-if="paid(v) && ['waiting', 'booked', 'confirmed', 'arrived'].includes(v.status)"
+                        class="border-t border-line px-3 py-2 text-xs text-muted"
+                      >
+                        {{ t('desk.paid_cancel_hint') }}
+                      </p>
+                    </div>
+                  </Teleport>
                 </div>
               </div>
             </td>
