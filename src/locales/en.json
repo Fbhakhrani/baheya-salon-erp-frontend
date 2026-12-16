@@ -675,6 +675,15 @@
       "wed": "Wednesday",
       "thu": "Thursday",
       "fri": "Friday"
+    },
+    "short": {
+      "sat": "Sat",
+      "sun": "Sun",
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri"
     }
   },
   "pos": {
@@ -2389,5 +2398,60 @@
       "catch_up_confirm": "Post the history to the books now?",
       "catch_up_queued": "Posting has started in the background. Refresh the overview in a few minutes."
     }
+  },
+  "staff_schedule": {
+    "branch": "Branch opening hours",
+    "branch_hint": "Works whenever the branch is open.",
+    "shift": "Assign a shift",
+    "shift_hint": "A shift, plus weekly days off.",
+    "manual": "Set hours for each day",
+    "manual_hint": "Own times for each day of the week.",
+    "no_shifts": "No shifts yet: use Manage shifts to create them.",
+    "branch_week": "The branch opening hours",
+    "this_week": "Their week",
+    "summary": "{days} days · {hours} h a week",
+    "pick_shift": "Choose a shift to see the week.",
+    "branch_unknown": "The branch has no opening hours set."
+  },
+  "staff_shifts": {
+    "title": "Shifts",
+    "subtitle": "{shifts} shifts · {staff} staff on a shift",
+    "new": "New shift",
+    "edit": "Edit shift",
+    "manage": "Manage shifts",
+    "shift": "Shift",
+    "times": "Times",
+    "hours": "Length",
+    "staff": "Staff",
+    "choose": "Choose a shift…",
+    "search": "Search shifts by name or time…",
+    "all_day": "24 hours (whole day)",
+    "all_day_hint": "From 06:00 until 06:00 the next morning.",
+    "next_day": "(next day)",
+    "starts": "Starts",
+    "ends": "Ends",
+    "length": "{hours} h",
+    "name_en": "Name (English)",
+    "name_ar": "Name (Arabic)",
+    "name_placeholder": "e.g. 10 AM – 10 PM",
+    "color": "Colour",
+    "active": "Active",
+    "days_off": "Days off",
+    "saved": "Shift saved",
+    "created": "Shift created",
+    "deleted": "Shift deleted",
+    "change_warning": "{n} staff are on this shift. New times apply to them straight away.",
+    "assign": "Assign staff",
+    "assign_title": "Assign staff to {shift}",
+    "assign_n": "Assign {n} staff",
+    "assigned": "{n} staff put on {shift}",
+    "select_shown": "Select all shown ({n})",
+    "selected": "{n} selected",
+    "show": "Show",
+    "show_all": "All staff",
+    "show_unassigned": "Not on a shift",
+    "show_here": "Already on this shift",
+    "show_inactive": "Show inactive ({n})",
+    "empty": "No shifts yet. Create shifts like \"10 AM – 10 PM\" or a night shift, then assign staff to them. Bookings follow the shift and each person's days off."
   }
 }

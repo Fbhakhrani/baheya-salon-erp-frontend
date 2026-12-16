@@ -200,8 +200,13 @@ export interface StaffMember {
   /** Only for people allowed to see salaries. */
   monthly_cost?: string | null
   color: string | null
-  /** Null: follows the opening hours of the branch. */
+  /** The hours that apply. Null: follows the opening hours of the branch. */
   working_hours: WeeklyHours | null
+  /** How the hours are set: the branch hours, a shift with days off, or own hours for each day. */
+  schedule_mode: ScheduleMode
+  shift_id: string | null
+  shift?: StaffShift | null
+  days_off: DayKey[]
   is_active: boolean
   commission_override: CommissionRate | null
   created_at: string
@@ -321,6 +326,24 @@ export interface RecipeLine {
 export type AppointmentStatus = 'waiting' | 'booked' | 'confirmed' | 'arrived' | 'in_service' | 'completed' | 'cancelled' | 'no_show'
 export type AppointmentSource = 'front_desk' | 'phone' | 'whatsapp' | 'online' | 'walk_in'
 export type WeeklyHours = Record<string, { open: string; close: string } | null>
+
+export type DayKey = 'sat' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri'
+export type ScheduleMode = 'branch' | 'shift' | 'manual'
+
+/** A named shift staff are assigned to; an end before the start is after midnight. */
+export interface StaffShift {
+  id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+  starts_at: string
+  ends_at: string
+  /** The whole business day. */
+  all_day: boolean
+  color: string | null
+  is_active: boolean
+  staff_count?: number
+}
 
 export interface StaffRef {
   id: string

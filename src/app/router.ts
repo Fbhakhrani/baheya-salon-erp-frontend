@@ -154,6 +154,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'staff.view', title: 'staff.title', section: 'nav.staff' },
       },
       {
+        path: 'staff/shifts',
+        name: 'staff.shifts',
+        component: () => import('@/modules/staff/views/ShiftsView.vue'),
+        meta: { permission: 'staff.view', title: 'staff_shifts.title', section: 'nav.staff' },
+      },
+      {
         path: 'staff/new',
         name: 'staff.create',
         component: () => import('@/modules/staff/views/StaffFormView.vue'),

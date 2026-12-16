@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { KeyRound, Plus } from 'lucide-vue-next'
+import { CalendarClock, KeyRound, Plus } from 'lucide-vue-next'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -45,6 +45,7 @@ onMounted(() => void list.init())
       :subtitle="list.total.value !== null ? t('staff.count', { count: format.number(list.total.value) }, list.total.value) : undefined"
     >
       <template #actions>
+        <AppButton :icon="CalendarClock" :to="{ name: 'staff.shifts' }">{{ t('staff_shifts.title') }}</AppButton>
         <AppButton v-if="session.can('staff.manage')" variant="primary" :icon="Plus" :to="{ name: 'staff.create' }">{{
           t('staff.new')
         }}</AppButton>

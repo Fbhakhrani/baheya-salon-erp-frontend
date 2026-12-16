@@ -7,7 +7,6 @@ import { errorMessage, validationErrors } from '@/app/http'
 import CommissionBadge from '@/components/commission/CommissionBadge.vue'
 import CommissionField from '@/components/commission/CommissionField.vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import WeeklyHoursEditor from '@/components/hours/WeeklyHoursEditor.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppInput from '@/components/ui/AppInput.vue'
@@ -19,8 +18,9 @@ import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { servicesApi } from '@/modules/services/api'
-import { staffApi, type StaffInput } from '@/modules/staff/api'
-import type { Branch, CommissionLine, Service, ServiceCategory, StaffMember, UserSummary } from '@/types/api'
+import { shiftsApi, staffApi, type StaffInput } from '@/modules/staff/api'
+import StaffScheduleEditor from '@/modules/staff/components/StaffScheduleEditor.vue'
+import type { Branch, CommissionLine, Service, ServiceCategory, StaffMember, StaffShift, UserSummary } from '@/types/api'
 
 const props = defineProps<{ id?: string }>()
 
@@ -38,6 +38,7 @@ const users = ref<UserSummary[]>([])
 const earnings = ref<CommissionLine[] | null>(null)
 const skillFilter = ref('')
 const loading = ref(true)
+const shifts = ref<StaffShift[]>([])
 const saving = ref(false)
 const errors = ref<Record<string, string>>({})
 const canEdit = computed(() => session.can('staff.manage'))
@@ -57,6 +58,9 @@ const form = reactive<StaffInput>({
   hired_on: null,
   color: null,
   working_hours: null,
+  schedule_mode: 'branch',
+  shift_id: null,
+  days_off: [],
   is_active: true,
   pay_type: 'salary_and_commission',
   monthly_cost: null,
@@ -68,7 +72,13 @@ const local = (en: string | null | undefined, ar: string | null | undefined) => 
 const homeBranch = computed(() => branches.value.find((b) => b.id === form.home_branch_id) ?? null)
 
 onMounted(async () => {
-  const [branchList, serviceList, categoryList] = await Promise.all([servicesApi.branches(), servicesApi.all(), servicesApi.categories()])
+  const [branchList, serviceList, categoryList, shiftList] = await Promise.all([
+    servicesApi.branches(),
+    servicesApi.all(),
+    servicesApi.categories(),
+    shiftsApi.list(),
+  ])
+  shifts.value = shiftList
   branches.value = branchList
   services.value = serviceList
   categories.value = categoryList
@@ -243,12 +253,18 @@ async function remove(): Promise<void> {
         </AppCard>
 
         <AppCard :title="t('staff.working_hours')">
-          <WeeklyHoursEditor
-            v-model="form.working_hours"
-            inherit
-            :template="homeBranch?.opening_hours"
+          <template #actions>
+            <AppButton size="sm" variant="ghost" :to="{ name: 'staff.shifts' }">{{ t('staff_shifts.manage') }}</AppButton>
+          </template>
+          <StaffScheduleEditor
+            v-model:mode="form.schedule_mode"
+            v-model:shift-id="form.shift_id"
+            v-model:days-off="form.days_off"
+            v-model:hours="form.working_hours"
+            :shifts="shifts"
+            :branch-hours="homeBranch?.opening_hours"
             :disabled="!canEdit"
-            :error="Object.entries(errors).find(([key]) => key.startsWith('working_hours'))?.[1]"
+            :errors="errors"
           />
           <p class="mt-3 text-xs text-muted">{{ t('staff.working_hours_hint') }}</p>
         </AppCard>
