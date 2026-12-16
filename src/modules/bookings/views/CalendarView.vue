@@ -345,6 +345,7 @@ const counts = computed(() => {
                 <template v-if="member.hours"
                   >{{ clock(member.hours.starts_at, timezone) }}–{{ clock(member.hours.ends_at, timezone) }}</template
                 >
+                <span v-else-if="member.on_leave != null" class="font-medium text-warning">{{ t('bookings.on_leave') }}</span>
                 <template v-else>{{ t('bookings.day_off') }}</template>
               </p>
             </div>

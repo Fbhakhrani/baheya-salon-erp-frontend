@@ -151,9 +151,11 @@ function edit(appointment: Appointment): void {
           <span class="font-medium text-ink">{{ local(member) }}</span>
           <span v-if="member.busy_until" class="text-xs text-muted" dir="auto">
             {{
-              member.busy_with === 'time_off'
-                ? t('bookings.board.on_break_until', { time: clock(member.busy_until, timezone) })
-                : t('bookings.board.busy_until', { time: clock(member.busy_until, timezone) })
+              member.busy_with === 'leave'
+                ? t('bookings.on_leave')
+                : member.busy_with === 'time_off'
+                  ? t('bookings.board.on_break_until', { time: clock(member.busy_until, timezone) })
+                  : t('bookings.board.busy_until', { time: clock(member.busy_until, timezone) })
             }}
           </span>
           <span v-else-if="member.free_until" class="text-xs text-success">{{

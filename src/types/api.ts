@@ -420,7 +420,8 @@ export interface CalendarDay {
   slot_minutes: number
   opening: { starts_at: string; ends_at: string } | null
   window: { starts_at: string; ends_at: string }
-  staff: (StaffRef & { hours: { starts_at: string; ends_at: string } | null })[]
+  /** on_leave: approved leave that day ('' when the leave type has no name), else null. */
+  staff: (StaffRef & { hours: { starts_at: string; ends_at: string } | null; on_leave?: string | null })[]
   appointments: Appointment[]
   time_off: TimeOff[]
 }
@@ -459,7 +460,7 @@ export interface QueueBoard {
   in_service: Appointment[]
   expected: Appointment[]
   done: Appointment[]
-  staff: (StaffRef & { busy_until: string | null; busy_with: 'booking' | 'time_off' | null; free_until: string | null })[]
+  staff: (StaffRef & { busy_until: string | null; busy_with: 'booking' | 'time_off' | 'leave' | null; free_until: string | null })[]
 }
 
 export type PaymentMethod = 'cash' | 'card' | 'bank_transfer' | 'stc_pay' | 'tabby' | 'tamara' | 'wallet' | 'gift_card'

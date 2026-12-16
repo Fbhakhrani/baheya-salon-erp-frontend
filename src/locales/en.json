@@ -658,7 +658,8 @@
     },
     "take_payment": "Take payment",
     "paid": "Paid",
-    "paid_see_invoice": "Paid · see the invoice"
+    "paid_see_invoice": "Paid · see the invoice",
+    "on_leave": "On leave"
   },
   "hours": {
     "same_as_branch": "Same as the branch opening hours",
@@ -794,7 +795,7 @@
       "step_time": "Time",
       "anyone": "Next free beautician",
       "free_today": "Has free time today",
-      "busy_today": "Fully booked today",
+      "busy_today": "Not free today",
       "no_staff": "No beautician does this service at this branch.",
       "day_full": "Day off, leave or fully booked",
       "days_hint": "Greyed-out days are days off, leave or fully booked.",
