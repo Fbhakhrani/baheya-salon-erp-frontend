@@ -28,6 +28,7 @@ export interface CheckoutLine {
 
 export interface ReserveInput {
   branch_id: string
+  draft_id?: string | null
   client_id: string
   notes?: string | null
   lines: { service_id: string; staff_member_id: string; staff_requested?: boolean; booking: { date: string; time: string } }[]
@@ -42,12 +43,65 @@ export interface CheckoutInput {
   discount?: number
   discount_percent?: number
   voucher_code?: string | null
+  /** The unfinished sale this cart is: removed with its held times once paid. */
+  draft_id?: string | null
   keep_change?: boolean
   lines: CheckoutLine[]
   payments: { method: PaymentMethod; amount: number; reference?: string | null; gift_card_code?: string | null }[]
 }
 
+export interface PosDraftRow {
+  id: string
+  branch_id: string
+  client_id: string | null
+  label: string | null
+  items: number
+  total: string
+  user: { id: string; name: string } | null
+  updated_at: string
+}
+
 export const posApi = {
+  async drafts(branchId: string): Promise<PosDraftRow[]> {
+    const { data } = await http.get<{ data: PosDraftRow[] }>('/pos/drafts', { params: { branch_id: branchId } })
+    return data.data
+  },
+  async draft(id: string): Promise<PosDraftRow & { payload: Record<string, unknown> }> {
+    const { data } = await http.get<{ data: PosDraftRow & { payload: Record<string, unknown> } }>(`/pos/drafts/${id}`)
+    return data.data
+  },
+  async saveDraft(
+    id: string,
+    branchId: string,
+    input: { client_id: string | null; label: string | null; items: number; total: number; payload: Record<string, unknown> },
+  ): Promise<void> {
+    await http.put(`/pos/drafts/${id}`, input, { params: { branch_id: branchId } })
+  },
+  async removeDraft(id: string): Promise<void> {
+    await http.delete(`/pos/drafts/${id}`)
+  },
+  /** Holds a booked time for this cart, so other tills cannot sell it meanwhile. */
+  async hold(input: {
+    branch_id: string
+    draft_id: string
+    line_key: number
+    service_id: string
+    staff_member_id: string
+    date: string
+    time: string
+    duration_minutes?: number | null
+  }): Promise<{ id: string; line_key: number; expires_at: string }> {
+    const { data } = await http.post<{ data: { id: string; line_key: number; expires_at: string } }>('/pos/holds', input)
+    return data.data
+  },
+  /** The cart is still open: its held times run on. Answers which are still held. */
+  async renewHolds(draftId: string): Promise<{ line_key: number; expires_at: string }[]> {
+    const { data } = await http.post<{ data: { line_key: number; expires_at: string }[] }>('/pos/holds/renew', { draft_id: draftId })
+    return data.data
+  },
+  async releaseHold(draftId: string, lineKey?: number): Promise<void> {
+    await http.delete('/pos/holds', { params: { draft_id: draftId, ...(lineKey !== undefined ? { line_key: lineKey } : {}) } })
+  },
   async catalog(branchId: string): Promise<PosCatalog> {
     const { data } = await http.get<{ data: PosCatalog }>('/pos/catalog', { params: { branch_id: branchId } })
     return data.data

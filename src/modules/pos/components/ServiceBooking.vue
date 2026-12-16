@@ -38,6 +38,8 @@ const props = defineProps<{
   initial?: { staffId: string | null; date?: string } | null
   /** Moving a booked visit: its own time does not count as taken. */
   except?: string | null
+  /** The till's cart: the times it holds do not count as taken. */
+  cart?: string | null
 }>()
 const emit = defineEmits<{ 'update:open': [boolean]; pick: [BookingPick] }>()
 
@@ -152,6 +154,7 @@ const loadDays = () =>
       from: businessToday(props.timezone),
       days: 42,
       except: props.except ?? null,
+      cart: props.cart ?? null,
     })
   })
 
@@ -163,6 +166,7 @@ const loadTimes = () =>
       service_id: props.service!.id,
       staff_member_id: props.order === 'staff_first' ? staffId.value : null,
       except: props.except ?? null,
+      cart: props.cart ?? null,
     })
   })
 
@@ -172,6 +176,7 @@ const loadToday = () =>
       branch_id: props.branchId,
       date: businessToday(props.timezone),
       service_id: props.service!.id,
+      cart: props.cart ?? null,
     })
     freeToday.value = new Set(today.slots.flatMap((s) => s.staff_ids))
   })

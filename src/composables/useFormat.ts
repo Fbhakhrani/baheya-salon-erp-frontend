@@ -40,5 +40,15 @@ export function useFormat() {
     return match ? `0${match[1]} ${match[2]} ${match[3]}` : value
   }
 
-  return { date, hijri, money, number, phone }
+  /** "5 minutes ago", "yesterday". */
+  function relative(value: string | null | undefined): string {
+    if (!value) return ''
+    const minutes = Math.round((new Date(value).getTime() - Date.now()) / 60_000)
+    const rtf = new Intl.RelativeTimeFormat(tag(), { numeric: 'auto' })
+    if (Math.abs(minutes) < 60) return rtf.format(minutes, 'minute')
+    if (Math.abs(minutes) < 60 * 24) return rtf.format(Math.round(minutes / 60), 'hour')
+    return rtf.format(Math.round(minutes / 1440), 'day')
+  }
+
+  return { date, hijri, money, number, phone, relative }
 }

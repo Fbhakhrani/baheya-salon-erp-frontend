@@ -976,7 +976,23 @@
     "voucher_code": "Discount voucher code",
     "voucher_apply": "Apply",
     "voucher_remove": "Remove the voucher",
-    "voucher": "Voucher {code}"
+    "voucher": "Voucher {code}",
+    "drafts": {
+      "title": "Unfinished sales",
+      "new_sale": "New sale",
+      "hint": "Sales started at this branch and not paid yet. They are saved as they are built, so leaving the page loses nothing. Resume one to finish it.",
+      "none": "No unfinished sales.",
+      "no_client": "No client yet",
+      "items": "{n} item | {n} items",
+      "resume": "Resume",
+      "discard": "Discard",
+      "restored": "Your unfinished sale for {name} is back.",
+      "parked": "Saved under unfinished sales.",
+      "held": "Held",
+      "held_hint": "This time is held for this sale: other tills see it as taken until it is paid or removed.",
+      "time_lost": "This time was taken while the sale waited.",
+      "choose_again": "Choose another time"
+    }
   },
   "gift": {
     "title": "Gift cards",

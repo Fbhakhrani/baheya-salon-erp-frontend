@@ -2,6 +2,8 @@
 import {
   CalendarCheck,
   CalendarClock,
+  FileClock,
+  Lock,
   Pencil,
   Crown,
   Gift,
@@ -19,10 +21,10 @@ import {
   Wallet,
   X,
 } from 'lucide-vue-next'
-import { watchDebounced } from '@vueuse/core'
-import { computed, onMounted, ref, watch } from 'vue'
+import { useIntervalFn, watchDebounced } from '@vueuse/core'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { errorMessage, validationErrors } from '@/app/http'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
@@ -35,8 +37,8 @@ import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
 import { clock, dayTitle } from '@/modules/bookings/time'
 import type { NewClient, PickedClient } from '@/modules/bookings/types'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
-import { posApi, type CheckoutInput } from '@/modules/pos/api'
-import { useCart, type GiftSpec } from '@/modules/pos/cart'
+import { posApi, type CheckoutInput, type PosDraftRow } from '@/modules/pos/api'
+import { useCart, type CartState, type GiftSpec } from '@/modules/pos/cart'
 import ClientPackages from '@/modules/pos/components/ClientPackages.vue'
 import GiftCardRedeemer from '@/modules/pos/components/GiftCardRedeemer.vue'
 import GiftCardSeller from '@/modules/pos/components/GiftCardSeller.vue'
@@ -107,7 +109,9 @@ onMounted(async () => {
   bookingOrder.value = values.pos_booking_order ?? 'staff_first'
   giftMonths.value = Number(values.gift_card_months ?? 12)
   await loadCatalog()
+  await resumeLast()
   if (typeof route.query.appointment === 'string') await addVisitById(route.query.appointment)
+  if (route.query.unfinished) void openDrafts()
 })
 
 async function loadCatalog(): Promise<void> {
@@ -116,8 +120,11 @@ async function loadCatalog(): Promise<void> {
 
 watch(branchId, async (now, before) => {
   if (before && now !== before) {
-    cart.clear()
+    // The other branch's sale stays saved; this branch starts with its own last one.
+    await saveDraft()
+    resetSale()
     await loadCatalog()
+    await resumeLast()
   }
 })
 
@@ -192,9 +199,16 @@ function onBooked(pick: BookingPick): void {
   if (!service) return
   const line = editingLine.value
   if (line) {
+    const before = { staffId: line.staffId, requested: line.staffRequested, booking: line.booking }
     line.staffId = pick.staffId
     line.staffRequested = pick.requested
     line.booking = pick.booking
+    line.holdLost = false
+    void holdTime(line.key, () => {
+      line.staffId = before.staffId
+      line.staffRequested = before.requested
+      line.booking = before.booking
+    })
     return
   }
   cart.add({
@@ -208,6 +222,8 @@ function onBooked(pick: BookingPick): void {
     staffRequested: pick.requested,
     booking: pick.booking,
   })
+  const added = cart.state.lines[cart.state.lines.length - 1]
+  if (added?.booking) void holdTime(added.key, () => cart.remove(added.key))
 }
 
 function editBooking(key: number): void {
@@ -591,6 +607,7 @@ async function pay(payments: PaymentRow[], keepChange: boolean): Promise<void> {
   payError.value = ''
   const input: CheckoutInput = {
     ...cartInput(),
+    draft_id: draftId.value,
     keep_change: keepChange,
     payments: payments.map((p) => ({
       method: p.method,
@@ -602,12 +619,7 @@ async function pay(payments: PaymentRow[], keepChange: boolean): Promise<void> {
   try {
     issued.value = await posApi.checkout(input)
     paying.value = false
-    cart.clear()
-    client.value = null
-    newClient.value = null
-    guestName.value = null
-    notes.value = ''
-    giftCards.value = []
+    resetSale() // the sale is paid: its saved copy and held times went with it
     void loadCatalog()
   } catch (e) {
     const invalid = validationErrors(e)
@@ -634,6 +646,7 @@ async function reserve(): Promise<void> {
   try {
     const visits = await posApi.reserve({
       branch_id: branchId.value,
+      draft_id: draftId.value,
       client_id: client.value.id,
       notes: notes.value || null,
       lines: cart.state.lines.map((l) => ({
@@ -644,9 +657,10 @@ async function reserve(): Promise<void> {
       })),
     })
     toast.success(t('pos.booking.reserved', { codes: visits.map((v) => v.code).join(', ') }))
-    cart.clear()
-    notes.value = ''
-    clientInfo.value = await posApi.client(client.value.id, branchId.value)
+    const kept = client.value
+    resetSale()
+    client.value = kept
+    clientInfo.value = await posApi.client(kept.id, branchId.value)
   } catch (e) {
     const invalid = validationErrors(e)
     toast.error(invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong')))
@@ -654,6 +668,241 @@ async function reserve(): Promise<void> {
     reserving.value = false
   }
 }
+
+// ---------- Unfinished sales: the cart is saved as it is built ----------
+
+const newId = (): string =>
+  typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, (c) =>
+        (Number(c) ^ (crypto.getRandomValues(new Uint8Array(1))[0]! & (15 >> (Number(c) / 4)))).toString(16),
+      )
+const draftId = ref<string>(newId())
+/** Saved on the server at least once (so emptying it must be saved too). */
+let savedOnce = false
+let restoring = false
+const draftKey = computed(() => `pos.draft.${session.user?.id ?? ''}.${branchId.value ?? ''}`)
+const remember = (id: string | null) => {
+  try {
+    if (id) localStorage.setItem(draftKey.value, id)
+    else localStorage.removeItem(draftKey.value)
+  } catch {
+    /* storage unavailable: the server copy is still listed under unfinished sales */
+  }
+}
+
+/** What is needed to put the sale back as it was. */
+function snapshot(): Record<string, unknown> {
+  return {
+    cart: JSON.parse(JSON.stringify(cart.state)) as CartState,
+    client: client.value,
+    newClient: newClient.value,
+    guestName: guestName.value,
+    notes: notes.value,
+    giftCards: giftCards.value,
+    bookingMode: bookingMode.value,
+  }
+}
+const saleLabel = () =>
+  client.value
+    ? (locale.value === 'ar' && client.value.full_name_ar) || client.value.full_name
+    : newClient.value?.first_name
+      ? `${newClient.value.first_name} ${newClient.value.last_name ?? ''}`.trim()
+      : guestName.value || null
+
+async function saveDraft(): Promise<void> {
+  if (restoring || !branchId.value) return
+  const items = cart.state.lines.length
+  if (!items && !savedOnce) return
+  try {
+    await posApi.saveDraft(draftId.value, branchId.value, {
+      client_id: client.value?.id ?? null,
+      label: saleLabel(),
+      items,
+      total: totals.value.total,
+      payload: snapshot(),
+    })
+    savedOnce = true
+    remember(items ? draftId.value : null)
+  } catch {
+    /* saving again at the next change */
+  }
+}
+watchDebounced(
+  () => JSON.stringify([snapshot(), totals.value.total]),
+  () => void saveDraft(),
+  { debounce: 800 },
+)
+// Leaving the page saves at once.
+onBeforeRouteLeave(async () => {
+  await saveDraft()
+})
+
+/** A fresh, empty sale. The one before stays saved, unless it was paid or discarded. */
+function resetSale(): void {
+  restoring = true
+  cart.clear()
+  client.value = null
+  newClient.value = null
+  guestName.value = null
+  notes.value = ''
+  giftCards.value = []
+  heldKeys.value = new Set()
+  draftId.value = newId()
+  savedOnce = false
+  remember(null)
+  void nextTick(() => (restoring = false))
+}
+
+/** Puts a saved sale back on the till, and holds its booked times again. */
+async function resume(id: string, announce = true): Promise<boolean> {
+  try {
+    const draft = await posApi.draft(id)
+    if (!draft.items || draft.branch_id !== branchId.value) return false
+    const p = draft.payload
+    restoring = true
+    cart.restore(p.cart as CartState)
+    client.value = (p.client as PickedClient | null) ?? null
+    newClient.value = (p.newClient as NewClient | null) ?? null
+    guestName.value = (p.guestName as string | null) ?? null
+    notes.value = (p.notes as string) ?? ''
+    giftCards.value = (p.giftCards as GiftCard[]) ?? []
+    bookingMode.value = (p.bookingMode as 'appointment' | 'walk_in') ?? 'appointment'
+    draftId.value = id
+    savedOnce = true
+    remember(id)
+    await nextTick()
+    restoring = false
+    await rehold()
+    if (announce) toast.success(t('pos.drafts.restored', { name: saleLabel() ?? t('pos.drafts.no_client') }))
+    return true
+  } catch {
+    restoring = false
+    return false
+  }
+}
+
+/** On opening the till: the sale this cashier left unfinished here, if any. */
+async function resumeLast(): Promise<void> {
+  let id: string | null = null
+  try {
+    id = localStorage.getItem(draftKey.value)
+  } catch {
+    id = null
+  }
+  if (id && !(await resume(id))) remember(null)
+}
+
+/** Another sale: this one stays under unfinished sales. */
+async function newSale(): Promise<void> {
+  await saveDraft()
+  resetSale()
+  toast.success(t('pos.drafts.parked'))
+}
+
+/** Throws the sale away: its saved copy and held times go. */
+async function discardSale(): Promise<void> {
+  const id = draftId.value
+  resetSale()
+  try {
+    await posApi.removeDraft(id)
+  } catch {
+    /* already gone */
+  }
+}
+
+const draftsOpen = ref(false)
+const drafts = ref<PosDraftRow[]>([])
+const draftsLoading = ref(false)
+async function openDrafts(): Promise<void> {
+  if (!branchId.value) return
+  draftsOpen.value = true
+  draftsLoading.value = true
+  try {
+    drafts.value = (await posApi.drafts(branchId.value)).filter((d) => d.id !== draftId.value)
+  } finally {
+    draftsLoading.value = false
+  }
+}
+async function pickDraft(id: string): Promise<void> {
+  await saveDraft()
+  draftsOpen.value = false
+  resetSale()
+  await resume(id)
+}
+async function dropDraft(id: string): Promise<void> {
+  await posApi.removeDraft(id)
+  drafts.value = drafts.value.filter((d) => d.id !== id)
+}
+const draftCount = ref(0)
+async function countDrafts(): Promise<void> {
+  if (!branchId.value) return
+  try {
+    draftCount.value = (await posApi.drafts(branchId.value)).filter((d) => d.id !== draftId.value).length
+  } catch {
+    draftCount.value = 0
+  }
+}
+watch([branchId, draftId], () => void countDrafts())
+useIntervalFn(() => void countDrafts(), 60_000)
+
+// ---------- Held times: a booked time in the cart is held, so other tills see it taken ----------
+
+const heldKeys = ref(new Set<number>())
+const durationOf = (serviceId?: string) => catalog.value?.services.find((s) => s.id === serviceId)?.duration_minutes ?? null
+
+async function holdTime(key: number, undo: () => void): Promise<boolean> {
+  const line = cart.state.lines.find((l) => l.key === key)
+  if (!line?.booking || !line.staffId || !line.serviceId || !branchId.value) return true
+  try {
+    await posApi.hold({
+      branch_id: branchId.value,
+      draft_id: draftId.value,
+      line_key: key,
+      service_id: line.serviceId,
+      staff_member_id: line.staffId,
+      date: line.booking.date,
+      time: line.booking.time,
+      duration_minutes: durationOf(line.serviceId),
+    })
+    heldKeys.value = new Set([...heldKeys.value, key])
+    return true
+  } catch (e) {
+    const invalid = validationErrors(e)
+    toast.error(invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong')))
+    undo()
+    return false
+  }
+}
+
+/** After resuming: keep the times still held, hold the others again, flag those now taken. */
+async function rehold(): Promise<void> {
+  const still = new Set((await posApi.renewHolds(draftId.value).catch(() => [])).map((h) => h.line_key))
+  heldKeys.value = still
+  for (const line of cart.state.lines.filter((l) => l.booking && l.staffId && !still.has(l.key))) {
+    const ok = await holdTime(line.key, () => (line.holdLost = true))
+    if (ok) line.holdLost = false
+  }
+}
+
+// A booked line taken out of the cart lets its time go.
+watch(
+  () => cart.state.lines.filter((l) => l.booking).map((l) => l.key),
+  (now, before) => {
+    for (const key of before ?? []) {
+      if (!now.includes(key) && heldKeys.value.has(key)) {
+        void posApi.releaseHold(draftId.value, key).catch(() => undefined)
+        const next = new Set(heldKeys.value)
+        next.delete(key)
+        heldKeys.value = next
+      }
+    }
+  },
+)
+// The till is open: its held times run on.
+useIntervalFn(() => {
+  if (heldKeys.value.size) void posApi.renewHolds(draftId.value).catch(() => undefined)
+}, 5 * 60_000)
 
 function printReceipt(): void {
   if (!issued.value) return
@@ -674,6 +923,13 @@ function printReceipt(): void {
         >
           <option v-for="b in branches" :key="b.id" :value="b.id">{{ local({ name_en: b.name_en, name_ar: b.name_ar }) }}</option>
         </select>
+        <AppButton :icon="FileClock" @click="openDrafts">
+          {{ t('pos.drafts.title') }}
+          <span v-if="draftCount" class="rounded-full bg-warning-soft px-1.5 text-xs font-semibold text-warning tabular-nums">{{
+            draftCount
+          }}</span>
+        </AppButton>
+        <AppButton v-if="cart.state.lines.length" :icon="Plus" @click="newSale">{{ t('pos.drafts.new_sale') }}</AppButton>
         <TillButton :branch-id="branchId" />
         <template v-if="session.can('sales.view')">
           <AppButton :to="{ name: 'shifts' }">{{ t('shifts.title') }}</AppButton>
@@ -931,9 +1187,20 @@ function printReceipt(): void {
                   <p v-if="line.note" class="text-xs text-muted" dir="auto">{{ line.note }}</p>
                   <p v-if="line.booking" class="mt-0.5 flex items-center gap-1 text-xs text-primary">
                     <CalendarClock class="size-3" /> {{ bookingLabel(line) }}
+                    <span
+                      v-if="heldKeys.has(line.key)"
+                      class="ms-1 inline-flex items-center gap-0.5 rounded bg-success-soft px-1 text-[10px] font-medium text-success"
+                      :title="t('pos.drafts.held_hint')"
+                      ><Lock class="size-2.5" />{{ t('pos.drafts.held') }}</span
+                    >
                   </p>
+
                   <p v-else-if="line.kind === 'service' && !line.appointmentLineId" class="mt-0.5 text-xs text-muted">
                     {{ t('pos.booking.walk_in_line') }}
+                  </p>
+                  <p v-if="line.holdLost" class="mt-0.5 flex items-center gap-1 text-xs font-medium text-danger">
+                    {{ t('pos.drafts.time_lost') }}
+                    <button type="button" class="underline" @click="editBooking(line.key)">{{ t('pos.drafts.choose_again') }}</button>
                   </p>
                   <p v-if="line.packageName" class="mt-0.5 flex items-center gap-1 text-xs text-info">
                     <Layers class="size-3" /> {{ t('offers.paid_by_package', { name: line.packageName }) }}
@@ -1092,7 +1359,7 @@ function printReceipt(): void {
           />
           <p v-if="quoteError" class="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger" role="alert">{{ quoteError }}</p>
           <div class="mt-3 flex gap-2">
-            <AppButton :disabled="!cart.state.lines.length" @click="cart.clear()">{{ t('pos.clear') }}</AppButton>
+            <AppButton :disabled="!cart.state.lines.length" @click="discardSale">{{ t('pos.clear') }}</AppButton>
             <AppButton v-if="canReserve" :loading="reserving" :title="t('pos.booking.reserve_hint')" @click="reserve">{{
               t('pos.booking.reserve')
             }}</AppButton>
@@ -1114,6 +1381,7 @@ function printReceipt(): void {
       :walk-in="booking?.walkIn ?? false"
       :taken="takenTimes"
       :initial="editingLine ? { staffId: editingLine.staffId, date: editingLine.booking?.date } : null"
+      :cart="draftId"
       @pick="onBooked"
     />
 
@@ -1126,6 +1394,25 @@ function printReceipt(): void {
       :error="payError"
       @pay="pay"
     />
+
+    <AppDialog v-model:open="draftsOpen" :title="t('pos.drafts.title')">
+      <p class="mb-3 text-sm text-muted">{{ t('pos.drafts.hint') }}</p>
+      <p v-if="draftsLoading" class="py-6 text-center text-sm text-muted">…</p>
+      <p v-else-if="!drafts.length" class="py-6 text-center text-sm text-muted">{{ t('pos.drafts.none') }}</p>
+      <ul v-else class="divide-y divide-line rounded-lg border border-line">
+        <li v-for="d in drafts" :key="d.id" class="flex items-center gap-3 px-3 py-2.5">
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-medium text-ink">{{ d.label || t('pos.drafts.no_client') }}</p>
+            <p class="text-xs text-muted">
+              {{ t('pos.drafts.items', { n: d.items }, d.items) }} · {{ format.money(d.total) }} · {{ d.user?.name ?? '' }} ·
+              {{ format.relative(d.updated_at) }}
+            </p>
+          </div>
+          <AppButton size="sm" variant="primary" @click="pickDraft(d.id)">{{ t('pos.drafts.resume') }}</AppButton>
+          <AppButton size="sm" variant="ghost" :icon="Trash2" :aria-label="t('pos.drafts.discard')" @click="dropDraft(d.id)" />
+        </li>
+      </ul>
+    </AppDialog>
 
     <AppDialog :open="issued !== null" :title="t('pos.paid_title')" @update:open="(v) => !v && (issued = null)">
       <InvoiceReceipt v-if="issued" :invoice="issued" />

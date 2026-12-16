@@ -69,6 +69,8 @@ export const bookingsApi = {
     staff_member_id?: string | null
     duration_minutes?: number | null
     except?: string | null
+    /** The till's cart: its own held times do not count as taken. */
+    cart?: string | null
   }): Promise<Availability> {
     const { data } = await http.get<{ data: Availability }>('/bookings/availability', { params })
     return data.data
@@ -81,6 +83,7 @@ export const bookingsApi = {
     from: string
     days?: number
     except?: string | null
+    cart?: string | null
   }): Promise<BookingDays> {
     const { data } = await http.get<{ data: BookingDays }>('/bookings/days', { params })
     return data.data

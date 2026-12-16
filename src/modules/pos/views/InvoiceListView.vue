@@ -44,6 +44,9 @@ onMounted(() => void list.init())
   <div>
     <PageHeader :title="t('pos.invoices')">
       <template #actions>
+        <AppButton v-if="session.can('sales.sell')" :to="{ name: 'pos', query: { unfinished: '1' } }">{{
+          t('pos.drafts.title')
+        }}</AppButton>
         <AppButton v-if="session.can('sales.sell')" variant="primary" :to="{ name: 'pos' }">{{ t('nav.pos') }}</AppButton>
       </template>
     </PageHeader>

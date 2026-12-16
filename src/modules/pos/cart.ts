@@ -57,6 +57,8 @@ export interface CartLine {
   bookedPrice?: number
   /** A gift card being sold. */
   gift?: GiftSpec
+  /** A booked time that could not be held again after the sale was left: choose another. */
+  holdLost?: boolean
 }
 
 export interface CartState {
@@ -83,6 +85,15 @@ export function useCart(vatRate: () => number) {
       return
     }
     state.lines.push({ ...line, key: nextKey++, quantity: line.quantity ?? 1, discount: 0 })
+  }
+
+  /** Puts back a cart saved earlier (an unfinished sale). */
+  function restore(saved: CartState): void {
+    state.lines = saved.lines ?? []
+    state.discount = saved.discount ?? 0
+    state.discountMode = saved.discountMode ?? 'amount'
+    state.voucher = saved.voucher ?? null
+    nextKey = Math.max(nextKey, ...state.lines.map((l) => l.key + 1))
   }
 
   function remove(key: number): void {
@@ -137,5 +148,5 @@ export function useCart(vatRate: () => number) {
     }
   })
 
-  return { state, add, remove, clear, priced, totals }
+  return { state, add, remove, clear, restore, priced, totals }
 }
