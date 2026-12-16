@@ -133,6 +133,8 @@ export interface BusinessSettings {
   pos_booking_order?: 'staff_first' | 'time_first'
   pos_require_shift?: boolean
   gift_card_months: number
+  inventory_issue_materials?: boolean
+  materials_before_done?: boolean
 }
 
 export type PayType = 'salary_and_commission' | 'salary_only' | 'commission_only'

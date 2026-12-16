@@ -19,6 +19,11 @@ export interface IssueService {
   issues: number
   issued_value: string
   recipe_items: number
+  /** Where the service's visit stands now. */
+  step: string | null
+  queue_number: number | null
+  service_starts_at: string | null
+  no_materials: boolean
 }
 
 export interface IssueLine {
@@ -37,6 +42,9 @@ export interface MaterialIssue {
   id: string
   code: string
   status: 'issued' | 'cancelled'
+  purpose?: 'service' | 'internal'
+  department?: string | null
+  no_materials?: boolean
   value: string
   notes: string | null
   issued_at: string
@@ -106,6 +114,22 @@ export const issuesApi = {
     lines: { product_id: string; quantity: number }[]
   }): Promise<MaterialIssue> {
     const { data } = await http.post<MaterialIssue>('/material-issues', payload)
+    return data
+  },
+  /** The service used none of its materials: recorded with the reason. */
+  async none(invoiceLineId: string, notes: string): Promise<MaterialIssue> {
+    const { data } = await http.post<MaterialIssue>('/material-issues/none', { invoice_line_id: invoiceLineId, notes })
+    return data
+  },
+  /** Materials for internal use (towels, cleaning, the office): to a department or a person. */
+  async internal(payload: {
+    branch_id: string
+    department?: string | null
+    staff_member_id?: string | null
+    notes: string
+    lines: { product_id: string; quantity: number }[]
+  }): Promise<MaterialIssue> {
+    const { data } = await http.post<MaterialIssue>('/material-issues', { purpose: 'internal', ...payload })
     return data
   },
   async cancel(id: string): Promise<MaterialIssue> {

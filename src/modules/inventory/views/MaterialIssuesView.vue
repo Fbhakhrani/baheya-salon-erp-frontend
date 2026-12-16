@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { PackageCheck, Plus, Search, Trash2, Undo2 } from 'lucide-vue-next'
+import { Building2, PackageCheck, Search } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
-import AppDialog from '@/components/ui/AppDialog.vue'
 import AppSpinner from '@/components/ui/AppSpinner.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { errorMessage } from '@/app/http'
@@ -12,10 +11,10 @@ import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
-import ProductPicker from '../components/ProductPicker.vue'
+import MaterialIssueDialog from '../components/MaterialIssueDialog.vue'
 import InventoryTabs from '../components/InventoryTabs.vue'
-import { issuesApi, type IssueService, type IssueServiceDetail, type MaterialIssue, type UsageRow, type UsageTotals } from '../issuesApi'
-import type { Product } from '@/types/api'
+import InternalIssueDialog from '../components/InternalIssueDialog.vue'
+import { issuesApi, type IssueService, type UsageRow, type UsageTotals } from '../issuesApi'
 
 /**
  * The store keeper's desk: the services invoiced today, and the materials issued from the
@@ -60,89 +59,21 @@ async function loadDesk(): Promise<void> {
   }
 }
 
-// ---- Issuing --------------------------------------------------------------------------------
-type Row = {
-  product_id: string
-  code: string
-  name_en: string
-  name_ar: string | null
-  unit: string
-  quantity: string
-  on_hand: string | null
-  standard: string | null
-}
+// ---- Issuing ------------------------------------------------------------------------------
 const dialogOpen = ref(false)
-const detail = ref<IssueServiceDetail | null>(null)
-const rows = ref<Row[]>([])
-const notes = ref('')
-const saving = ref(false)
-const errors = ref<string>('')
-
-async function openService(service: IssueService): Promise<void> {
-  detail.value = null
-  rows.value = []
-  notes.value = ''
-  errors.value = ''
+const lineId = ref<string | null>(null)
+const internalOpen = ref(false)
+const stepTone: Record<string, string> = {
+  in_service: 'bg-warning-soft text-warning',
+  waiting: 'bg-info-soft text-info',
+  arrived: 'bg-info-soft text-info',
+  booked: 'bg-surface-muted text-ink-soft',
+  confirmed: 'bg-surface-muted text-ink-soft',
+  completed: 'bg-success-soft text-success',
+}
+function openService(service: IssueService): void {
+  lineId.value = service.invoice_line_id
   dialogOpen.value = true
-  try {
-    detail.value = await issuesApi.service(service.invoice_line_id)
-    // The recipe is the suggestion; the store keeper changes what is actually handed over.
-    if (!detail.value.issues.some((i) => i.status === 'issued')) {
-      rows.value = detail.value.suggested.map((s) => ({ ...s, quantity: String(Number(s.quantity)), standard: s.quantity }))
-    }
-  } catch (error) {
-    toast.error(errorMessage(error, t('common.something_wrong')))
-    dialogOpen.value = false
-  }
-}
-
-function addProduct(product: Product): void {
-  if (rows.value.some((r) => r.product_id === product.id)) return
-  rows.value.push({
-    product_id: product.id,
-    code: product.code,
-    name_en: product.name_en,
-    name_ar: product.name_ar ?? null,
-    unit: product.unit,
-    quantity: '',
-    on_hand: null,
-    standard: null,
-  })
-}
-
-const issueTotal = computed(() => rows.value.filter((r) => Number(r.quantity) > 0).length)
-
-async function issue(): Promise<void> {
-  if (!detail.value) return
-  const lines = rows.value.filter((r) => Number(r.quantity) > 0).map((r) => ({ product_id: r.product_id, quantity: Number(r.quantity) }))
-  if (!lines.length) {
-    errors.value = t('issues.nothing_to_issue')
-    return
-  }
-  saving.value = true
-  errors.value = ''
-  try {
-    const done = await issuesApi.issue({ invoice_line_id: detail.value.invoice_line_id, notes: notes.value || undefined, lines })
-    toast.success(t('issues.issued_toast', { code: done.code }))
-    dialogOpen.value = false
-    void loadDesk()
-  } catch (error) {
-    errors.value = errorMessage(error, t('common.something_wrong'))
-  } finally {
-    saving.value = false
-  }
-}
-
-async function cancelIssue(item: MaterialIssue): Promise<void> {
-  if (!detail.value || !window.confirm(t('issues.cancel_confirm', { code: item.code }))) return
-  try {
-    await issuesApi.cancel(item.id)
-    toast.success(t('issues.cancelled_toast'))
-    detail.value = await issuesApi.service(detail.value.invoice_line_id)
-    void loadDesk()
-  } catch (error) {
-    toast.error(errorMessage(error, t('common.something_wrong')))
-  }
 }
 
 // ---- Usage against the recipes --------------------------------------------------------------
@@ -241,6 +172,7 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
               :placeholder="t('issues.search_hint')"
             />
           </label>
+          <AppButton :icon="Building2" @click="internalOpen = true">{{ t('issues.internal') }}</AppButton>
           <div class="inline-flex rounded-lg border border-line p-0.5">
             <button
               v-for="s in ['pending', 'issued', 'all'] as const"
@@ -261,6 +193,7 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
           <table class="w-full text-sm">
             <thead class="border-b border-line text-xs text-ink-soft">
               <tr>
+                <th class="px-4 py-3 text-start font-medium">{{ t('issues.step') }}</th>
                 <th class="px-4 py-3 text-start font-medium">{{ t('issues.time') }}</th>
                 <th class="px-4 py-3 text-start font-medium">{{ t('issues.invoice') }}</th>
                 <th class="px-4 py-3 text-start font-medium">{{ t('issues.service') }}</th>
@@ -272,6 +205,11 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
             </thead>
             <tbody class="divide-y divide-line">
               <tr v-for="s in services" :key="s.invoice_line_id" class="hover:bg-surface-muted/60">
+                <td class="px-4 py-2.5 whitespace-nowrap">
+                  <span v-if="s.step" class="rounded px-1.5 py-0.5 text-xs font-medium" :class="stepTone[s.step] ?? 'bg-surface-muted'">
+                    <template v-if="s.queue_number">#{{ s.queue_number }} · </template>{{ t(`bookings.statuses.${s.step}`) }}
+                  </span>
+                </td>
                 <td class="px-4 py-2.5 whitespace-nowrap tabular-nums" dir="ltr">{{ time(s.issued_at) }}</td>
                 <td class="px-4 py-2.5 font-mono text-xs whitespace-nowrap">{{ s.code }}</td>
                 <td class="px-4 py-2.5">
@@ -283,7 +221,8 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
                 <td class="px-4 py-2.5">{{ local(s.staff_en, s.staff_ar) || '—' }}</td>
                 <td class="px-4 py-2.5">{{ s.client || '—' }}</td>
                 <td class="px-4 py-2.5 text-end tabular-nums">
-                  <span v-if="s.issues" class="inline-flex items-center gap-1 text-success"
+                  <span v-if="s.no_materials" class="text-xs text-info">{{ t('issues.none_used_badge') }}</span>
+                  <span v-else-if="s.issues" class="inline-flex items-center gap-1 text-success"
                     ><PackageCheck class="size-4" />{{ format.money(s.issued_value) }}</span
                   >
                   <span v-else class="text-muted">{{ t('issues.status.pending') }}</span>
@@ -295,10 +234,10 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
                 </td>
               </tr>
               <tr v-if="!loadingDesk && !services.length">
-                <td colspan="7" class="px-4 py-10 text-center text-ink-soft">{{ t('issues.empty') }}</td>
+                <td colspan="8" class="px-4 py-10 text-center text-ink-soft">{{ t('issues.empty') }}</td>
               </tr>
               <tr v-if="loadingDesk">
-                <td colspan="7" class="px-4 py-10 text-center"><AppSpinner class="mx-auto text-muted" /></td>
+                <td colspan="8" class="px-4 py-10 text-center"><AppSpinner class="mx-auto text-muted" /></td>
               </tr>
             </tbody>
           </table>
@@ -362,7 +301,9 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
             </thead>
             <tbody class="divide-y divide-line">
               <tr v-for="(r, i) in usage?.data ?? []" :key="r.key ?? i">
-                <td class="px-4 py-2.5">{{ local(r.name_en, r.name_ar) || '—' }}</td>
+                <td class="px-4 py-2.5">
+                  {{ local(r.name_en, r.name_ar) || (usageFilters.group === 'service' ? t('issues.internal_use') : '—') }}
+                </td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ format.number(r.services) }}</td>
                 <template v-if="usageFilters.group === 'product'">
                   <td class="px-4 py-2.5 text-end tabular-nums">{{ qty(r.quantity) }} {{ r.unit }}</td>
@@ -378,10 +319,10 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
                 </td>
               </tr>
               <tr v-if="!loadingUsage && usage && !usage.data.length">
-                <td colspan="7" class="px-4 py-10 text-center text-ink-soft">{{ t('issues.usage_empty') }}</td>
+                <td colspan="8" class="px-4 py-10 text-center text-ink-soft">{{ t('issues.usage_empty') }}</td>
               </tr>
               <tr v-if="loadingUsage">
-                <td colspan="7" class="px-4 py-10 text-center"><AppSpinner class="mx-auto text-muted" /></td>
+                <td colspan="8" class="px-4 py-10 text-center"><AppSpinner class="mx-auto text-muted" /></td>
               </tr>
             </tbody>
             <tfoot v-if="usage?.data.length" class="border-t-2 border-line font-semibold">
@@ -399,146 +340,7 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
       </AppCard>
     </template>
 
-    <!-- Issuing for one service -->
-    <AppDialog v-model:open="dialogOpen" :title="detail ? local(detail.name_en, detail.name_ar) : t('issues.issue')" size="lg">
-      <div v-if="!detail" class="grid place-items-center py-10"><AppSpinner class="text-muted" /></div>
-      <div v-else class="grid gap-5 text-sm">
-        <dl class="grid grid-cols-2 gap-x-6 gap-y-1 sm:grid-cols-4">
-          <div>
-            <dt class="text-xs text-muted">{{ t('issues.invoice') }}</dt>
-            <dd class="font-mono text-xs">{{ detail.invoice.code }}</dd>
-          </div>
-          <div>
-            <dt class="text-xs text-muted">{{ t('issues.staff') }}</dt>
-            <dd>{{ detail.staff ? local(detail.staff.name_en, detail.staff.name_ar) : '—' }}</dd>
-          </div>
-          <div>
-            <dt class="text-xs text-muted">{{ t('issues.client') }}</dt>
-            <dd>{{ detail.client || '—' }}</dd>
-          </div>
-          <div>
-            <dt class="text-xs text-muted">{{ t('issues.warehouse') }}</dt>
-            <dd>{{ detail.warehouse ? local(detail.warehouse.name_en, detail.warehouse.name_ar) : '—' }}</dd>
-          </div>
-        </dl>
-
-        <!-- Issued before -->
-        <div
-          v-for="item in detail.issues"
-          :key="item.id"
-          class="rounded-lg border border-line"
-          :class="item.status === 'cancelled' ? 'opacity-60' : ''"
-        >
-          <div class="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
-            <span class="font-mono text-xs">{{ item.code }}</span>
-            <span class="text-xs text-muted">{{ format.date(item.issued_at) }} {{ time(item.issued_at) }} · {{ item.issued_by }}</span>
-            <span v-if="item.status === 'cancelled'" class="rounded bg-surface-muted px-1.5 text-xs">{{ t('issues.cancelled') }}</span>
-            <span class="ms-auto font-medium tabular-nums">{{ format.money(item.value) }}</span>
-            <AppButton v-if="item.status === 'issued' && canIssue" size="sm" variant="ghost" :icon="Undo2" @click="cancelIssue(item)">{{
-              t('issues.cancel')
-            }}</AppButton>
-          </div>
-          <ul class="divide-y divide-line">
-            <li v-for="l in item.lines" :key="l.product_id" class="flex items-center gap-3 px-3 py-1.5">
-              <span class="flex-1">{{ local(l.name_en, l.name_ar) }}</span>
-              <span class="tabular-nums">{{ qty(l.quantity) }} {{ l.unit }}</span>
-              <span v-if="l.standard_quantity !== null" class="w-32 text-end text-xs text-muted tabular-nums"
-                >{{ t('issues.recipe') }}: {{ qty(l.standard_quantity) }}</span
-              >
-              <span v-else class="w-32 text-end text-xs text-muted">{{ t('issues.not_in_recipe') }}</span>
-            </li>
-          </ul>
-        </div>
-
-        <!-- What to issue now -->
-        <div>
-          <h3 class="mb-2 font-semibold">
-            {{ detail.issues.some((i) => i.status === 'issued') ? t('issues.issue_more') : t('issues.to_issue') }}
-          </h3>
-          <p v-if="!detail.suggested.length && !rows.length" class="mb-2 text-xs text-muted">{{ t('issues.no_recipe_hint') }}</p>
-          <table v-if="rows.length" class="mb-3 w-full">
-            <thead class="text-xs text-muted">
-              <tr>
-                <th class="py-1 text-start font-medium">{{ t('issues.product') }}</th>
-                <th class="py-1 text-end font-medium">{{ t('issues.recipe') }}</th>
-                <th class="py-1 text-end font-medium">{{ t('issues.on_hand') }}</th>
-                <th class="w-36 py-1 text-end font-medium">{{ t('issues.quantity') }}</th>
-                <th class="w-8" />
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-line">
-              <tr v-for="(r, i) in rows" :key="r.product_id">
-                <td class="py-1.5">
-                  {{ local(r.name_en, r.name_ar) }} <span class="font-mono text-xs text-subtle">{{ r.code }}</span>
-                </td>
-                <td class="py-1.5 text-end text-muted tabular-nums">{{ r.standard !== null ? `${qty(r.standard)} ${r.unit}` : '—' }}</td>
-                <td
-                  class="py-1.5 text-end tabular-nums"
-                  :class="r.on_hand !== null && Number(r.on_hand) < Number(r.quantity || 0) ? 'text-danger' : 'text-muted'"
-                >
-                  {{ r.on_hand !== null ? `${qty(r.on_hand)} ${r.unit}` : '—' }}
-                </td>
-                <td class="py-1.5 text-end">
-                  <div class="inline-flex items-center gap-1">
-                    <input
-                      v-model="r.quantity"
-                      type="number"
-                      min="0"
-                      step="any"
-                      dir="ltr"
-                      class="h-9 w-24 rounded-lg border border-line px-2 text-end"
-                      :aria-label="t('issues.quantity')"
-                    />
-                    <span class="w-8 text-start text-xs text-muted">{{ r.unit }}</span>
-                  </div>
-                </td>
-                <td class="py-1.5 text-end">
-                  <button
-                    type="button"
-                    class="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface-muted"
-                    :aria-label="t('issues.remove')"
-                    @click="rows.splice(i, 1)"
-                  >
-                    <Trash2 class="size-4" />
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="flex items-center gap-2">
-            <Plus class="size-4 text-muted" />
-            <div class="flex-1">
-              <ProductPicker
-                :filters="['active', 'used_in_services']"
-                :exclude="rows.map((r) => r.product_id)"
-                :placeholder="t('issues.add_product')"
-                @pick="addProduct"
-              />
-            </div>
-          </div>
-          <textarea
-            v-model="notes"
-            rows="2"
-            maxlength="500"
-            class="mt-3 w-full rounded-lg border border-line px-3 py-2"
-            :placeholder="t('issues.notes')"
-          />
-          <p v-if="errors" class="mt-2 text-sm text-danger" role="alert">{{ errors }}</p>
-        </div>
-      </div>
-      <template #footer>
-        <AppButton @click="dialogOpen = false">{{ t('common.close') }}</AppButton>
-        <AppButton
-          v-if="detail && canIssue"
-          variant="primary"
-          :icon="PackageCheck"
-          :loading="saving"
-          :disabled="!issueTotal"
-          @click="issue"
-        >
-          {{ t('issues.issue_now', { count: issueTotal }, issueTotal) }}
-        </AppButton>
-      </template>
-    </AppDialog>
+    <MaterialIssueDialog v-model:open="dialogOpen" :invoice-line-id="lineId" @changed="loadDesk" />
+    <InternalIssueDialog v-model:open="internalOpen" @issued="loadDesk" />
   </div>
 </template>

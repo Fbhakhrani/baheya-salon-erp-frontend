@@ -30,6 +30,7 @@ const form = reactive<{
   costing_include_salary: boolean
   costing_include_overheads: boolean
   inventory_issue_materials: boolean
+  materials_before_done: boolean
   costing_hours_per_month: string
   booking_slot_minutes: number
   pay_before_start: boolean
@@ -43,6 +44,7 @@ const form = reactive<{
   costing_include_salary: false,
   costing_include_overheads: false,
   inventory_issue_materials: true,
+  materials_before_done: true,
   costing_hours_per_month: '208',
   booking_slot_minutes: 15,
   pay_before_start: true,
@@ -239,6 +241,13 @@ async function save(): Promise<void> {
             v-model="form.inventory_issue_materials"
             :label="t('settings.issue_materials')"
             :description="t('settings.issue_materials_hint')"
+          />
+          <AppCheckbox
+            v-if="form.inventory_issue_materials"
+            v-model="form.materials_before_done"
+            class="ms-7"
+            :label="t('settings.materials_before_done')"
+            :description="t('settings.materials_before_done_hint')"
           />
         </div>
 

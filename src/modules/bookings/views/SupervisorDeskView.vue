@@ -32,6 +32,7 @@ import { useSession } from '@/modules/auth/session'
 import { bookingsApi } from '@/modules/bookings/api'
 import AppointmentPanel from '@/modules/bookings/components/AppointmentPanel.vue'
 import BranchMoveDialog from '@/modules/bookings/components/BranchMoveDialog.vue'
+import MaterialIssueDialog from '@/modules/inventory/components/MaterialIssueDialog.vue'
 import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
 import DeskStaffDialog from '@/modules/bookings/components/DeskStaffDialog.vue'
 import { statusTone } from '@/modules/bookings/status'
@@ -223,8 +224,35 @@ function nextStep(v: DeskVisit): { label: string; status?: AppointmentStatus; pa
       return { label: t('desk.check_in'), status: 'in_service', blocked: t('desk.choose_first') }
     return { label: t('desk.check_in'), status: 'in_service' }
   }
-  if (v.status === 'in_service') return { label: t('desk.complete'), status: 'completed' }
+  if (v.status === 'in_service') {
+    const waiting = materialsWaiting(v)
+    if (waiting) return { label: t('desk.complete'), status: 'completed', blocked: t('desk.issue_first', { services: waiting }) }
+    return { label: t('desk.complete'), status: 'completed' }
+  }
   return null
+}
+
+// ---------- Materials before done ----------
+
+const materialsFirst = computed(
+  () => settings.values?.inventory_issue_materials !== false && settings.values?.materials_before_done !== false,
+)
+const canIssue = computed(() => session.can('inventory.issue'))
+/** Paid services of this visit still waiting for their materials (none when the rule is off). */
+function pendingLines(v: DeskVisit): DeskLine[] {
+  return v.lines.filter((l) => l.materials === 'pending' && l.invoice && !l.invoice.refunded)
+}
+function materialsWaiting(v: DeskVisit): string {
+  if (!materialsFirst.value) return ''
+  return pendingLines(v)
+    .map((l) => local(l.service))
+    .join(locale.value === 'ar' ? '، ' : ', ')
+}
+const issueDialog = ref<{ open: boolean; lineId: string | null }>({ open: false, lineId: null })
+function openIssue(line: DeskLine): void {
+  if (!line.invoice) return
+  menuId.value = null
+  issueDialog.value = { open: true, lineId: line.invoice.invoice_line_id }
 }
 
 async function step(v: DeskVisit, status: AppointmentStatus, reason?: string): Promise<void> {
@@ -571,7 +599,18 @@ const tabs = computed(() => [
                     <UserRound class="size-3" />{{ t('desk.choose_staff') }}
                   </button>
                   <span v-else class="text-muted">{{ t('bookings.any_staff') }}</span>
-                  <AppBadge v-if="line.materials !== 'none'" :tone="materialTone[line.materials]">
+                  <button
+                    v-if="line.materials === 'pending' && line.invoice && canIssue"
+                    type="button"
+                    class="rounded-full focus-visible:ring-2 focus-visible:ring-primary"
+                    :title="t('desk.issue_materials')"
+                    @click="openIssue(line)"
+                  >
+                    <AppBadge tone="warning" class="cursor-pointer hover:underline"
+                      ><Package class="me-1 inline size-3" />{{ t('desk.materials.pending') }}</AppBadge
+                    >
+                  </button>
+                  <AppBadge v-else-if="line.materials !== 'none'" :tone="materialTone[line.materials]">
                     <component :is="line.materials === 'issued' ? PackageCheck : Package" class="me-1 inline size-3" />{{
                       t(`desk.materials.${line.materials}`)
                     }}
@@ -627,9 +666,19 @@ const tabs = computed(() => [
                     >{{ nextStep(v)!.label }}</AppButton
                   >
                   <AppButton
+                    v-else-if="v.status === 'in_service' && nextStep(v)!.blocked && canIssue"
+                    size="sm"
+                    variant="primary"
+                    :icon="Package"
+                    :title="nextStep(v)!.blocked"
+                    @click="openIssue(pendingLines(v)[0]!)"
+                    >{{ t('desk.issue_materials') }}</AppButton
+                  >
+                  <AppButton
                     v-else
                     size="sm"
                     :variant="v.status === 'in_service' ? 'primary' : 'secondary'"
+                    :disabled="v.status === 'in_service' && !!nextStep(v)!.blocked"
                     :loading="busyId === v.id"
                     :title="nextStep(v)!.blocked"
                     @click="v.status === 'in_service' ? step(v, 'completed') : checkIn(v)"
@@ -768,6 +817,7 @@ const tabs = computed(() => [
       @pick="moved"
     />
 
+    <MaterialIssueDialog v-model:open="issueDialog.open" :invoice-line-id="issueDialog.lineId" @changed="load" />
     <BranchMoveDialog
       v-if="branchDialog.visit"
       v-model:open="branchDialog.open"

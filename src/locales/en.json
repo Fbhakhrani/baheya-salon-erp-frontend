@@ -396,7 +396,9 @@
     "issue_materials": "The store keeper issues materials for each service",
     "issue_materials_hint": "Materials leave stock only when they are issued from the warehouse (Inventory › Issue materials). Off: a sold service takes its recipe’s products by itself.",
     "pos_booking_order": "POS booking order",
-    "pos_booking_order_hint": "How the POS books a service by default. The cashier can switch for each sale."
+    "pos_booking_order_hint": "How the POS books a service by default. The cashier can switch for each sale.",
+    "materials_before_done": "Issue materials before a service is done",
+    "materials_before_done_hint": "A service with a recipe can be marked done only once its materials are issued, or it is recorded that none were used."
   },
   "services": {
     "title": "Services",
@@ -2365,7 +2367,34 @@
       "staff": "Staff member",
       "service": "Service",
       "product": "Product"
-    }
+    },
+    "department": "Department",
+    "internal": "Internal use",
+    "internal_hint": "Materials that are used without a service: towels for a section, cleaning products, kitchen or office items. They leave the branch's stock now and are booked as supplies.",
+    "internal_save": "Issue",
+    "internal_title": "Issue for internal use",
+    "internal_use": "Internal use",
+    "none_reason": "Why were no materials used?",
+    "none_reason_hint": "For example: the client brought her own products",
+    "none_save": "Save",
+    "none_saved": "Recorded: no materials used.",
+    "none_used": "No materials were used",
+    "none_used_badge": "None used",
+    "step": "Step",
+    "what_for": "What for",
+    "what_for_hint": "For example: towels for the week",
+    "departments": {
+      "hair": "Hair",
+      "nails": "Nails",
+      "makeup": "Makeup",
+      "spa": "Spa",
+      "skin": "Skin care",
+      "reception": "Reception",
+      "cleaning": "Cleaning",
+      "office": "Office",
+      "kitchen": "Kitchen"
+    },
+    "add_any_product": "Add a product…"
   },
   "accounting": {
     "saved": "Saved",
@@ -2762,7 +2791,9 @@
       "service": "Service",
       "status": "Step",
       "invoice": "Invoice"
-    }
+    },
+    "issue_first": "Issue the materials for {services} before marking it done.",
+    "issue_materials": "Issue materials"
   },
   "users": {
     "title": "Users",
