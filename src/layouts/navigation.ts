@@ -10,6 +10,7 @@ import {
   ReceiptText,
   Scissors,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Store,
   Tag,
@@ -43,5 +44,6 @@ export const navigation: NavItem[] = [
   { key: 'reports', label: 'nav.reports', icon: ChartColumn, to: { name: 'reports' }, permission: 'reports.view' },
   { key: 'branches', label: 'nav.branches', icon: Store, to: { name: 'branches' }, permission: 'branches.view' },
   { key: 'zatca', label: 'nav.zatca', icon: ReceiptText, to: { name: 'zatca' }, permission: 'zatca.manage' },
+  { key: 'users', label: 'nav.users', icon: ShieldCheck, to: { name: 'users' }, permission: 'users.view' },
   { key: 'settings', label: 'nav.settings', icon: Settings, to: { name: 'settings' }, permission: 'settings.manage' },
 ]
