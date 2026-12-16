@@ -799,7 +799,19 @@
     "no_bookings": "No bookings",
     "more_visits": "+{n} more",
     "how_busy": "How busy, against the busiest day",
-    "not_at_branch": "This staff member does not work at this branch."
+    "not_at_branch": "This staff member does not work at this branch.",
+    "branch_move": {
+      "menu": "Move to another branch",
+      "title": "Move to another branch",
+      "which_service": "Which service",
+      "others_stay": "The other services stay where they are.",
+      "to_branch": "To branch",
+      "no_branches": "There is no other branch to move to.",
+      "choose_time": "Choose day and time",
+      "paid_hint": "Paid: it keeps its price and invoice. It can only go to a branch that invoices under the same VAT number.",
+      "no_one": "No one does {service} at {branch}.",
+      "done": "{service} moved to {branch}, {day} at {time}"
+    }
   },
   "hours": {
     "same_as_branch": "Same as the branch opening hours",

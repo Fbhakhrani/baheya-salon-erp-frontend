@@ -145,6 +145,14 @@ export const bookingsApi = {
     const { data } = await http.post<Appointment>(`/appointments/${id}/move`, input)
     return data
   },
+  /** One booked service goes to another branch, at a day, time and staff member there. */
+  async moveToBranch(
+    id: string,
+    input: { line_id: string; branch_id: string; date: string; start: string; staff_member_id?: string | null },
+  ): Promise<Appointment> {
+    const { data } = await http.post<Appointment>(`/appointments/${id}/branch`, input)
+    return data
+  },
   async addTimeOff(input: {
     staff_member_id: string
     branch_id: string

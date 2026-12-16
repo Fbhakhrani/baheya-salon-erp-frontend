@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onKeyStroke } from '@vueuse/core'
-import { AlertTriangle, CalendarClock, CreditCard, Heart, MessageCircle, Pencil, Phone, Receipt, X } from 'lucide-vue-next'
+import { AlertTriangle, Building2, CalendarClock, CreditCard, Heart, MessageCircle, Pencil, Phone, Receipt, X } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage, validationErrors } from '@/app/http'
@@ -12,6 +12,8 @@ import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { useSettings } from '@/modules/settings/store'
 import { bookingsApi } from '@/modules/bookings/api'
+import BranchMoveDialog from '@/modules/bookings/components/BranchMoveDialog.vue'
+import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import { statusActions, statusTone } from '@/modules/bookings/status'
 import { clock, dayTitle, hijriTitle } from '@/modules/bookings/time'
 import type { Appointment, AppointmentStatus, BookingOptions } from '@/types/api'
@@ -66,6 +68,22 @@ onKeyStroke('Escape', () => {
 })
 
 const canManage = computed(() => session.can('bookings.manage'))
+const { branches, load: loadBranches } = useBookingBranch()
+void loadBranches()
+/** Booked services that have not started can go to another branch, one at a time. */
+const canMoveBranch = computed(
+  () =>
+    !!appointment.value &&
+    branches.value.length > 1 &&
+    appointment.value.source !== 'walk_in' &&
+    ['booked', 'confirmed'].includes(appointment.value.status),
+)
+const branchOpen = ref(false)
+function movedBranch(moved: Appointment): void {
+  branchOpen.value = false
+  emit('changed', moved)
+  if (props.appointmentId) void load(props.appointmentId)
+}
 const settings = useSettings()
 void settings.load()
 /** Unpaid visits are paid at the POS before their service starts (when the business works so). */
@@ -286,7 +304,10 @@ defineExpose({ reload: () => props.appointmentId && load(props.appointmentId) })
             </section>
           </div>
 
-          <footer v-if="appointment && canManage && (actions.length || appointment.editable)" class="border-t border-line px-5 py-4">
+          <footer
+            v-if="appointment && canManage && (actions.length || appointment.editable || canMoveBranch)"
+            class="border-t border-line px-5 py-4"
+          >
             <div v-if="cancelling" class="mb-3 flex flex-col gap-2">
               <AppInput v-model="reason" :label="t('bookings.cancel_reason')" :placeholder="t('bookings.cancel_reason_hint')" />
               <div class="flex gap-2">
@@ -321,10 +342,14 @@ defineExpose({ reload: () => props.appointmentId && load(props.appointmentId) })
               <AppButton v-if="appointment.editable" size="sm" variant="ghost" :icon="Pencil" @click="emit('edit', appointment)">{{
                 t('common.edit')
               }}</AppButton>
+              <AppButton v-if="canMoveBranch" size="sm" variant="ghost" :icon="Building2" @click="branchOpen = true">{{
+                t('bookings.branch_move.menu')
+              }}</AppButton>
             </div>
           </footer>
         </aside>
       </div>
     </Transition>
   </Teleport>
+  <BranchMoveDialog v-if="appointment" v-model:open="branchOpen" :visit="appointment" @moved="movedBranch" />
 </template>

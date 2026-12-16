@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
+  Building2,
   CalendarClock,
   ChevronLeft,
   ChevronRight,
@@ -30,6 +31,7 @@ import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { bookingsApi } from '@/modules/bookings/api'
 import AppointmentPanel from '@/modules/bookings/components/AppointmentPanel.vue'
+import BranchMoveDialog from '@/modules/bookings/components/BranchMoveDialog.vue'
 import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
 import DeskStaffDialog from '@/modules/bookings/components/DeskStaffDialog.vue'
 import { statusTone } from '@/modules/bookings/status'
@@ -91,7 +93,7 @@ onMounted(async () => {
 watch([branchId, date], () => void load())
 
 const visibility = useDocumentVisibility()
-const anyDialog = computed(() => staffDialog.value.open || moveDialog.value.open || clientDialog.value.open)
+const anyDialog = computed(() => staffDialog.value.open || moveDialog.value.open || clientDialog.value.open || branchDialog.value.open)
 useIntervalFn(() => {
   now.value = new Date()
   if (visibility.value === 'visible' && !anyDialog.value && isToday.value) void load()
@@ -246,6 +248,17 @@ function showError(e: unknown): void {
 
 const canChangeStaff = (v: DeskVisit) => canManage.value && ['waiting', 'booked', 'confirmed', 'arrived'].includes(v.status)
 const canMove = (v: DeskVisit) => canManage.value && ['booked', 'confirmed', 'arrived'].includes(v.status)
+const canMoveBranch = (v: DeskVisit) =>
+  canManage.value && branches.value.length > 1 && v.source !== 'walk_in' && ['booked', 'confirmed'].includes(v.status)
+const branchDialog = ref<{ open: boolean; visit: DeskVisit | null; lineId: string | null }>({ open: false, visit: null, lineId: null })
+function openBranch(v: DeskVisit, line: DeskLine): void {
+  menuId.value = null
+  branchDialog.value = { open: true, visit: v, lineId: line.id }
+}
+async function movedBranch(): Promise<void> {
+  branchDialog.value.open = false
+  await load()
+}
 const canChangeClient = (v: DeskVisit) => canManage.value && !['completed', 'cancelled', 'no_show'].includes(v.status)
 const canCancel = (v: DeskVisit) => canManage.value && !paid(v) && ['waiting', 'booked', 'confirmed', 'arrived'].includes(v.status)
 const canNoShow = (v: DeskVisit) => canManage.value && !paid(v) && ['booked', 'confirmed'].includes(v.status) && untilStart(v.starts_at) < 0
@@ -623,7 +636,7 @@ const tabs = computed(() => [
                     >{{ nextStep(v)!.label }}</AppButton
                   >
                 </template>
-                <div v-if="canChangeStaff(v) || canMove(v) || canChangeClient(v) || canCancel(v)" class="relative">
+                <div v-if="canChangeStaff(v) || canMove(v) || canMoveBranch(v) || canChangeClient(v) || canCancel(v)" class="relative">
                   <AppButton
                     size="sm"
                     variant="ghost"
@@ -637,30 +650,47 @@ const tabs = computed(() => [
                     <div v-if="menuId === v.id" class="fixed inset-0 z-40" @click="closeMenu" />
                     <div
                       v-if="menuId === v.id"
-                      class="fixed z-50 overflow-hidden rounded-lg border border-line bg-surface py-1 text-sm shadow-lg"
+                      class="fixed z-50 max-h-[70vh] overflow-y-auto rounded-lg border border-line bg-surface py-1 text-sm shadow-lg"
                       :style="menuStyle"
                       role="menu"
                       @keydown.esc="closeMenu"
                     >
+                      <!-- Per service: who does it and when; with several services, under each one's name. -->
+                      <template v-for="line in canChangeStaff(v) || canMove(v) ? v.lines : []" :key="`l-${line.id}`">
+                        <p
+                          v-if="v.lines.length > 1"
+                          class="truncate border-t border-line px-3 pt-2 pb-1 text-[11px] font-semibold text-muted first:border-t-0"
+                        >
+                          {{ local(line.service) }}
+                        </p>
+                        <button
+                          v-if="canChangeStaff(v)"
+                          type="button"
+                          role="menuitem"
+                          class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
+                          @click="openStaff(v, line)"
+                        >
+                          <UserRoundCog class="size-4 text-muted" />{{ line.staff ? t('desk.change_staff') : t('desk.choose_staff') }}
+                        </button>
+                        <button
+                          v-if="canMove(v)"
+                          type="button"
+                          role="menuitem"
+                          class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
+                          @click="openMove(v, line)"
+                        >
+                          <CalendarClock class="size-4 text-muted" />{{ t('desk.reschedule') }}
+                        </button>
+                      </template>
+                      <div v-if="v.lines.length > 1 && (canChangeStaff(v) || canMove(v))" class="border-t border-line" />
                       <button
-                        v-for="line in canChangeStaff(v) ? v.lines : []"
-                        :key="`s-${line.id}`"
+                        v-if="canMoveBranch(v)"
                         type="button"
                         role="menuitem"
                         class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                        @click="openStaff(v, line)"
+                        @click="openBranch(v, v.lines[0]!)"
                       >
-                        <UserRoundCog class="size-4 text-muted" />{{ line.staff ? t('desk.change_staff') : t('desk.choose_staff') }}
-                      </button>
-                      <button
-                        v-for="line in canMove(v) ? v.lines : []"
-                        :key="`m-${line.id}`"
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                        @click="openMove(v, line)"
-                      >
-                        <CalendarClock class="size-4 text-muted" />{{ t('desk.reschedule') }}
+                        <Building2 class="size-4 text-muted" />{{ t('bookings.branch_move.menu') }}
                       </button>
                       <button
                         v-if="canChangeClient(v)"
@@ -736,6 +766,14 @@ const tabs = computed(() => [
       :initial="moveDialog.line ? { staffId: moveDialog.line.staff?.id ?? null, date: moveDialog.visit?.date } : null"
       :except="moveDialog.visit?.id"
       @pick="moved"
+    />
+
+    <BranchMoveDialog
+      v-if="branchDialog.visit"
+      v-model:open="branchDialog.open"
+      :visit="branchDialog.visit"
+      :line-id="branchDialog.lineId"
+      @moved="movedBranch"
     />
 
     <AppDialog v-model:open="clientDialog.open" :title="t('desk.change_client')">
