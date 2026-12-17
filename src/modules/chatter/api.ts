@@ -76,8 +76,10 @@ export interface MyActivity extends Omit<Activity, 'creator' | 'can_edit'> {
 
 export interface Notice {
   id: string
-  kind: 'mention' | 'activity'
+  kind: 'mention' | 'activity' | 'alert'
   title: string
+  /** A page to open, for alerts about a list rather than one record. */
+  link: string | null
   body: string | null
   at: string
   read: boolean

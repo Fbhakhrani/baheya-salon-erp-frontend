@@ -228,6 +228,15 @@
         "postal_code": "Postal code",
         "additional_number": "Additional number"
       }
+    },
+    "maintenance": {
+      "title": "Weekly maintenance closure",
+      "hint": "For a branch open around the clock: nothing can be booked in this time, and the system's heavy nightly work runs then.",
+      "none": "No maintenance closure.",
+      "day": "Day",
+      "from": "From",
+      "to": "To",
+      "add": "Add a closure"
     }
   },
   "days": {
@@ -423,7 +432,37 @@
     "till_review_all": "A supervisor reviews every closing",
     "till_review_all_hint": "Off: only closings with a difference above the tolerance wait for review.",
     "till_tolerance": "Difference allowed (SAR)",
-    "till_tolerance_hint": "Per way of paying. Above it the cashier must explain and a supervisor reviews."
+    "till_tolerance_hint": "Per way of paying. Above it the cashier must explain and a supervisor reviews.",
+    "daily": {
+      "title": "Daily checks",
+      "intro": "The branches work around the clock, so these run by themselves every day at 7:00 AM (the tills every hour). Each alert goes to the bell of the people who can act on it.",
+      "checks": {
+        "tills": "Tills open too long",
+        "shift_reviews": "Till closes to review",
+        "hr_documents": "Employee documents and contracts expiring",
+        "activities": "Activities overdue or due today",
+        "low_stock": "Products at their reorder level",
+        "refunds": "Refund requests waiting",
+        "expiring": "Gift cards and packages about to expire",
+        "zatca": "Invoices ZATCA did not accept",
+        "clients": "Client birthdays and clients not seen for a while"
+      },
+      "hints": {
+        "tills": "To the branch's supervisors, when a till has been open longer than this.",
+        "shift_reviews": "To the supervisors, while closes wait for review.",
+        "hr_documents": "To HR: this many days before, 7 days before and on the day.",
+        "activities": "To each person, about their own activities.",
+        "low_stock": "To the store keepers, per store.",
+        "refunds": "To the Accounts team or the branch manager, when waiting longer than this.",
+        "expiring": "To the front desk, this many days and 3 days before.",
+        "zatca": "To the owner and whoever sets up e-invoicing.",
+        "clients": "To the front desk: today's birthdays, and clients whose last visit was this many days ago."
+      },
+      "units": {
+        "hours": "hours",
+        "days": "days"
+      }
+    }
   },
   "services": {
     "title": "Services",
@@ -865,7 +904,9 @@
       "wed": "Wed",
       "thu": "Thu",
       "fri": "Fri"
-    }
+    },
+    "all_day": "24 hours",
+    "set_all_day": "Open 24 hours every day"
   },
   "pos": {
     "invoices": "Invoices",
@@ -3279,5 +3320,42 @@
     "page_of": "Page {page} of {pages}",
     "previous_page": "Previous page",
     "next_page": "Next page"
+  },
+  "daily": {
+    "title": "Daily summaries",
+    "subtitle": "Each morning at 7:00 the system works out the calendar day before, for the company and each branch.",
+    "all_reports": "All reports",
+    "none": "No summaries yet: the first is made tomorrow at 7:00 AM.",
+    "all_branches": "All branches",
+    "invoices_n": "{n} invoices",
+    "day_title": "Summary of {date}",
+    "sales": "Sales",
+    "vs_last_week": "same day last week {amount}",
+    "invoices": "Invoices",
+    "average": "Average {amount}",
+    "refunds": "Refunds",
+    "credit_notes_n": "{n} credit notes",
+    "discounts_vat": "Discounts",
+    "vat": "VAT {amount}",
+    "payments": "By way of paying",
+    "visits": "Visits",
+    "visit": {
+      "booked": "Booked",
+      "walk_ins": "Walk-ins",
+      "completed": "Completed",
+      "no_shows": "No-shows",
+      "cancelled": "Cancelled"
+    },
+    "new_clients": "New clients",
+    "tills": "Tills",
+    "till": {
+      "closed": "Closed",
+      "difference": "Difference (counted − expected)",
+      "to_review": "Waiting for review",
+      "still_open": "Still open now"
+    },
+    "top_services": "Top services",
+    "top_products": "Top products",
+    "staff": "Top staff"
   }
 }

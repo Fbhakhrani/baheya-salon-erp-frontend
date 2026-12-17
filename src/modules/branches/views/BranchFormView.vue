@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { errorMessage, validationErrors } from '@/app/http'
 import WeeklyHoursEditor from '@/components/hours/WeeklyHoursEditor.vue'
+import MaintenanceEditor from '@/modules/branches/components/MaintenanceEditor.vue'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
@@ -57,6 +58,7 @@ const form = reactive<BranchInput>({
   timezone: 'Asia/Riyadh',
   gender_policy: 'ladies',
   opening_hours: defaultHours(),
+  maintenance_windows: [],
   is_active: true,
   latitude: null,
   longitude: null,
@@ -137,6 +139,7 @@ onMounted(async () => {
       timezone: loaded.timezone,
       gender_policy: loaded.gender_policy,
       opening_hours: loaded.opening_hours ?? defaultHours(),
+      maintenance_windows: loaded.maintenance_windows ?? [],
       is_active: loaded.is_active,
       latitude: loaded.latitude ?? null,
       longitude: loaded.longitude ?? null,
@@ -434,6 +437,16 @@ const title = computed(() => (props.id ? (branch.value ? local(branch.value) : t
             :error="Object.entries(errors).find(([k]) => k.startsWith('opening_hours'))?.[1]"
           />
           <p class="mt-3 text-xs text-muted">{{ t('branches.hours_hint') }}</p>
+        </AppCard>
+
+        <!-- Weekly maintenance closure -->
+        <AppCard :title="t('branches.maintenance.title')">
+          <p class="mb-3 text-sm text-muted">{{ t('branches.maintenance.hint') }}</p>
+          <MaintenanceEditor
+            v-model="form.maintenance_windows"
+            :disabled="!canEdit"
+            :error="Object.entries(errors).find(([k]) => k.startsWith('maintenance_windows'))?.[1]"
+          />
         </AppCard>
 
         <!-- Attendance location -->

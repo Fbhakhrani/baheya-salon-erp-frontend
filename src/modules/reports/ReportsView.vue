@@ -419,6 +419,7 @@ const helpPoints = ['services', 'order', 'salary', 'base', 'covered', 'refunds',
   <div>
     <PageHeader :title="t('reports.title')">
       <template #actions>
+        <AppButton :to="{ name: 'reports.daily' }">{{ t('daily.title') }}</AppButton>
         <AppButton :icon="Download" :loading="downloading" :disabled="!report?.data.length" @click="download">{{
           t('reports.csv')
         }}</AppButton>

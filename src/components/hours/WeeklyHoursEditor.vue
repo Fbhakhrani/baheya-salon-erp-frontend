@@ -46,7 +46,16 @@ function setTime(day: string, part: 'open' | 'close', value: string): void {
 
 const overnight = (day: string) => {
   const h = model.value?.[day]
-  return !!h && h.close <= h.open
+  return !!h && h.close < h.open
+}
+/** The same time to open and close: open around the clock. */
+const allDay = (day: string) => {
+  const h = model.value?.[day]
+  return !!h && h.close === h.open
+}
+
+function everyDayAllDay(): void {
+  model.value = Object.fromEntries(DAYS.map((d) => [d, { open: '06:00', close: '06:00' }]))
 }
 </script>
 
@@ -95,11 +104,20 @@ const overnight = (day: string) => {
             class="h-9 rounded-lg border border-line bg-surface px-2 text-sm"
             @change="setTime(day, 'close', ($event.target as HTMLInputElement).value)"
           />
-          <span v-if="overnight(day)" class="text-xs text-muted">{{ t('hours.after_midnight') }}</span>
+          <span v-if="allDay(day)" class="text-xs font-medium text-success">{{ t('hours.all_day') }}</span>
+          <span v-else-if="overnight(day)" class="text-xs text-muted">{{ t('hours.after_midnight') }}</span>
         </template>
         <span v-else class="text-sm text-subtle">{{ t('hours.off') }}</span>
       </li>
     </ul>
+    <button
+      v-if="model && !disabled"
+      type="button"
+      class="self-start text-xs font-medium text-info hover:underline"
+      @click="everyDayAllDay"
+    >
+      {{ t('hours.set_all_day') }}
+    </button>
     <p v-if="error" class="text-xs text-danger" role="alert">{{ error }}</p>
   </div>
 </template>

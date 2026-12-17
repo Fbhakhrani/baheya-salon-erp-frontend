@@ -13,6 +13,8 @@ export interface BranchInput {
   timezone: string
   gender_policy: Branch['gender_policy']
   opening_hours: WeeklyHours | null
+  /** Weekly maintenance closures of a branch open around the clock. */
+  maintenance_windows: MaintenanceWindow[]
   is_active: boolean
   latitude: number | null
   longitude: number | null
@@ -62,4 +64,10 @@ export const branchesApi = {
     const { data } = await http.post<{ data: BranchSetup }>(`/branches/${id}/warehouse`)
     return data.data
   },
+}
+
+export interface MaintenanceWindow {
+  day: 'sat' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri'
+  start: string
+  end: string
 }

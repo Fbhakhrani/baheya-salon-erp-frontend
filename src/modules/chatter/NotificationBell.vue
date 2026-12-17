@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onClickOutside, useIntervalFn } from '@vueuse/core'
-import { AtSign, Bell, CalendarClock } from 'lucide-vue-next'
+import { AtSign, Bell, BellRing, CalendarClock } from 'lucide-vue-next'
 import { onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -45,7 +45,8 @@ async function go(n: Notice): Promise<void> {
     void load()
   }
   const name = RECORD_ROUTES[n.record.type]
-  if (name) await router.push({ name, params: { id: n.record.id }, hash: '#chatter' })
+  if (n.link) await router.push(n.link)
+  else if (name) await router.push({ name, params: { id: n.record.id }, hash: n.kind === 'alert' ? '' : '#chatter' })
   else openChatter(n.record.type, n.record.id, n.title)
 }
 
@@ -101,14 +102,18 @@ async function readAll(): Promise<void> {
             :class="n.read ? '' : 'bg-info-soft/40'"
             @click="go(n)"
           >
-            <AtSign v-if="n.kind === 'mention'" class="mt-0.5 size-4 shrink-0 text-info" />
+            <BellRing v-if="n.kind === 'alert'" class="mt-0.5 size-4 shrink-0 text-brand" />
+            <AtSign v-else-if="n.kind === 'mention'" class="mt-0.5 size-4 shrink-0 text-info" />
             <CalendarClock v-else class="mt-0.5 size-4 shrink-0 text-warning" />
             <span class="min-w-0 flex-1">
-              <span class="block text-sm">
-                <span class="font-medium">{{ n.actor }}</span>
-                {{ n.kind === 'mention' ? t('chatter.mentioned_you') : t('chatter.gave_you_activity') }}
-              </span>
-              <span class="block truncate text-xs font-medium text-ink-soft">{{ n.title }}</span>
+              <span v-if="n.kind === 'alert'" class="block text-sm font-medium">{{ n.title }}</span>
+              <template v-else>
+                <span class="block text-sm">
+                  <span class="font-medium">{{ n.actor }}</span>
+                  {{ n.kind === 'mention' ? t('chatter.mentioned_you') : t('chatter.gave_you_activity') }}
+                </span>
+                <span class="block truncate text-xs font-medium text-ink-soft">{{ n.title }}</span>
+              </template>
               <span v-if="n.body" class="block truncate text-xs text-muted">{{ n.body }}</span>
               <span class="block text-[11px] text-subtle">{{ format.relative(n.at) }}</span>
             </span>

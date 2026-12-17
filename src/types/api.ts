@@ -47,6 +47,7 @@ export interface Branch {
   timezone: string
   gender_policy: 'ladies' | 'gents' | 'mixed'
   opening_hours: Record<string, { open: string; close: string } | null> | null
+  maintenance_windows?: { day: 'sat' | 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri'; start: string; end: string }[]
   is_active: boolean
   /** Only for people who see costs. */
   monthly_overheads?: string | null
@@ -138,6 +139,12 @@ export interface BusinessSettings {
   till_blind_close?: boolean
   till_tolerance?: number | string
   till_review_all?: boolean
+  daily_checks_off?: string[]
+  till_open_hours?: number | string
+  hr_expiry_days?: number | string
+  offer_expiry_days?: number | string
+  refund_wait_hours?: number | string
+  lapsed_days?: number | string
   inventory_issue_materials?: boolean
   materials_before_done?: boolean
 }

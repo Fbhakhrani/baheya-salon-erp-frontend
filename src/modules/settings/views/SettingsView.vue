@@ -43,6 +43,12 @@ const form = reactive<{
   till_blind_close: boolean
   till_tolerance: string
   till_review_all: boolean
+  daily_checks_off: string[]
+  till_open_hours: string
+  hr_expiry_days: string
+  offer_expiry_days: string
+  refund_wait_hours: string
+  lapsed_days: string
 }>({
   commission_type: 'percent',
   commission_value: '0',
@@ -63,7 +69,30 @@ const form = reactive<{
   till_blind_close: true,
   till_tolerance: '0',
   till_review_all: false,
+  daily_checks_off: [],
+  till_open_hours: '14',
+  hr_expiry_days: '30',
+  offer_expiry_days: '14',
+  refund_wait_hours: '24',
+  lapsed_days: '60',
 })
+
+/** The daily checks, each with the number it uses (if any). */
+const CHECKS = [
+  { key: 'tills', setting: 'till_open_hours', unit: 'hours' },
+  { key: 'shift_reviews' },
+  { key: 'hr_documents', setting: 'hr_expiry_days', unit: 'days' },
+  { key: 'activities' },
+  { key: 'low_stock' },
+  { key: 'refunds', setting: 'refund_wait_hours', unit: 'hours' },
+  { key: 'expiring', setting: 'offer_expiry_days', unit: 'days' },
+  { key: 'zatca' },
+  { key: 'clients', setting: 'lapsed_days', unit: 'days' },
+] as const
+
+function checkOn(key: string, on: boolean): void {
+  form.daily_checks_off = on ? form.daily_checks_off.filter((k) => k !== key) : [...form.daily_checks_off, key]
+}
 
 /** Branch running costs, edited here because they only matter for costing. */
 const branches = ref<Branch[]>([])
@@ -87,6 +116,12 @@ onMounted(async () => {
     till_blind_close: Boolean(values.till_blind_close ?? true),
     till_tolerance: String(values.till_tolerance ?? 0),
     till_review_all: Boolean(values.till_review_all ?? false),
+    daily_checks_off: Array.isArray(values.daily_checks_off) ? values.daily_checks_off : [],
+    till_open_hours: String(values.till_open_hours ?? 14),
+    hr_expiry_days: String(values.hr_expiry_days ?? 30),
+    offer_expiry_days: String(values.offer_expiry_days ?? 14),
+    refund_wait_hours: String(values.refund_wait_hours ?? 24),
+    lapsed_days: String(values.lapsed_days ?? 60),
   })
   branches.value = branchList.data.data
   for (const branch of branches.value) {
@@ -281,6 +316,32 @@ async function save(): Promise<void> {
             :hint="t('settings.till_tolerance_hint')"
           />
         </div>
+      </AppCard>
+
+      <AppCard :title="t('settings.daily.title')" class="xl:col-span-2">
+        <p class="mb-4 text-sm text-ink-soft">{{ t('settings.daily.intro') }}</p>
+        <ul class="divide-y divide-line rounded-lg border border-line">
+          <li v-for="c in CHECKS" :key="c.key" class="flex flex-wrap items-center gap-3 px-3 py-2.5">
+            <AppCheckbox
+              :model-value="!form.daily_checks_off.includes(c.key)"
+              class="min-w-0 flex-1"
+              :label="t(`settings.daily.checks.${c.key}`)"
+              :description="t(`settings.daily.hints.${c.key}`)"
+              @update:model-value="checkOn(c.key, $event)"
+            />
+            <label v-if="'setting' in c" class="flex items-center gap-2 text-sm text-ink-soft">
+              <input
+                v-model="form[c.setting]"
+                type="number"
+                min="1"
+                dir="ltr"
+                :disabled="form.daily_checks_off.includes(c.key)"
+                class="h-9 w-20 rounded-lg border border-line bg-surface px-2 text-end text-sm disabled:opacity-50"
+              />
+              {{ t(`settings.daily.units.${c.unit}`) }}
+            </label>
+          </li>
+        </ul>
       </AppCard>
 
       <AppCard :title="t('settings.costing')" class="xl:col-span-2">
