@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { Check, Undo2, X } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { errorMessage, validationErrors } from '@/app/http'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
-import AppDialog from '@/components/ui/AppDialog.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
-import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
-import { refundsApi, type RefundRequest, type RefundRequestList } from '../refundsApi'
+import RefundActions from '../refunds/RefundActions.vue'
+import { refundsApi, type RefundRequestList } from '../refundsApi'
+import type { Invoice } from '@/types/api'
 
 /**
  * Refund requests. Managers approve or reject what cashiers asked for; cashiers see their own
@@ -21,70 +19,28 @@ import { refundsApi, type RefundRequest, type RefundRequestList } from '../refun
  */
 const { t, locale } = useI18n()
 const format = useFormat()
-const toast = useToast()
 const router = useRouter()
 const session = useSession()
 const { branches, load: loadBranches } = useBookingBranch()
 
+const route = ref<'' | 'branch' | 'accounts'>(session.can('sales.refund_accounts') && !session.can('sales.refund') ? 'accounts' : '')
 const status = ref<'open' | 'pending' | 'approved' | 'completed' | 'rejected' | 'cancelled' | 'all'>('open')
 const branchId = ref('')
 const list = ref<RefundRequestList | null>(null)
-const busy = ref<string | null>(null)
-const rejecting = ref<RefundRequest | null>(null)
-const rejectNote = ref('')
 
 const isManager = computed(() => session.can('sales.refund'))
 const local = (en: string, ar: string | null) => (locale.value === 'ar' && ar) || en
 
 async function load(): Promise<void> {
-  list.value = await refundsApi.list({ status: status.value, branch_id: branchId.value || undefined })
+  list.value = await refundsApi.list({ status: status.value, branch_id: branchId.value || undefined, route: route.value || undefined })
 }
-watch([status, branchId], load)
+watch([status, branchId, route], load)
 onMounted(async () => {
   await loadBranches()
   await load()
 })
 
-async function act(id: string, fn: () => Promise<void>): Promise<void> {
-  busy.value = id
-  try {
-    await fn()
-  } catch (e) {
-    const invalid = validationErrors(e)
-    toast.error(invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong')))
-  } finally {
-    busy.value = null
-  }
-}
-const approve = (r: RefundRequest) =>
-  act(r.id, async () => {
-    await refundsApi.decide(r.id, 'approve')
-    toast.success(t('refunds.approved_toast'))
-    await load()
-  })
-function openReject(r: RefundRequest): void {
-  rejecting.value = r
-  rejectNote.value = ''
-}
-const reject = () =>
-  act(rejecting.value!.id, async () => {
-    await refundsApi.decide(rejecting.value!.id, 'reject', rejectNote.value.trim())
-    rejecting.value = null
-    toast.success(t('refunds.rejected_toast'))
-    await load()
-  })
-const payBack = (r: RefundRequest) =>
-  act(r.id, async () => {
-    const done = await refundsApi.complete(r.id)
-    toast.success(t('pos.refunded_as', { code: done.credit_note.code }))
-    await router.push({ name: 'invoice', params: { id: done.credit_note.id } })
-  })
-const cancel = (r: RefundRequest) =>
-  act(r.id, async () => {
-    await refundsApi.cancel(r.id)
-    toast.success(t('refunds.cancelled_toast'))
-    await load()
-  })
+const onPaid = (note: Invoice) => router.push({ name: 'invoice', params: { id: note.id } })
 
 const tone: Record<string, 'warning' | 'success' | 'danger' | 'neutral' | 'info'> = {
   pending: 'warning',
@@ -97,7 +53,16 @@ const tone: Record<string, 'warning' | 'success' | 'danger' | 'neutral' | 'info'
 
 <template>
   <div>
-    <PageHeader :title="t('refunds.title')" :subtitle="isManager ? t('refunds.subtitle_manager') : t('refunds.subtitle_cashier')">
+    <PageHeader
+      :title="t('refunds.title')"
+      :subtitle="
+        isManager
+          ? t('refunds.subtitle_manager')
+          : session.can('sales.refund_accounts')
+            ? t('refunds.subtitle_accounts')
+            : t('refunds.subtitle_cashier')
+      "
+    >
       <template #actions>
         <AppButton :to="{ name: 'invoices' }">{{ t('pos.invoices') }}</AppButton>
       </template>
@@ -123,6 +88,11 @@ const tone: Record<string, 'warning' | 'success' | 'danger' | 'neutral' | 'info'
           </button>
         </div>
         <div class="flex items-center gap-3">
+          <select v-model="route" class="h-10 rounded-lg border border-line bg-surface px-3 text-sm" :aria-label="t('refunds.route')">
+            <option value="">{{ t('refunds.routes.all') }}</option>
+            <option value="branch">{{ t('refunds.routes.branch') }}</option>
+            <option value="accounts">{{ t('refunds.routes.accounts') }}</option>
+          </select>
           <span class="text-xs text-muted">{{
             Number(list?.limit ?? 0) > 0 ? t('refunds.limit_note', { limit: format.money(list?.limit ?? 0) }) : t('refunds.limit_none')
           }}</span>
@@ -173,6 +143,22 @@ const tone: Record<string, 'warning' | 'success' | 'danger' | 'neutral' | 'info'
               >
               <template v-if="r.decision_note"> — “{{ r.decision_note }}”</template>
             </p>
+            <p class="mt-0.5 text-xs text-muted">
+              <AppBadge :tone="r.route === 'accounts' ? 'info' : 'neutral'" class="me-1">{{ t(`refunds.routes.${r.route}`) }}</AppBadge>
+              <template v-for="(p, n) in r.parts ?? []" :key="p.method"
+                >{{ n ? ' · ' : '' }}{{ t(`pos.methods.${p.method}`) }} {{ format.money(p.amount) }}</template
+              >
+              <template v-if="r.no_cash"> · {{ t('refunds.no_cash_note') }}</template>
+            </p>
+            <p v-if="r.iban && session.can('sales.refund_accounts')" class="text-xs text-muted" dir="auto">
+              {{ r.account_holder }} · {{ r.bank_name }} · <span dir="ltr" class="font-mono">{{ r.iban }}</span>
+            </p>
+            <p v-if="r.payouts?.length" class="text-xs text-muted">
+              <template v-for="(p, n) in r.payouts" :key="n"
+                >{{ n ? ' · ' : '' }}{{ t(`pos.methods.${p.method}`) }} {{ format.money(p.amount)
+                }}<template v-if="p.reference"> ({{ p.reference }})</template></template
+              >
+            </p>
             <p v-if="r.credit_note" class="text-xs text-muted">
               {{ t('refunds.paid_by', { name: r.completed_by }) }} ·
               <RouterLink :to="{ name: 'invoice', params: { id: r.credit_note.id } }" class="hover:underline">{{
@@ -182,32 +168,10 @@ const tone: Record<string, 'warning' | 'success' | 'danger' | 'neutral' | 'info'
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-semibold tabular-nums" dir="ltr">{{ format.money(r.amount) }}</span>
-            <template v-if="r.can_decide">
-              <AppButton size="sm" variant="primary" :icon="Check" :loading="busy === r.id" @click="approve(r)">{{
-                t('refunds.approve')
-              }}</AppButton>
-              <AppButton size="sm" :icon="X" :disabled="busy === r.id" @click="openReject(r)">{{ t('refunds.reject') }}</AppButton>
-            </template>
-            <AppButton v-if="r.can_complete" size="sm" variant="danger" :icon="Undo2" :loading="busy === r.id" @click="payBack(r)">{{
-              t('refunds.pay_back', { amount: format.money(r.amount) })
-            }}</AppButton>
-            <AppButton v-if="r.can_cancel" size="sm" variant="ghost" :disabled="busy === r.id" @click="cancel(r)">{{
-              t('refunds.cancel')
-            }}</AppButton>
+            <RefundActions :request="r" @changed="load" @paid="onPaid" />
           </div>
         </li>
       </ul>
     </AppCard>
-
-    <AppDialog :open="!!rejecting" :title="t('refunds.reject_title')" size="md" @update:open="(v: boolean) => !v && (rejecting = null)">
-      <label class="grid gap-1 text-sm">
-        <span class="text-xs font-medium text-ink-soft">{{ t('refunds.reject_reason') }} *</span>
-        <textarea v-model="rejectNote" rows="3" maxlength="500" class="rounded-lg border border-line px-3 py-2" />
-      </label>
-      <template #footer>
-        <AppButton @click="rejecting = null">{{ t('common.cancel') }}</AppButton>
-        <AppButton variant="danger" :loading="!!busy" :disabled="!rejectNote.trim()" @click="reject">{{ t('refunds.reject') }}</AppButton>
-      </template>
-    </AppDialog>
   </div>
 </template>

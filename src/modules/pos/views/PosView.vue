@@ -1315,6 +1315,7 @@ function printReceipt(): void {
               :label="t('pos.cart_discount')"
             />
           </div>
+          <p v-if="canDiscount && cart.state.lines.length" class="-mt-2 mb-3 text-[11px] text-muted">{{ t('pos.cart_discount_hint') }}</p>
           <dl class="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
             <template v-if="totals.covered > 0">
               <dt class="text-muted">{{ t('gift.paid_by_card') }}</dt>

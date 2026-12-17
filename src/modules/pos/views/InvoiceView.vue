@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Check, Printer, RotateCcw, Undo2, X } from 'lucide-vue-next'
+import { Printer, RotateCcw } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -13,7 +13,9 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { posApi } from '@/modules/pos/api'
-import { refundsApi, type RefundRequest } from '@/modules/pos/refundsApi'
+import { AUTOMATIC, PROVIDERS, refundsApi, type BankDetails, type RefundRequest } from '@/modules/pos/refundsApi'
+import BankFields from '@/modules/pos/refunds/BankFields.vue'
+import RefundActions from '@/modules/pos/refunds/RefundActions.vue'
 import InvoiceReceipt from '@/modules/pos/components/InvoiceReceipt.vue'
 import ZatcaPanel from '@/modules/zatca/components/ZatcaPanel.vue'
 import { useFormat } from '@/composables/useFormat'
@@ -31,7 +33,7 @@ const money = (v: number): string => format.money(v)
 const invoice = ref<Invoice | null>(null)
 const refunding = ref(false)
 const reason = ref('')
-const refundTo = ref<'original' | 'cash' | 'wallet'>('original')
+const refundTo = ref<'original' | 'wallet'>('original')
 const saving = ref(false)
 /** Quantity to refund, per line id; 0 = not refunded. */
 const picked = ref<Record<string, number>>({})
@@ -55,6 +57,10 @@ function startRefund(): void {
   picked.value = Object.fromEntries(refundable.value.map((l) => [l.id, left(l)]))
   reason.value = ''
   error.value = ''
+  refundTo.value = 'original'
+  noCash.value = false
+  bank.value = { bank_name: '', account_holder: '', iban: '', account_number: '' }
+  bankErrors.value = {}
   refunding.value = true
 }
 
@@ -69,61 +75,40 @@ function setQuantity(line: InvoiceLine, value: string): void {
 const error = ref('')
 
 // ---------- Refund requests ----------
-/** Managers refund directly; cashiers ask, and a manager approves above the limit. */
+/**
+ * Cash goes back at the branch: a manager refunds it directly, a cashier asks (approved above the
+ * limit). Card, Tabby, Tamara, Amazon, STC Pay and bank payments go to the Accounts team, by the
+ * same provider or by bank transfer to the client's account.
+ */
 const canRefund = computed(() => session.can('sales.refund'))
 const canAsk = computed(() => session.can('sales.refund_request'))
+const isAccounts = computed(() => session.can('sales.refund_accounts'))
 const openRequest = ref<RefundRequest | null>(null)
 const limit = ref(0)
-const busy = ref(false)
-const rejecting = ref(false)
-const rejectNote = ref('')
+const noCash = ref(false)
+const bank = ref<BankDetails>({ bank_name: '', account_holder: '', iban: '', account_number: '' })
+const bankErrors = ref<Record<string, string>>({})
+
+/** The ways the invoice was paid that hand money back (not the wallet or gift cards). */
+const paidWith = computed(() => [...new Set((invoice.value?.payments ?? []).map((p) => p.method).filter((m) => !AUTOMATIC.includes(m)))])
+const outMethods = computed(() => (refundTo.value === 'wallet' ? [] : paidWith.value))
+const toAccounts = computed(() => outMethods.value.some((m) => m !== 'cash') || (noCash.value && outMethods.value.includes('cash')))
+const needsBank = computed(() => toAccounts.value && outMethods.value.some((m) => ['card', 'bank_transfer', 'cash'].includes(m)))
+/** Refunded straight away (cash by a manager, or anything by the Accounts team), or asked for. */
+const direct = computed(() => isAccounts.value || (canRefund.value && !toAccounts.value))
+const through = (m: string): string => (m === 'cash' && !noCash.value ? 'till' : PROVIDERS.includes(m) ? m : 'bank_transfer')
 
 async function loadRequest(): Promise<void> {
-  if (invoice.value?.type !== 'invoice' || !(canRefund.value || canAsk.value)) return
+  if (invoice.value?.type !== 'invoice' || !(canRefund.value || canAsk.value || isAccounts.value)) return
   const list = await refundsApi.list({ invoice_id: props.id, status: 'open' })
   openRequest.value = list.data[0] ?? null
   limit.value = Number(list.limit)
 }
-
-async function act(fn: () => Promise<void>): Promise<void> {
-  busy.value = true
-  try {
-    await fn()
-  } catch (e) {
-    const invalid = validationErrors(e)
-    toast.error(invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong')))
-  } finally {
-    busy.value = false
-  }
+async function onChanged(request: RefundRequest | null): Promise<void> {
+  if (request && ['pending', 'approved'].includes(request.status)) openRequest.value = request
+  else await loadRequest()
 }
-const approve = () =>
-  act(async () => {
-    openRequest.value = await refundsApi.decide(openRequest.value!.id, 'approve')
-    toast.success(t('refunds.approved_toast'))
-  })
-function openReject(): void {
-  rejectNote.value = ''
-  rejecting.value = true
-}
-const reject = () =>
-  act(async () => {
-    await refundsApi.decide(openRequest.value!.id, 'reject', rejectNote.value.trim())
-    rejecting.value = false
-    toast.success(t('refunds.rejected_toast'))
-    await loadRequest()
-  })
-const payBack = () =>
-  act(async () => {
-    const done = await refundsApi.complete(openRequest.value!.id)
-    toast.success(t('pos.refunded_as', { code: done.credit_note.code }))
-    await router.push({ name: 'invoice', params: { id: done.credit_note.id } })
-  })
-const cancelRequest = () =>
-  act(async () => {
-    await refundsApi.cancel(openRequest.value!.id)
-    toast.success(t('refunds.cancelled_toast'))
-    await loadRequest()
-  })
+const onPaid = (note: Invoice) => router.push({ name: 'invoice', params: { id: note.id } })
 
 async function load(): Promise<void> {
   invoice.value = await posApi.invoice(props.id)
@@ -145,9 +130,13 @@ async function refund(): Promise<void> {
     }
     const everything = chosen.value.length === refundable.value.length && refundable.value.every((l) => picked.value[l.id] === left(l))
     const lines = everything ? undefined : chosen.value
-    if (!canRefund.value) {
-      // A cashier asks: refunded at once up to the limit, otherwise sent for approval.
-      const asked = await refundsApi.ask(props.id, reason.value, refundTo.value, lines)
+    if (!direct.value) {
+      // Asked for: at the branch refunded at once up to the limit; otherwise approved first.
+      bankErrors.value = {}
+      const asked = await refundsApi.ask(props.id, reason.value, refundTo.value, lines, {
+        no_cash: noCash.value,
+        ...(needsBank.value ? bank.value : {}),
+      })
       refunding.value = false
       if (asked.credit_note) {
         toast.success(t('pos.refunded_as', { code: asked.credit_note.code }))
@@ -164,6 +153,7 @@ async function refund(): Promise<void> {
     await router.push({ name: 'invoice', params: { id: note.id } })
   } catch (e) {
     const invalid = validationErrors(e)
+    if (invalid) bankErrors.value = Object.fromEntries(Object.entries(invalid.errors).map(([k, v]) => [k, v[0] ?? '']))
     error.value = invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong'))
   } finally {
     saving.value = false
@@ -192,11 +182,11 @@ async function refund(): Promise<void> {
           invoice.original.code
         }}</AppButton>
         <AppButton
-          v-if="invoice && invoice.type === 'invoice' && !invoice.refunded_at && !openRequest && (canRefund || canAsk)"
+          v-if="invoice && invoice.type === 'invoice' && !invoice.refunded_at && !openRequest && (canRefund || canAsk || isAccounts)"
           variant="danger"
           :icon="RotateCcw"
           @click="startRefund"
-          >{{ canRefund ? t('pos.refund') : t('refunds.ask') }}</AppButton
+          >{{ direct ? t('pos.refund') : t('refunds.ask') }}</AppButton
         >
         <AppButton variant="primary" :icon="Printer" @click="print">{{ t('pos.print') }}</AppButton>
       </template>
@@ -219,22 +209,19 @@ async function refund(): Promise<void> {
           <template v-if="openRequest.decided_by"> · {{ t('refunds.approved_by', { name: openRequest.decided_by }) }}</template>
           · {{ t(`pos.refund_options.${openRequest.refund_to}`) }}
         </p>
+        <p class="mt-0.5 text-xs text-ink-soft">
+          <AppBadge :tone="openRequest.route === 'accounts' ? 'info' : 'neutral'" class="me-1">{{
+            t(`refunds.routes.${openRequest.route}`)
+          }}</AppBadge>
+          <template v-for="(p, n) in openRequest.parts ?? []" :key="p.method"
+            >{{ n ? ' · ' : '' }}{{ t(`pos.methods.${p.method}`) }} {{ format.money(p.amount) }}</template
+          >
+        </p>
         <p v-if="openRequest.status === 'approved' && openRequest.can_complete" class="mt-0.5 text-xs text-ink-soft">
           {{ t('refunds.pay_hint') }}
         </p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <template v-if="openRequest.can_decide">
-          <AppButton size="sm" variant="primary" :icon="Check" :loading="busy" @click="approve">{{ t('refunds.approve') }}</AppButton>
-          <AppButton size="sm" :icon="X" @click="openReject">{{ t('refunds.reject') }}</AppButton>
-        </template>
-        <AppButton v-if="openRequest.can_complete" size="sm" variant="danger" :icon="Undo2" :loading="busy" @click="payBack">{{
-          t('refunds.pay_back', { amount: format.money(openRequest.amount) })
-        }}</AppButton>
-        <AppButton v-if="openRequest.can_cancel" size="sm" variant="ghost" :disabled="busy" @click="cancelRequest">{{
-          t('refunds.cancel')
-        }}</AppButton>
-      </div>
+      <RefundActions :request="openRequest" @changed="onChanged" @paid="onPaid" />
     </div>
     <div v-if="invoice" class="mx-auto grid max-w-4xl items-start gap-6 lg:grid-cols-[minmax(0,28rem)_1fr]">
       <AppCard>
@@ -282,7 +269,7 @@ async function refund(): Promise<void> {
       <fieldset class="mt-4">
         <legend class="mb-2 text-sm font-medium text-ink-soft">{{ t('pos.refund_to') }}</legend>
         <label
-          v-for="option in ['original', 'cash', 'wallet'] as const"
+          v-for="option in ['original', 'wallet'] as const"
           :key="option"
           class="mb-1.5 flex cursor-pointer items-center gap-2 text-sm"
         >
@@ -296,7 +283,22 @@ async function refund(): Promise<void> {
           {{ t(`pos.refund_options.${option}`) }}
         </label>
       </fieldset>
-      <p v-if="!canRefund" class="mt-3 rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
+      <div v-if="outMethods.length" class="mt-4 rounded-lg border border-line p-3 text-sm">
+        <p class="mb-1.5 font-medium text-ink-soft">{{ t('refunds.how_back') }}</p>
+        <ul class="space-y-1">
+          <li v-for="m in outMethods" :key="m" class="flex justify-between gap-3">
+            <span>{{ t(`pos.methods.${m}`) }}</span>
+            <span class="text-ink-soft">{{ t(`refunds.through.${through(m)}`) }}</span>
+          </li>
+        </ul>
+        <label v-if="outMethods.includes('cash')" class="mt-2 flex items-center gap-2 text-xs">
+          <input v-model="noCash" type="checkbox" class="size-4 accent-primary" />
+          {{ t('refunds.no_cash_check') }}
+        </label>
+        <p v-if="toAccounts" class="mt-2 text-xs text-info">{{ t('refunds.goes_to_accounts') }}</p>
+      </div>
+      <BankFields v-if="needsBank && !direct" v-model="bank" :errors="bankErrors" class="mt-4" />
+      <p v-if="!direct && !toAccounts" class="mt-3 rounded-lg bg-info-soft px-3 py-2 text-xs text-info">
         {{
           amount <= limit
             ? t('refunds.within_limit', { limit: format.money(limit) })
@@ -309,19 +311,8 @@ async function refund(): Promise<void> {
       <template #footer>
         <AppButton @click="refunding = false">{{ t('common.cancel') }}</AppButton>
         <AppButton variant="danger" :loading="saving" :disabled="!reason.trim()" @click="refund">{{
-          canRefund || amount <= limit ? t('pos.refund') : t('refunds.ask')
+          direct || (!toAccounts && amount <= limit) ? t('pos.refund') : t('refunds.ask')
         }}</AppButton>
-      </template>
-    </AppDialog>
-
-    <AppDialog v-model:open="rejecting" :title="t('refunds.reject_title')" size="md">
-      <label class="grid gap-1 text-sm">
-        <span class="text-xs font-medium text-ink-soft">{{ t('refunds.reject_reason') }} *</span>
-        <textarea v-model="rejectNote" rows="3" maxlength="500" class="rounded-lg border border-line px-3 py-2" />
-      </label>
-      <template #footer>
-        <AppButton @click="rejecting = false">{{ t('common.cancel') }}</AppButton>
-        <AppButton variant="danger" :loading="busy" :disabled="!rejectNote.trim()" @click="reject">{{ t('refunds.reject') }}</AppButton>
       </template>
     </AppDialog>
   </div>

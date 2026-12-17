@@ -915,7 +915,8 @@
       "tabby": "Tabby",
       "tamara": "Tamara",
       "wallet": "Wallet",
-      "gift_card": "Gift card"
+      "gift_card": "Gift card",
+      "amazon": "Amazon Payment Services"
     },
     "paid_title": "Paid",
     "new_sale": "New sale",
@@ -1037,7 +1038,8 @@
       "more": "Show more",
       "removed_in": "removed {time}",
       "removed_hint": "Unfinished sales are removed automatically 24 hours after they were started, with the times they hold."
-    }
+    },
+    "cart_discount_hint": "Not on offers, deals, packages or vouchers: only plain items take it."
   },
   "gift": {
     "title": "Gift cards",
@@ -2912,7 +2914,7 @@
       "sales_sell": "Use the POS: take payment and issue invoices",
       "sales_view": "View invoices and credit notes",
       "sales_discount": "Give discounts at the POS",
-      "sales_refund": "Refund invoices with a credit note, and approve refund requests",
+      "sales_refund": "Refund cash invoices with a credit note, and approve cash refund requests",
       "shifts_manage": "See and close every cashier's shift",
       "gift_cards_manage": "Change the expiry date of gift cards",
       "offers_manage": "Create and change packages, memberships, deals and vouchers",
@@ -2934,7 +2936,8 @@
       "accounting_manage": "Enter journals, suppliers and bills, and change the chart of accounts",
       "accounting_close": "Set the lock date and post the history",
       "inventory_custody": "Settle custody: returns, write-offs and salary charges",
-      "sales_refund_request": "Ask for refunds: a manager approves them before the money goes back"
+      "sales_refund_request": "Ask for refunds: a manager approves them before the money goes back",
+      "sales_refund_accounts": "Accounts team: refund card, Tabby, Tamara, Amazon, STC Pay and bank payments"
     }
   },
   "custody": {
@@ -3059,7 +3062,7 @@
   },
   "refunds": {
     "title": "Refund requests",
-    "subtitle_manager": "Approve or reject refunds cashiers have asked for.",
+    "subtitle_manager": "Approve or reject cash refunds cashiers have asked for. Card and provider refunds go to the Accounts team.",
     "subtitle_cashier": "Your refund requests. Pay back approved ones from your till.",
     "ask": "Ask for refund",
     "approve": "Approve",
@@ -3102,6 +3105,43 @@
     "cancelled_toast": "Refund request cancelled.",
     "reject_title": "Reject the refund",
     "reject_reason": "Why is it rejected?",
-    "needs_approval_any": "A manager approves this refund before you pay it back."
+    "needs_approval_any": "A manager approves this refund before you pay it back.",
+    "approved_accounts_toast": "Approved. Record the refund once it is made through the provider or the bank.",
+    "bank": {
+      "title": "Client's bank account",
+      "bank_name": "Bank name",
+      "account_holder": "Account holder",
+      "iban": "IBAN",
+      "account_number": "Account number"
+    },
+    "how_back": "How the money goes back",
+    "goes_to_accounts": "This refund goes to the Accounts team: they pay it back through the same provider, or by bank transfer to the client's account.",
+    "no_cash": "No cash: send to Accounts",
+    "no_cash_check": "No cash at the branch: the Accounts team pays it by bank transfer",
+    "no_cash_title": "Send to the Accounts team",
+    "no_cash_intro": "The branch has no cash to pay this refund. The Accounts team will pay it by bank transfer to the client's account.",
+    "no_cash_note": "no cash at the branch",
+    "send_accounts": "Send to Accounts",
+    "sent_accounts_toast": "Sent to the Accounts team.",
+    "provider_reference": "{provider} refund reference",
+    "transfer_reference": "Bank transfer reference",
+    "record_refund": "Record refund",
+    "record_title": "Record refund {code}",
+    "record_intro": "Make the refund through the provider or the bank first, then record its reference here. The credit note is issued with it.",
+    "route": "Handled by",
+    "routes": {
+      "all": "Branch and Accounts",
+      "branch": "Branch (cash)",
+      "accounts": "Accounts team"
+    },
+    "through": {
+      "till": "Cash from the till",
+      "bank_transfer": "Bank transfer to her account (Accounts)",
+      "tabby": "Back through Tabby (Accounts)",
+      "tamara": "Back through Tamara (Accounts)",
+      "amazon": "Back through Amazon Payment Services (Accounts)",
+      "stc_pay": "Back through STC Pay (Accounts)"
+    },
+    "subtitle_accounts": "Card, Tabby, Tamara, Amazon, STC Pay and bank refunds, and cash refunds the branch could not pay. Approve, refund through the provider or the bank, then record it."
   }
 }

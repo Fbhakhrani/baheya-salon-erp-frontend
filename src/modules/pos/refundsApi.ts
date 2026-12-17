@@ -24,10 +24,34 @@ export interface RefundRequest {
   decided_by: string | null
   completed_by: string | null
   credit_note: { id: string; code: string } | null
+  /** branch: cash paid back at the till; accounts: the Accounts team. */
+  route: 'branch' | 'accounts'
+  /** The money going back, by the way it was paid. */
+  parts: { method: string; amount: string }[] | null
+  no_cash: boolean
+  bank_name: string | null
+  account_holder: string | null
+  iban: string | null
+  account_number: string | null
+  /** How it was paid back. */
+  payouts: { method: string; amount: string; reference: string | null }[] | null
   can_decide: boolean
   can_complete: boolean
   can_cancel: boolean
+  can_send_to_accounts: boolean
 }
+
+export interface BankDetails {
+  bank_name: string
+  account_holder: string
+  iban: string
+  account_number: string
+}
+
+/** Ways of paying that go back by themselves. */
+export const AUTOMATIC = ['wallet', 'gift_card']
+/** Paid through a provider: refunded through the same provider. */
+export const PROVIDERS = ['stc_pay', 'tabby', 'tamara', 'amazon']
 
 export interface RefundRequestList {
   data: RefundRequest[]
@@ -37,7 +61,9 @@ export interface RefundRequestList {
 }
 
 export const refundsApi = {
-  async list(params: { status?: string; branch_id?: string; invoice_id?: string; mine?: boolean } = {}): Promise<RefundRequestList> {
+  async list(
+    params: { status?: string; branch_id?: string; invoice_id?: string; mine?: boolean; route?: string } = {},
+  ): Promise<RefundRequestList> {
     const { data } = await http.get<RefundRequestList>('/refund-requests', { params })
     return data
   },
@@ -47,11 +73,13 @@ export const refundsApi = {
     reason: string,
     refundTo: 'original' | 'cash' | 'wallet',
     lines?: { line_id: string; quantity: number }[],
+    extra: Partial<BankDetails> & { no_cash?: boolean } = {},
   ): Promise<{ request: RefundRequest; credit_note: Invoice | null }> {
     const { data } = await http.post<{ request: RefundRequest; credit_note: Invoice | null }>(`/invoices/${invoiceId}/refund-requests`, {
       reason,
       refund_to: refundTo,
       lines,
+      ...extra,
     })
     return data
   },
@@ -59,8 +87,14 @@ export const refundsApi = {
     const { data } = await http.post<RefundRequest>(`/refund-requests/${id}/decide`, { decision, note })
     return data
   },
-  async complete(id: string): Promise<{ request: RefundRequest; credit_note: Invoice }> {
-    const { data } = await http.post<{ request: RefundRequest; credit_note: Invoice }>(`/refund-requests/${id}/complete`)
+  /** The Accounts team gives the provider's or the bank transfer's reference for each way it was paid. */
+  async complete(id: string, references?: Record<string, string>): Promise<{ request: RefundRequest; credit_note: Invoice }> {
+    const { data } = await http.post<{ request: RefundRequest; credit_note: Invoice }>(`/refund-requests/${id}/complete`, { references })
+    return data
+  },
+  /** The branch has no cash: the Accounts team pays by bank transfer. */
+  async toAccounts(id: string, bank: BankDetails): Promise<RefundRequest> {
+    const { data } = await http.post<RefundRequest>(`/refund-requests/${id}/to-accounts`, bank)
     return data
   },
   async cancel(id: string): Promise<RefundRequest> {

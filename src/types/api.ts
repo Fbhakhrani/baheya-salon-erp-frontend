@@ -545,7 +545,7 @@ export interface QueueBoard {
   staff: (StaffRef & { busy_until: string | null; busy_with: 'booking' | 'time_off' | 'leave' | null; free_until: string | null })[]
 }
 
-export type PaymentMethod = 'cash' | 'card' | 'bank_transfer' | 'stc_pay' | 'tabby' | 'tamara' | 'wallet' | 'gift_card'
+export type PaymentMethod = 'cash' | 'card' | 'bank_transfer' | 'stc_pay' | 'tabby' | 'tamara' | 'amazon' | 'wallet' | 'gift_card'
 export type InvoiceLineKind = 'service' | 'product' | 'wallet_topup' | 'gift_card' | 'package'
 
 export interface InvoiceLine {

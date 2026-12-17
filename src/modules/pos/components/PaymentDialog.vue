@@ -35,10 +35,11 @@ const methods: { method: PaymentMethod; icon: Component }[] = [
   { method: 'stc_pay', icon: Smartphone },
   { method: 'tabby', icon: CreditCard },
   { method: 'tamara', icon: CreditCard },
+  { method: 'amazon', icon: CreditCard },
   { method: 'bank_transfer', icon: Landmark },
   { method: 'wallet', icon: Wallet },
 ]
-const needsReference = (m: PaymentMethod) => ['bank_transfer', 'stc_pay', 'tabby', 'tamara'].includes(m)
+const needsReference = (m: PaymentMethod) => ['bank_transfer', 'stc_pay', 'tabby', 'tamara', 'amazon'].includes(m)
 
 const round = (n: number) => Math.round(n * 100) / 100
 const paid = computed(() => round(rows.value.reduce((s, r) => s + (Number(r.amount) || 0), 0)))

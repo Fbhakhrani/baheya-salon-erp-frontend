@@ -140,7 +140,7 @@ const available: Record<ReportName, FilterKey[]> = {
 const shows = (key: FilterKey) => available[tab.value].includes(key)
 
 const kindOptions = ['service', 'product', 'gift_card', 'package', 'wallet_topup']
-const methodOptions = ['cash', 'card', 'bank_transfer', 'stc_pay', 'tabby', 'tamara', 'wallet', 'gift_card']
+const methodOptions = ['cash', 'card', 'bank_transfer', 'stc_pay', 'tabby', 'tamara', 'amazon', 'wallet', 'gift_card']
 /** The choices of a fixed list, found by part of their name. */
 const listLookup = (values: string[], label: (v: string) => string) => (term: string) =>
   Promise.resolve(
