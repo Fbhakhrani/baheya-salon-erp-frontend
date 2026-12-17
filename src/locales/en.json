@@ -3267,6 +3267,10 @@
       "today": "Today",
       "planned": "Planned"
     },
-    "no_activities": "No activities here."
+    "no_activities": "No activities here.",
+    "activity_short": "Activity",
+    "move_below": "Show below the page",
+    "move_beside": "Show beside the page",
+    "no_documents": "No documents attached yet."
   }
 }

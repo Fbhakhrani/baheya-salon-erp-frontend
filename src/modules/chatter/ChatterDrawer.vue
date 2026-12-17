@@ -33,8 +33,8 @@ onKeyStroke('Escape', () => {
             <X class="size-4" />
           </button>
         </header>
-        <div class="flex-1 overflow-y-auto p-4">
-          <RecordChatter :id="chatterPanel.id" :key="chatterPanel.type + chatterPanel.id" :type="chatterPanel.type" compact />
+        <div class="min-h-0 flex-1 p-3">
+          <RecordChatter :id="chatterPanel.id" :key="chatterPanel.type + chatterPanel.id" :type="chatterPanel.type" side />
         </div>
       </aside>
     </div>

@@ -3267,6 +3267,10 @@
       "today": "اليوم",
       "planned": "مخططة"
     },
-    "no_activities": "لا توجد أنشطة هنا."
+    "no_activities": "لا توجد أنشطة هنا.",
+    "activity_short": "نشاط",
+    "move_below": "عرض أسفل الصفحة",
+    "move_beside": "عرض بجانب الصفحة",
+    "no_documents": "لا توجد مستندات مرفقة بعد."
   }
 }
