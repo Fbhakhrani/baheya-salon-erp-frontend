@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   FileText,
   ChevronDown,
+  Download,
   History,
   Mail,
   MessageSquare,
@@ -30,6 +31,7 @@ import ActivityForm from './ActivityForm.vue'
 import MentionBox from './MentionBox.vue'
 import {
   chatterApi,
+  openPreview,
   fileSize,
   type Activity,
   type ActivityType,
@@ -364,9 +366,18 @@ defineExpose({ reload: load })
             <span class="grid size-8 shrink-0 place-items-center rounded bg-surface-muted text-[10px] font-semibold text-muted uppercase">{{
               f.name.split('.').pop()?.slice(0, 4)
             }}</span>
-            <button type="button" class="min-w-0 flex-1 text-start" @click="chatterApi.download(f)">
+            <button type="button" class="min-w-0 flex-1 text-start" @click="openPreview(f, feed?.attachments ?? [f])">
               <span class="block truncate text-sm text-ink hover:underline">{{ f.name }}</span>
               <span class="block truncate text-[11px] text-muted">{{ fileSize(f.size) }} · {{ f.user }} · {{ format.date(f.at) }}</span>
+            </button>
+            <button
+              type="button"
+              class="grid size-7 place-items-center rounded text-muted opacity-0 group-hover:opacity-100 hover:text-ink focus:opacity-100"
+              :aria-label="t('chatter.download')"
+              :title="t('chatter.download')"
+              @click="chatterApi.download(f)"
+            >
+              <Download class="size-3.5" />
             </button>
             <button
               v-if="f.can_delete"
@@ -554,7 +565,7 @@ defineExpose({ reload: load })
                     :key="f.id"
                     type="button"
                     class="inline-flex max-w-full items-center gap-1.5 rounded-md border border-line bg-surface px-2 py-1 text-xs hover:bg-surface-muted"
-                    @click="chatterApi.download(f)"
+                    @click="openPreview(f, feed?.attachments ?? [f])"
                   >
                     <Paperclip class="size-3 shrink-0 text-muted" />
                     <span class="truncate">{{ f.name }}</span>

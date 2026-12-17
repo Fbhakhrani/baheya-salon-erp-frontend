@@ -6,6 +6,8 @@ import SideNav from '@/layouts/SideNav.vue'
 import TopBar from '@/layouts/TopBar.vue'
 import ChatterDrawer from '@/modules/chatter/ChatterDrawer.vue'
 import RecordChatter from '@/modules/chatter/RecordChatter.vue'
+import FilePreview from '@/modules/chatter/FilePreview.vue'
+import { chatterPanel, closePreview, filePreview } from '@/modules/chatter/api'
 
 const route = useRoute()
 const isDesktop = useMediaQuery('(min-width: 1024px)')
@@ -35,7 +37,15 @@ const chatter = computed(() => {
 
 /** Room for the chatter beside the page: a very wide screen, or a large one with the menu folded away. */
 const isWide = computed(() => isXl.value || (isLarge.value && collapsed.value))
-const chatterBeside = computed(() => chatter.value !== null && isWide.value && chatterPlacement.value === 'side')
+/** An attached file open on a record page takes the column beside it, like Odoo; the chatter moves below. */
+const previewBeside = computed(() => filePreview.file !== null && chatter.value !== null && isWide.value && !chatterPanel.open)
+const chatterBeside = computed(() => chatter.value !== null && isWide.value && chatterPlacement.value === 'side' && !previewBeside.value)
+
+// Leaving the page closes the file.
+watch(
+  () => route.path,
+  () => closePreview(),
+)
 
 // A link to a record's chatter (#chatter), from the bell or the activities page, scrolls to it.
 watch(
@@ -58,7 +68,7 @@ watch(
         :class="isDesktop ? 'sticky top-16 h-[calc(100dvh-4rem)]' : 'fixed inset-y-0 start-0 bg-surface shadow-xl'"
       />
       <main class="min-w-0 flex-1 px-4 py-6 sm:px-8">
-        <div :class="chatterBeside ? 'flex items-start gap-6' : ''">
+        <div :class="chatterBeside || previewBeside ? 'flex items-start gap-6' : ''">
           <div class="min-w-0 flex-1">
             <RouterView />
             <div v-if="chatter && !chatterBeside" id="chatter" class="mt-8 scroll-mt-20 print:hidden">
@@ -71,6 +81,9 @@ watch(
               />
             </div>
           </div>
+          <aside v-if="previewBeside" class="sticky top-22 h-[calc(100dvh-7rem)] w-[clamp(460px,44%,820px)] shrink-0 print:hidden">
+            <FilePreview />
+          </aside>
           <aside v-if="chatter && chatterBeside" id="chatter" class="sticky top-22 h-[calc(100dvh-7rem)] w-[400px] shrink-0 print:hidden">
             <RecordChatter
               :id="chatter.id"
@@ -85,5 +98,11 @@ watch(
       </main>
     </div>
     <ChatterDrawer />
+    <!-- A file opened where there is no room beside the page: a pane over the right side. -->
+    <Teleport to="body">
+      <div v-if="filePreview.file && !previewBeside" class="fixed inset-0 z-[70] flex justify-end bg-ink/30" @mousedown.self="closePreview">
+        <div class="h-full w-full max-w-3xl"><FilePreview overlay /></div>
+      </div>
+    </Teleport>
   </div>
 </template>

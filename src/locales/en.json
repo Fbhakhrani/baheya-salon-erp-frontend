@@ -3271,6 +3271,10 @@
     "activity_short": "Activity",
     "move_below": "Show below the page",
     "move_beside": "Show beside the page",
-    "no_documents": "No documents attached yet."
+    "no_documents": "No documents attached yet.",
+    "open_new_tab": "Open in a new tab",
+    "download": "Download",
+    "no_preview": "This kind of file can't be shown here. Download it to open it.",
+    "preview_failed": "The file could not be shown. Download it to open it."
   }
 }

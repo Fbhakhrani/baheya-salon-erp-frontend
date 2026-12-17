@@ -101,6 +101,11 @@ export const chatterApi = {
     files.forEach((f) => form.append('files[]', f))
     return (await http.post<ChatterFile[]>(`/chatter/${type}/${id}/attachments`, form)).data
   },
+  /** The file itself, typed by its extension so the browser can show it. */
+  async blob(file: ChatterFile): Promise<Blob> {
+    const res = await http.get<Blob>(`/chatter/attachments/${file.id}`, { responseType: 'blob' })
+    return new Blob([res.data], { type: MIME[extension(file.name)] ?? res.data.type ?? 'application/octet-stream' })
+  },
   download(file: ChatterFile): Promise<void> {
     return download(`/chatter/attachments/${file.id}`, {}, file.name)
   },
@@ -179,4 +184,47 @@ export function fileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+const MIME: Record<string, string> = {
+  pdf: 'application/pdf',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  txt: 'text/plain',
+  csv: 'text/csv',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+}
+
+export function extension(name: string): string {
+  return (name.split('.').pop() ?? '').toLowerCase()
+}
+
+export type PreviewKind = 'image' | 'pdf' | 'text' | 'csv' | 'word' | 'excel' | 'none'
+
+/** How a file can be shown in the browser; Word and Excel are drawn here, older formats are not. */
+export function previewKind(name: string): PreviewKind {
+  const ext = extension(name)
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(ext)) return 'image'
+  if (ext === 'pdf') return 'pdf'
+  if (ext === 'txt') return 'text'
+  if (ext === 'csv') return 'csv'
+  if (ext === 'docx') return 'word'
+  if (ext === 'xlsx') return 'excel'
+  return 'none'
+}
+
+/** The file open in the preview pane, and the record's other files to page through. */
+export const filePreview = reactive<{ file: ChatterFile | null; list: ChatterFile[] }>({ file: null, list: [] })
+
+export function openPreview(file: ChatterFile, list: ChatterFile[] = [file]): void {
+  filePreview.list = list.some((f) => f.id === file.id) ? list : [file, ...list]
+  filePreview.file = file
+}
+
+export function closePreview(): void {
+  filePreview.file = null
 }
