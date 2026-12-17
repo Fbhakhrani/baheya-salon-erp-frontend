@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -122,6 +123,7 @@ const tone: Record<string, 'warning' | 'success' | 'danger' | 'neutral' | 'info'
             <p class="text-xs text-muted">
               {{ r.code }} · “{{ r.reason }}” · {{ t(`pos.refund_options.${r.refund_to}`) }} ·
               {{ t(r.lines ? 'refunds.part' : 'refunds.whole', { total: format.money(r.invoice.total) }) }}
+              <ChatterButton :id="r.id" type="refund_request" :title="r.code" class="ms-1 inline-grid align-middle" />
             </p>
             <p class="text-xs text-muted">
               {{ t('refunds.asked_by', { name: r.requested_by }) }} · {{ format.date(r.requested_at) }}

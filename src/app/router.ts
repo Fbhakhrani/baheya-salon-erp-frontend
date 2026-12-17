@@ -13,6 +13,8 @@ declare module 'vue-router' {
     title?: string
     /** Translation key of the section shown in the breadcrumb. */
     section?: string
+    /** The record's chatter (history, notes, activities) is shown under the page. */
+    chatter?: string
   }
 }
 
@@ -104,6 +106,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: 'nav.dashboard' },
       },
       {
+        path: 'activities',
+        name: 'activities',
+        component: () => import('@/modules/chatter/ActivitiesView.vue'),
+        meta: { title: 'chatter.my_activities' },
+      },
+      {
         path: 'clients',
         name: 'clients',
         component: () => import('@/modules/clients/views/ClientListView.vue'),
@@ -120,7 +128,7 @@ const routes: RouteRecordRaw[] = [
         name: 'clients.show',
         component: () => import('@/modules/clients/views/ClientDetailView.vue'),
         props: true,
-        meta: { permission: 'clients.view', title: 'clients.profile', section: 'nav.clients' },
+        meta: { chatter: 'client', permission: 'clients.view', title: 'clients.profile', section: 'nav.clients' },
       },
       {
         path: 'clients/:id/edit',
@@ -152,7 +160,7 @@ const routes: RouteRecordRaw[] = [
         name: 'services.edit',
         component: () => import('@/modules/services/views/ServiceFormView.vue'),
         props: true,
-        meta: { permission: 'services.view', title: 'services.edit', section: 'nav.services' },
+        meta: { chatter: 'service', permission: 'services.view', title: 'services.edit', section: 'nav.services' },
       },
       {
         path: 'staff',
@@ -177,7 +185,7 @@ const routes: RouteRecordRaw[] = [
         name: 'staff.edit',
         component: () => import('@/modules/staff/views/StaffFormView.vue'),
         props: true,
-        meta: { permission: 'staff.view', title: 'staff.edit', section: 'nav.staff' },
+        meta: { chatter: 'staff', permission: 'staff.view', title: 'staff.edit', section: 'nav.staff' },
       },
       {
         path: 'pos',
@@ -196,7 +204,7 @@ const routes: RouteRecordRaw[] = [
         name: 'shift',
         component: () => import('@/modules/pos/shifts/ShiftView.vue'),
         props: true,
-        meta: { permission: 'sales.sell', title: 'shifts.title', section: 'nav.pos' },
+        meta: { chatter: 'shift', permission: 'sales.sell', title: 'shifts.title', section: 'nav.pos' },
       },
       {
         path: 'accounting',
@@ -221,7 +229,7 @@ const routes: RouteRecordRaw[] = [
         name: 'accounting.journal',
         component: () => import('@/modules/accounting/views/JournalView.vue'),
         props: true,
-        meta: { permission: 'accounting.view', title: 'accounting.journals.entry', section: 'nav.accounting' },
+        meta: { chatter: 'journal', permission: 'accounting.view', title: 'accounting.journals.entry', section: 'nav.accounting' },
       },
       {
         path: 'accounting/bills',
@@ -240,7 +248,7 @@ const routes: RouteRecordRaw[] = [
         name: 'accounting.bill',
         component: () => import('@/modules/accounting/views/BillView.vue'),
         props: true,
-        meta: { permission: 'accounting.view', title: 'accounting.bills.bill', section: 'nav.accounting' },
+        meta: { chatter: 'bill', permission: 'accounting.view', title: 'accounting.bills.bill', section: 'nav.accounting' },
       },
       {
         path: 'accounting/suppliers',
@@ -295,14 +303,14 @@ const routes: RouteRecordRaw[] = [
         name: 'gift-card',
         component: () => import('@/modules/pos/views/GiftCardView.vue'),
         props: true,
-        meta: { permission: 'sales.view', title: 'gift.title', section: 'nav.pos' },
+        meta: { chatter: 'gift_card', permission: 'sales.view', title: 'gift.title', section: 'nav.pos' },
       },
       {
         path: 'pos/invoices/:id',
         name: 'invoice',
         component: () => import('@/modules/pos/views/InvoiceView.vue'),
         props: true,
-        meta: { permission: 'sales.view', title: 'pos.invoice', section: 'nav.pos' },
+        meta: { chatter: 'invoice', permission: 'sales.view', title: 'pos.invoice', section: 'nav.pos' },
       },
       { path: 'offers', name: 'offers', redirect: { name: 'offers.packages' } },
       {
@@ -322,7 +330,7 @@ const routes: RouteRecordRaw[] = [
         name: 'offers.packages.edit',
         component: () => import('@/modules/offers/views/PackageFormView.vue'),
         props: true,
-        meta: { permission: 'sales.view', title: 'offers.package', section: 'nav.offers' },
+        meta: { chatter: 'package', permission: 'sales.view', title: 'offers.package', section: 'nav.offers' },
       },
       {
         path: 'offers/deals',
@@ -341,7 +349,7 @@ const routes: RouteRecordRaw[] = [
         name: 'offers.deals.edit',
         component: () => import('@/modules/offers/views/DealFormView.vue'),
         props: true,
-        meta: { permission: 'sales.view', title: 'offers.deal', section: 'nav.offers' },
+        meta: { chatter: 'deal', permission: 'sales.view', title: 'offers.deal', section: 'nav.offers' },
       },
       {
         path: 'offers/vouchers',
@@ -360,7 +368,7 @@ const routes: RouteRecordRaw[] = [
         name: 'offers.vouchers.edit',
         component: () => import('@/modules/offers/views/VoucherFormView.vue'),
         props: true,
-        meta: { permission: 'sales.view', title: 'offers.voucher', section: 'nav.offers' },
+        meta: { chatter: 'voucher', permission: 'sales.view', title: 'offers.voucher', section: 'nav.offers' },
       },
       {
         path: 'users',
@@ -379,7 +387,7 @@ const routes: RouteRecordRaw[] = [
         name: 'users.edit',
         component: () => import('@/modules/users/views/UserFormView.vue'),
         props: true,
-        meta: { permission: 'users.view', title: 'users.user', section: 'nav.users' },
+        meta: { chatter: 'user', permission: 'users.view', title: 'users.user', section: 'nav.users' },
       },
       {
         path: 'roles',
@@ -398,7 +406,7 @@ const routes: RouteRecordRaw[] = [
         name: 'roles.edit',
         component: () => import('@/modules/users/views/RoleFormView.vue'),
         props: true,
-        meta: { permission: 'roles.manage', title: 'users.role', section: 'nav.users' },
+        meta: { chatter: 'role', permission: 'roles.manage', title: 'users.role', section: 'nav.users' },
       },
       { path: 'bookings', name: 'bookings', redirect: { name: 'bookings.calendar' } },
       {
@@ -444,7 +452,7 @@ const routes: RouteRecordRaw[] = [
         name: 'inventory.products.edit',
         component: () => import('@/modules/inventory/views/ProductFormView.vue'),
         props: true,
-        meta: { permission: 'inventory.view', title: 'inventory.product', section: 'nav.inventory' },
+        meta: { chatter: 'product', permission: 'inventory.view', title: 'inventory.product', section: 'nav.inventory' },
       },
       {
         path: 'inventory/issues',
@@ -476,7 +484,7 @@ const routes: RouteRecordRaw[] = [
         name: 'inventory.operations.show',
         component: () => import('@/modules/inventory/views/StockDocumentView.vue'),
         props: true,
-        meta: { permission: 'inventory.view', title: 'inventory.operations', section: 'nav.inventory' },
+        meta: { chatter: 'stock_document', permission: 'inventory.view', title: 'inventory.operations', section: 'nav.inventory' },
       },
       {
         path: 'inventory/warehouses',
@@ -519,7 +527,7 @@ const routes: RouteRecordRaw[] = [
         name: 'branches.edit',
         component: () => import('@/modules/branches/views/BranchFormView.vue'),
         props: true,
-        meta: { permission: 'branches.view', title: 'branches.edit', section: 'nav.settings' },
+        meta: { chatter: 'branch', permission: 'branches.view', title: 'branches.edit', section: 'nav.settings' },
       },
       { path: 'people', name: 'people', redirect: { name: 'people.dashboard' } },
       {
@@ -545,7 +553,7 @@ const routes: RouteRecordRaw[] = [
         name: 'people.employee',
         component: () => import('@/modules/people/views/EmployeeView.vue'),
         props: true,
-        meta: { permission: 'hr.view', title: 'hr.employee', section: 'nav.people' },
+        meta: { chatter: 'employee', permission: 'hr.view', title: 'hr.employee', section: 'nav.people' },
       },
       {
         path: 'people/employees/:id/edit',
@@ -565,7 +573,7 @@ const routes: RouteRecordRaw[] = [
         name: 'people.settlement',
         component: () => import('@/modules/people/views/SettlementView.vue'),
         props: true,
-        meta: { permission: 'hr.separations', title: 'hr.end_of_service', section: 'nav.people' },
+        meta: { chatter: 'separation', permission: 'hr.separations', title: 'hr.end_of_service', section: 'nav.people' },
       },
       {
         path: 'people/letters',
@@ -602,7 +610,7 @@ const routes: RouteRecordRaw[] = [
         name: 'people.payroll.run',
         component: () => import('@/modules/people/views/PayrollRunView.vue'),
         props: true,
-        meta: { permission: 'payroll.view', title: 'hr.payroll', section: 'nav.people' },
+        meta: { chatter: 'payroll_run', permission: 'payroll.view', title: 'hr.payroll', section: 'nav.people' },
       },
       {
         path: 'people/loans',

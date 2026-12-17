@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { onKeyStroke } from '@vueuse/core'
 import { AlertTriangle, Building2, CalendarClock, CreditCard, Heart, MessageCircle, Pencil, Phone, Receipt, X } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
@@ -173,6 +174,7 @@ defineExpose({ reload: () => props.appointmentId && load(props.appointmentId) })
                 {{ appointment.code }}
                 <template v-if="appointment.queue_number"> · {{ t('bookings.queue_no', { number: appointment.queue_number }) }}</template>
               </p>
+              <ChatterButton :id="appointment.id" type="appointment" :title="`${appointment.code} · ${clientName}`" label class="mt-2" />
             </div>
             <div v-else class="h-10" />
             <button

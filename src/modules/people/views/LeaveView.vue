@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { Check, Paperclip, Plus, X } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -78,8 +79,10 @@ async function decide(request: LeaveRequest, decision: 'approved' | 'rejected' |
       </div>
       <DataTable :rows="requests" :columns="columns" :loading="loading" :empty-text="t('hr.no_leave')">
         <template #cell-code="{ row }"
-          ><span class="font-mono text-xs text-muted">{{ row.code }}</span></template
-        >
+          ><span class="inline-flex items-center gap-1"
+            ><span class="font-mono text-xs text-muted">{{ row.code }}</span
+            ><ChatterButton :id="row.id" type="leave_request" :title="row.code" /></span
+        ></template>
         <template #cell-employee="{ row }">{{ name(row.employee) }}</template>
         <template #cell-leave_type="{ row }">
           {{ name(row.leave_type) }}

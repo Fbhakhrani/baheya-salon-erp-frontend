@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { Building2, Check, Search, X } from 'lucide-vue-next'
 import { watchDebounced } from '@vueuse/core'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -288,7 +289,10 @@ const monthLabel = (m: string | null) =>
                   }}</AppBadge>
                 </td>
                 <td class="px-4 py-2.5">
-                  {{ local(row.product.name_en, row.product.name_ar) }}
+                  <span class="inline-flex items-center gap-1">
+                    {{ local(row.product.name_en, row.product.name_ar) }}
+                    <ChatterButton :id="row.id" type="custody_item" :title="local(row.product.name_en, row.product.name_ar)" />
+                  </span>
                   <span class="block font-mono text-xs text-subtle">{{ row.product.code }}</span>
                 </td>
                 <td class="hidden px-4 py-2.5 whitespace-nowrap md:table-cell">

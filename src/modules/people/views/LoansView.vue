@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { Plus } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { http } from '@/app/http'
@@ -128,8 +129,10 @@ async function saveRepay(): Promise<void> {
       </div>
       <DataTable :rows="loans" :columns="columns" :loading="loading" :empty-text="t('hr.no_loans')">
         <template #cell-code="{ row }"
-          ><span class="font-mono text-xs text-muted">{{ row.code }}</span></template
-        >
+          ><span class="inline-flex items-center gap-1"
+            ><span class="font-mono text-xs text-muted">{{ row.code }}</span
+            ><ChatterButton :id="row.id" type="loan" :title="row.code" /></span
+        ></template>
         <template #cell-employee="{ row }">
           {{ name(row.employee) }}
           <span v-if="row.reason" class="block text-xs text-muted">{{ row.reason }}</span>

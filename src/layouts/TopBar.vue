@@ -8,6 +8,7 @@ import BrandMark from '@/layouts/BrandMark.vue'
 import LanguageSwitch from '@/layouts/LanguageSwitch.vue'
 import { navigation } from '@/layouts/navigation'
 import { useSession } from '@/modules/auth/session'
+import NotificationBell from '@/modules/chatter/NotificationBell.vue'
 
 defineEmits<{ toggleNav: [] }>()
 
@@ -87,6 +88,7 @@ async function signOut(): Promise<void> {
         <kbd class="absolute end-2 top-1/2 -translate-y-1/2 rounded bg-line px-1.5 py-0.5 text-[10px] text-muted">Ctrl K</kbd>
       </label>
       <LanguageSwitch />
+      <NotificationBell />
 
       <div ref="menu" class="relative">
         <button

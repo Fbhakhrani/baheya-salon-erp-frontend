@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { Plus, ReceiptText, Search } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -153,7 +154,11 @@ async function save(): Promise<void> {
           </thead>
           <tbody class="divide-y divide-line">
             <tr v-for="s in page?.data ?? []" :key="s.id" class="hover:bg-surface-muted/60" :class="!s.is_active ? 'opacity-60' : ''">
-              <td class="px-4 py-2.5 font-mono text-xs">{{ s.code }}</td>
+              <td class="px-4 py-2.5 font-mono text-xs">
+                <span class="inline-flex items-center gap-1"
+                  >{{ s.code }}<ChatterButton :id="s.id" type="supplier" :title="`${s.code} · ${s.name_en}`"
+                /></span>
+              </td>
               <td class="px-4 py-2.5">
                 <button type="button" class="text-start font-medium hover:underline" @click="edit(s)">
                   {{ local(s.name_en, s.name_ar) }}

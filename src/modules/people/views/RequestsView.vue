@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { computed, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
@@ -76,8 +77,10 @@ async function decide(row: HrRequest, decision: string): Promise<void> {
       </div>
       <DataTable :rows="rows" :columns="columns" :loading="loading" :empty-text="t('hr.requests.none')">
         <template #cell-code="{ row }"
-          ><span class="font-mono text-xs text-muted">{{ row.code }}</span></template
-        >
+          ><span class="inline-flex items-center gap-1"
+            ><span class="font-mono text-xs text-muted">{{ row.code }}</span
+            ><ChatterButton :id="row.id" type="hr_request" :title="row.code" /></span
+        ></template>
         <template #cell-employee="{ row }">{{ name(row.employee) }}</template>
         <template #cell-type="{ row }">{{ t(`hr.requests.types.${row.type}`) }}</template>
         <template #cell-details="{ row }"><RequestDetails :request="row" /></template>
