@@ -129,6 +129,7 @@ export interface BusinessSettings {
   costing_adjust_usage: boolean
   costing_hours_per_month: string | number
   booking_slot_minutes: number
+  booking_horizon_months?: number
   pay_before_start: boolean
   pos_booking_order?: 'staff_first' | 'time_first'
   pos_require_shift?: boolean

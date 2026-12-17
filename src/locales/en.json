@@ -410,7 +410,10 @@
       "choose_hint": "Whoever settles it chooses: write off, or charge with approval."
     },
     "refund_approval_limit": "Refunds without approval up to (SAR)",
-    "refund_approval_limit_hint": "Cashiers ask for refunds; up to this amount they are refunded at once, above it a manager approves. 0 = every refund needs approval."
+    "refund_approval_limit_hint": "Cashiers ask for refunds; up to this amount they are refunded at once, above it a manager approves. 0 = every refund needs approval.",
+    "booking_horizon": "Take bookings up to",
+    "horizon_months": "{n} months ahead",
+    "booking_horizon_hint": "How far ahead the booking calendar goes. Seasons are often booked a year or two ahead."
   },
   "services": {
     "title": "Services",
@@ -976,7 +979,10 @@
       "search_staff": "Search by name, code or job title…",
       "free_only": "Free today only ({n})",
       "staff_count": "{n} shown",
-      "show_more": "Show more ({n} left)"
+      "show_more": "Show more ({n} left)",
+      "prev_month": "Previous month",
+      "next_month": "Next month",
+      "month": "Month"
     },
     "categories": {
       "all": "All categories ({n})",

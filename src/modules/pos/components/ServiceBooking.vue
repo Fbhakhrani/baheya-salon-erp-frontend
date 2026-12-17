@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, ArrowRight, CalendarDays, Clock, Search, UserRound } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Search, UserRound } from 'lucide-vue-next'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage } from '@/app/http'
@@ -8,6 +8,7 @@ import AppDialog from '@/components/ui/AppDialog.vue'
 import AppSpinner from '@/components/ui/AppSpinner.vue'
 import { bookingsApi } from '@/modules/bookings/api'
 import { businessToday, dayTitle } from '@/modules/bookings/time'
+import { useSettings } from '@/modules/settings/store'
 import type { CartBooking } from '@/modules/pos/cart'
 import type { Availability, BookingDays, StaffRef } from '@/types/api'
 
@@ -123,6 +124,8 @@ watch(
     days.value = null
     staffId.value = props.initial?.staffId ?? null
     date.value = props.initial?.date ?? null
+    // Open on the month of the day already chosen (when changing a booking), or this month.
+    month.value = (props.initial?.date ?? businessToday(props.timezone)).slice(0, 7)
     step.value = steps.value[0] ?? 'staff'
     staffQuery.value = ''
     freeOnly.value = false
@@ -145,14 +148,52 @@ async function run(job: () => Promise<void>): Promise<void> {
   }
 }
 
+// ---------- Months: bookings are taken up to the booking horizon (a year or two ahead) ----------
+const settings = useSettings()
+void settings.load()
+/** The month shown, as YYYY-MM. */
+const month = ref(businessToday(props.timezone).slice(0, 7))
+const thisMonth = computed(() => businessToday(props.timezone).slice(0, 7))
+const horizon = computed(() => Number(settings.values?.booking_horizon_months ?? 24))
+const shiftMonth = (ym: string, by: number): string => {
+  const [y, m] = ym.split('-').map(Number) as [number, number]
+  const d = new Date(Date.UTC(y, m - 1 + by, 1))
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`
+}
+const lastMonth = computed(() => shiftMonth(thisMonth.value, horizon.value))
+const monthOptions = computed(() =>
+  Array.from({ length: horizon.value + 1 }, (_, i) => {
+    const ym = shiftMonth(thisMonth.value, i)
+    return { value: ym, label: monthTitle(ym) }
+  }),
+)
+function monthTitle(ym: string): string {
+  return new Intl.DateTimeFormat(locale.value === 'ar' ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(`${ym}-15T12:00:00Z`))
+}
+async function goMonth(ym: string): Promise<void> {
+  if (ym < thisMonth.value || ym > lastMonth.value) return
+  month.value = ym
+  await loadDays()
+}
+
 const loadDays = () =>
   run(async () => {
+    // The month shown, from today when it is this month.
+    const today = businessToday(props.timezone)
+    const first = `${month.value}-01`
+    const from = first < today ? today : first
+    const [y, m] = month.value.split('-').map(Number) as [number, number]
+    const inMonth = new Date(Date.UTC(y, m, 0)).getUTCDate()
     days.value = await bookingsApi.days({
       branch_id: props.branchId,
       service_id: props.service!.id,
       staff_member_id: props.order === 'staff_first' ? staffId.value : null,
-      from: businessToday(props.timezone),
-      days: 42,
+      from,
+      days: inMonth - Number(from.slice(8)) + 1,
       except: props.except ?? null,
       cart: props.cart ?? null,
     })
@@ -370,6 +411,34 @@ const stepTitle = computed(
 
       <!-- Day -->
       <div v-else-if="step === 'date'">
+        <div class="mb-2 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            class="grid size-9 place-items-center rounded-lg border border-line hover:border-primary disabled:opacity-40"
+            :disabled="month <= thisMonth || loading"
+            :aria-label="t('pos.booking.prev_month')"
+            @click="goMonth(shiftMonth(month, -1))"
+          >
+            <ChevronLeft class="size-4 rtl:rotate-180" />
+          </button>
+          <select
+            :value="month"
+            class="h-9 min-w-44 rounded-lg border border-line bg-surface px-3 text-center text-sm font-medium"
+            :aria-label="t('pos.booking.month')"
+            @change="goMonth(($event.target as HTMLSelectElement).value)"
+          >
+            <option v-for="o in monthOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+          </select>
+          <button
+            type="button"
+            class="grid size-9 place-items-center rounded-lg border border-line hover:border-primary disabled:opacity-40"
+            :disabled="month >= lastMonth || loading"
+            :aria-label="t('pos.booking.next_month')"
+            @click="goMonth(shiftMonth(month, 1))"
+          >
+            <ChevronRight class="size-4 rtl:rotate-180" />
+          </button>
+        </div>
         <div class="grid grid-cols-7 gap-1 text-center text-[11px] text-muted">
           <span v-for="w in weekdays" :key="w" class="py-1">{{ w }}</span>
         </div>

@@ -34,6 +34,7 @@ const form = reactive<{
   custody_loss_handling: 'write_off' | 'deduct' | 'choose'
   costing_hours_per_month: string
   booking_slot_minutes: number
+  booking_horizon_months: number
   pay_before_start: boolean
   pos_booking_order: 'staff_first' | 'time_first'
   gift_card_months: number
@@ -50,6 +51,7 @@ const form = reactive<{
   custody_loss_handling: 'choose',
   costing_hours_per_month: '208',
   booking_slot_minutes: 15,
+  booking_horizon_months: 24,
   pay_before_start: true,
   pos_booking_order: 'staff_first',
   gift_card_months: 12,
@@ -70,6 +72,7 @@ onMounted(async () => {
     vat_rate: String(values.vat_rate),
     costing_hours_per_month: String(values.costing_hours_per_month),
     booking_slot_minutes: Number(values.booking_slot_minutes ?? 15),
+    booking_horizon_months: Number(values.booking_horizon_months ?? 24),
     pay_before_start: values.pay_before_start ?? true,
     pos_booking_order: values.pos_booking_order ?? 'staff_first',
     gift_card_months: Number(values.gift_card_months ?? 12),
@@ -197,6 +200,13 @@ async function save(): Promise<void> {
             <option v-for="m in [5, 10, 15, 20, 30, 60]" :key="m" :value="m">{{ t('bookings.duration_m', { m }) }}</option>
           </select>
           <span class="mt-1.5 block text-xs text-muted">{{ t('settings.slot_hint') }}</span>
+        </label>
+        <label class="mt-4 block">
+          <span class="mb-1.5 block text-sm font-medium text-ink-soft">{{ t('settings.booking_horizon') }}</span>
+          <select v-model.number="form.booking_horizon_months" class="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm">
+            <option v-for="m in [3, 6, 12, 18, 24, 36, 48, 60]" :key="m" :value="m">{{ t('settings.horizon_months', { n: m }) }}</option>
+          </select>
+          <span class="mt-1.5 block text-xs text-muted">{{ t('settings.booking_horizon_hint') }}</span>
         </label>
         <label class="mt-4 block">
           <span class="mb-1.5 block text-sm font-medium text-ink-soft">{{ t('settings.pos_booking_order') }}</span>
