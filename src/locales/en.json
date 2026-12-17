@@ -56,7 +56,8 @@
     "archived": "Archived",
     "back": "Back",
     "clear": "Clear",
-    "not_set": "Not set"
+    "not_set": "Not set",
+    "done": "Done"
   },
   "clients": {
     "title": "Clients",
@@ -413,7 +414,14 @@
     "refund_approval_limit_hint": "Cashiers ask for refunds; up to this amount they are refunded at once, above it a manager approves. 0 = every refund needs approval.",
     "booking_horizon": "Take bookings up to",
     "horizon_months": "{n} months ahead",
-    "booking_horizon_hint": "How far ahead the booking calendar goes. Seasons are often booked a year or two ahead."
+    "booking_horizon_hint": "How far ahead the booking calendar goes. Seasons are often booked a year or two ahead.",
+    "till_title": "Closing the register",
+    "till_blind_close": "Blind close",
+    "till_blind_close_hint": "Cashiers count the till without seeing what the system expects; the figures show after closing.",
+    "till_review_all": "A supervisor reviews every closing",
+    "till_review_all_hint": "Off: only closings with a difference above the tolerance wait for review.",
+    "till_tolerance": "Difference allowed (SAR)",
+    "till_tolerance_hint": "Per way of paying. Above it the cashier must explain and a supervisor reviews."
   },
   "services": {
     "title": "Services",
@@ -1358,7 +1366,36 @@
     },
     "all": "All shifts",
     "empty": "No shifts yet.",
-    "opening_float": "Opening float"
+    "opening_float": "Opening float",
+    "approve": "Approve",
+    "flag": "Flag for follow-up",
+    "approved_toast": "Closing approved.",
+    "flagged_toast": "Closing flagged for follow-up.",
+    "batch_reference": "Batch / settlement no.",
+    "blind_hint": "Count the till first: the expected amounts are shown after you close.",
+    "close_intro_blind": "Count the cash in the drawer, and take each terminal's or portal's total for this shift. The system shows what it expected once you close.",
+    "close_intro_method": "Count the cash, and check each way of paying against its terminal or portal total.",
+    "closing_by_method": "Closing by way of paying",
+    "count_by_notes": "Count notes and coins",
+    "counted": "Counted",
+    "expected": "Expected",
+    "difference_hint": "If anything is different, say why",
+    "invoices_count": "Invoices",
+    "refunds_count": "Credit notes",
+    "method": "Way of paying",
+    "terminal_total": "Card terminal total (settlement)",
+    "portal_total": "Total in its portal or report",
+    "review": "Review",
+    "review_title": "Supervisor review",
+    "review_note_hint": "Note (needed to flag)",
+    "reviewed_approved": "Approved by {name}",
+    "reviewed_flagged": "Flagged by {name}",
+    "reviews": {
+      "all": "Every review",
+      "pending": "To review",
+      "approved": "Approved",
+      "flagged": "Flagged"
+    }
   },
   "reports": {
     "title": "Reports",
@@ -3142,6 +3179,7 @@
       "amazon": "Back through Amazon Payment Services (Accounts)",
       "stc_pay": "Back through STC Pay (Accounts)"
     },
-    "subtitle_accounts": "Card, Tabby, Tamara, Amazon, STC Pay and bank refunds, and cash refunds the branch could not pay. Approve, refund through the provider or the bank, then record it."
+    "subtitle_accounts": "Card, Tabby, Tamara, Amazon, STC Pay and bank refunds, and cash refunds the branch could not pay. Approve, refund through the provider or the bank, then record it.",
+    "wallet_client": "A walk-in has no wallet yet: choose the client (or add her) to refund to her wallet."
   }
 }

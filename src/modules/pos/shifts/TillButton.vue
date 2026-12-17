@@ -6,9 +6,9 @@ import { errorMessage, validationErrors } from '@/app/http'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppInput from '@/components/ui/AppInput.vue'
-import AppTextarea from '@/components/ui/AppTextarea.vue'
 import { useToast } from '@/composables/useToast'
-import { shiftsApi, type CashShift } from './api'
+import { shiftsApi, type CashShift, type ClosePayload } from './api'
+import CloseRegister from './CloseRegister.vue'
 import ShiftSummary from './ShiftSummary.vue'
 
 /**
@@ -22,7 +22,10 @@ const toast = useToast()
 
 const shift = ref<CashShift | null>(null)
 const open = ref(false)
-const mode = ref<'view' | 'in' | 'out' | 'close'>('view')
+const mode = ref<'view' | 'in' | 'out' | 'close' | 'done'>('view')
+const closer = ref<{ payload: () => ClosePayload; ready: boolean } | null>(null)
+const closeErrors = ref<Record<string, string>>({})
+const closed = ref<CashShift | null>(null)
 const amount = ref<string | number | null>('')
 const reason = ref('')
 const notes = ref('')
@@ -38,6 +41,8 @@ defineExpose({ load })
 
 async function show(): Promise<void> {
   mode.value = 'view'
+  closed.value = null
+  closeErrors.value = {}
   amount.value = shift.value ? '' : 0
   reason.value = ''
   notes.value = ''
@@ -78,11 +83,29 @@ function move(): Promise<void> {
   }, t('shifts.recorded'))
 }
 
-function close(): Promise<void> {
-  return run(async () => {
-    if (shift.value) await shiftsApi.close(shift.value.id, Number(amount.value || 0), notes.value || null)
-    open.value = false
-  }, t('shifts.closed'))
+function finish(): void {
+  open.value = false
+  mode.value = 'view'
+}
+
+/** Closes the register, then shows what was found against what was expected. */
+async function close(): Promise<void> {
+  if (!shift.value || !closer.value) return
+  saving.value = true
+  error.value = ''
+  closeErrors.value = {}
+  try {
+    closed.value = await shiftsApi.close(shift.value.id, closer.value.payload())
+    toast.success(t('shifts.closed'))
+    await load()
+    mode.value = 'done'
+  } catch (e) {
+    const invalid = validationErrors(e)
+    if (invalid) closeErrors.value = Object.fromEntries(Object.entries(invalid.errors).map(([k, v]) => [k, v[0] ?? '']))
+    error.value = invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong'))
+  } finally {
+    saving.value = false
+  }
 }
 </script>
 
@@ -91,8 +114,21 @@ function close(): Promise<void> {
     {{ shift ? t('shifts.till', { code: shift.code }) : t('shifts.open_till') }}
   </AppButton>
 
-  <AppDialog v-model:open="open" :title="shift ? t('shifts.till', { code: shift.code }) : t('shifts.open_till')">
-    <template v-if="!shift">
+  <AppDialog
+    v-model:open="open"
+    :size="mode === 'close' ? 'lg' : 'md'"
+    :title="
+      shift
+        ? t('shifts.till', { code: shift.code })
+        : closed && mode === 'done'
+          ? t('shifts.till', { code: closed.code })
+          : t('shifts.open_till')
+    "
+  >
+    <template v-if="mode === 'done' && closed">
+      <ShiftSummary :shift="closed" />
+    </template>
+    <template v-else-if="!shift">
       <p class="mb-4 text-sm text-ink-soft">{{ t('shifts.open_intro') }}</p>
       <AppInput v-model="amount" type="number" min="0" step="0.01" :label="t('shifts.opening_cash')" required />
     </template>
@@ -115,17 +151,16 @@ function close(): Promise<void> {
     </template>
 
     <template v-else>
-      <p class="mb-4 text-sm text-ink-soft">{{ t('shifts.close_intro') }}</p>
-      <div class="grid gap-3">
-        <AppInput v-model="amount" type="number" min="0" step="0.01" :label="t('shifts.counted_cash')" required />
-        <AppTextarea v-model="notes" :label="t('shifts.notes')" />
-      </div>
+      <CloseRegister ref="closer" :shift="shift" :errors="closeErrors" />
     </template>
 
     <p v-if="error" class="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{{ error }}</p>
 
     <template #footer>
-      <template v-if="!shift">
+      <template v-if="mode === 'done'">
+        <AppButton variant="primary" @click="finish">{{ t('common.done') }}</AppButton>
+      </template>
+      <template v-else-if="!shift">
         <AppButton @click="open = false">{{ t('common.cancel') }}</AppButton>
         <AppButton variant="primary" :loading="saving" @click="start">{{ t('shifts.open_till') }}</AppButton>
       </template>
@@ -139,7 +174,7 @@ function close(): Promise<void> {
         <AppButton
           :variant="mode === 'close' ? 'danger' : 'primary'"
           :loading="saving"
-          :disabled="mode !== 'close' && (!Number(amount) || !reason.trim())"
+          :disabled="mode === 'close' ? !closer?.ready : !Number(amount) || !reason.trim()"
           @click="mode === 'close' ? close() : move()"
           >{{ mode === 'close' ? t('shifts.close_till') : t('common.save') }}</AppButton
         >

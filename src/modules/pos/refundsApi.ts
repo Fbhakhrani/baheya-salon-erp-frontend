@@ -73,7 +73,7 @@ export const refundsApi = {
     reason: string,
     refundTo: 'original' | 'cash' | 'wallet',
     lines?: { line_id: string; quantity: number }[],
-    extra: Partial<BankDetails> & { no_cash?: boolean } = {},
+    extra: Partial<BankDetails> & { no_cash?: boolean; client_id?: string | null } = {},
   ): Promise<{ request: RefundRequest; credit_note: Invoice | null }> {
     const { data } = await http.post<{ request: RefundRequest; credit_note: Invoice | null }>(`/invoices/${invoiceId}/refund-requests`, {
       reason,

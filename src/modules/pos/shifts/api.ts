@@ -1,19 +1,42 @@
 import { http } from '@/app/http'
 
+/** A shift's figures. In a blind close the cashier sees no money figures (null) until she has counted. */
 export interface ShiftTotals {
   invoices: number
   credit_notes: number
-  sales: string
-  refunds: string
-  discounts: string
-  vat: string
-  by_method: Record<string, string>
-  change_given: string
+  sales: string | null
+  refunds: string | null
+  discounts: string | null
+  vat: string | null
+  by_method: Record<string, string | null>
+  change_given: string | null
   cash_in: string
   cash_out: string
   opening_cash: string
-  expected_cash: string
+  expected_cash: string | null
 }
+
+/** One way of paying, checked at closing. */
+export interface ShiftCount {
+  expected: string
+  counted: string
+  difference: string
+  reference: string | null
+}
+
+export type ReviewStatus = 'pending' | 'approved' | 'flagged'
+
+export interface ClosePayload {
+  counted_cash?: number | null
+  denominations?: Record<string, number> | null
+  counts: Record<string, { counted: number | null; reference: string | null }>
+  notes: string | null
+}
+
+/** Saudi notes and coins, in SAR. */
+export const DENOMINATIONS = ['500', '200', '100', '50', '20', '10', '5', '2', '1', '0.5', '0.25', '0.1', '0.05']
+/** Ways of paying not counted at the till. */
+export const NOT_COUNTED = ['cash', 'wallet', 'gift_card']
 
 export interface CashMovement {
   id: string
@@ -40,6 +63,13 @@ export interface CashShift {
   notes: string | null
   totals: ShiftTotals | null
   movements?: CashMovement[]
+  blind: boolean
+  counts: Record<string, ShiftCount> | null
+  denominations: Record<string, number> | null
+  review_status: ReviewStatus | null
+  reviewed_by: { id: string; name: string } | null
+  reviewed_at: string | null
+  review_note: string | null
 }
 
 export interface Page<T> {
@@ -60,11 +90,16 @@ export const shiftsApi = {
   async move(id: string, kind: 'in' | 'out', amount: number, reason: string): Promise<void> {
     await http.post(`/pos/shifts/${id}/movements`, { kind, amount, reason })
   },
-  async close(id: string, countedCash: number, notes: string | null): Promise<CashShift> {
-    const { data } = await http.post<CashShift>(`/pos/shifts/${id}/close`, { counted_cash: countedCash, notes })
+  /** Closes the register: cash (or its notes and coins) and every other way of paying, each counted. */
+  async close(id: string, payload: ClosePayload): Promise<CashShift> {
+    const { data } = await http.post<CashShift>(`/pos/shifts/${id}/close`, payload)
     return data
   },
-  async list(params: { page?: number; branch_id?: string; status?: string }): Promise<Page<CashShift>> {
+  async review(id: string, decision: 'approve' | 'flag', note: string | null): Promise<CashShift> {
+    const { data } = await http.post<CashShift>(`/shifts/${id}/review`, { decision, note })
+    return data
+  },
+  async list(params: { page?: number; branch_id?: string; status?: string; review?: string }): Promise<Page<CashShift>> {
     const { data } = await http.get<Page<CashShift>>('/shifts', { params })
     return data
   },

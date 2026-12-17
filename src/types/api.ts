@@ -135,6 +135,9 @@ export interface BusinessSettings {
   pos_require_shift?: boolean
   gift_card_months: number
   refund_approval_limit?: number | string
+  till_blind_close?: boolean
+  till_tolerance?: number | string
+  till_review_all?: boolean
   inventory_issue_materials?: boolean
   materials_before_done?: boolean
 }

@@ -2,7 +2,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
@@ -17,19 +17,28 @@ const format = useFormat()
 
 const page = ref(1)
 const status = ref('')
+const review = ref(String(useRoute().query.review ?? ''))
+const reviewTone = { pending: 'warning', approved: 'success', flagged: 'danger' } as const
+/** The difference over every way of paying, from the closing counts (the cash only for older shifts). */
+const totalDifference = (s: CashShift): string | null =>
+  s.counts
+    ? Object.values(s.counts)
+        .reduce((sum, c) => sum + Number(c.difference), 0)
+        .toFixed(2)
+    : s.difference
 const result = ref<Page<CashShift> | null>(null)
 const loading = ref(false)
 
 async function load(): Promise<void> {
   loading.value = true
   try {
-    result.value = await shiftsApi.list({ page: page.value, status: status.value || undefined })
+    result.value = await shiftsApi.list({ page: page.value, status: status.value || undefined, review: review.value || undefined })
   } finally {
     loading.value = false
   }
 }
 onMounted(load)
-watch(status, () => {
+watch([status, review], () => {
   page.value = 1
   void load()
 })
@@ -49,6 +58,12 @@ const tone = (d: string | null): 'success' | 'warning' | 'danger' =>
           <option value="open">{{ t('shifts.statuses.open') }}</option>
           <option value="closed">{{ t('shifts.statuses.closed') }}</option>
         </select>
+        <select v-model="review" class="h-10 rounded-lg border border-line bg-surface px-3 text-sm" :aria-label="t('shifts.review')">
+          <option value="">{{ t('shifts.reviews.all') }}</option>
+          <option value="pending">{{ t('shifts.reviews.pending') }}</option>
+          <option value="flagged">{{ t('shifts.reviews.flagged') }}</option>
+          <option value="approved">{{ t('shifts.reviews.approved') }}</option>
+        </select>
         <AppButton :to="{ name: 'pos' }">{{ t('nav.pos') }}</AppButton>
       </template>
     </PageHeader>
@@ -64,6 +79,7 @@ const tone = (d: string | null): 'success' | 'warning' | 'danger' =>
               <th class="hidden px-4 py-3 text-end font-medium lg:table-cell">{{ t('shifts.expected_cash') }}</th>
               <th class="hidden px-4 py-3 text-end font-medium lg:table-cell">{{ t('shifts.counted_cash') }}</th>
               <th class="px-4 py-3 text-end font-medium">{{ t('shifts.difference') }}</th>
+              <th class="hidden px-4 py-3 text-end font-medium sm:table-cell">{{ t('shifts.review') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">
@@ -85,11 +101,14 @@ const tone = (d: string | null): 'success' | 'warning' | 'danger' =>
               </td>
               <td class="px-4 py-3 text-end">
                 <AppBadge v-if="s.status === 'open'" tone="info">{{ t('shifts.statuses.open') }}</AppBadge>
-                <AppBadge v-else :tone="tone(s.difference)">{{ format.money(s.difference ?? 0) }}</AppBadge>
+                <AppBadge v-else :tone="tone(totalDifference(s))">{{ format.money(totalDifference(s) ?? 0) }}</AppBadge>
+              </td>
+              <td class="hidden px-4 py-3 text-end sm:table-cell">
+                <AppBadge v-if="s.review_status" :tone="reviewTone[s.review_status]">{{ t(`shifts.reviews.${s.review_status}`) }}</AppBadge>
               </td>
             </tr>
             <tr v-if="!loading && !result?.data.length">
-              <td colspan="7" class="px-4 py-10 text-center text-ink-soft">{{ t('shifts.empty') }}</td>
+              <td colspan="8" class="px-4 py-10 text-center text-ink-soft">{{ t('shifts.empty') }}</td>
             </tr>
           </tbody>
         </table>

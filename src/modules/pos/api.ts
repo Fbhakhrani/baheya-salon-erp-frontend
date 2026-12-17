@@ -182,8 +182,14 @@ export const posApi = {
     reason: string,
     refundTo: 'original' | 'cash' | 'wallet',
     lines?: { line_id: string; quantity: number }[],
+    clientId?: string | null,
   ): Promise<Invoice> {
-    const { data } = await http.post<Invoice>(`/invoices/${id}/refund`, { reason, refund_to: refundTo, lines })
+    const { data } = await http.post<Invoice>(`/invoices/${id}/refund`, {
+      reason,
+      refund_to: refundTo,
+      lines,
+      client_id: clientId ?? undefined,
+    })
     return data
   },
 }

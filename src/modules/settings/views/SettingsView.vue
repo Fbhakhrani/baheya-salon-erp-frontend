@@ -40,6 +40,9 @@ const form = reactive<{
   gift_card_months: number
   pos_require_shift: boolean
   refund_approval_limit: string
+  till_blind_close: boolean
+  till_tolerance: string
+  till_review_all: boolean
 }>({
   commission_type: 'percent',
   commission_value: '0',
@@ -57,6 +60,9 @@ const form = reactive<{
   gift_card_months: 12,
   pos_require_shift: false,
   refund_approval_limit: '0',
+  till_blind_close: true,
+  till_tolerance: '0',
+  till_review_all: false,
 })
 
 /** Branch running costs, edited here because they only matter for costing. */
@@ -78,6 +84,9 @@ onMounted(async () => {
     gift_card_months: Number(values.gift_card_months ?? 12),
     pos_require_shift: Boolean(values.pos_require_shift ?? false),
     refund_approval_limit: String(values.refund_approval_limit ?? 0),
+    till_blind_close: Boolean(values.till_blind_close ?? true),
+    till_tolerance: String(values.till_tolerance ?? 0),
+    till_review_all: Boolean(values.till_review_all ?? false),
   })
   branches.value = branchList.data.data
   for (const branch of branches.value) {
@@ -246,6 +255,30 @@ async function save(): Promise<void> {
             dir="ltr"
             :label="t('settings.refund_approval_limit')"
             :hint="t('settings.refund_approval_limit_hint')"
+          />
+        </div>
+        <p class="mt-5 text-sm font-medium text-ink">{{ t('settings.till_title') }}</p>
+        <AppCheckbox
+          v-model="form.till_blind_close"
+          class="mt-2"
+          :label="t('settings.till_blind_close')"
+          :description="t('settings.till_blind_close_hint')"
+        />
+        <AppCheckbox
+          v-model="form.till_review_all"
+          class="mt-3"
+          :label="t('settings.till_review_all')"
+          :description="t('settings.till_review_all_hint')"
+        />
+        <div class="mt-3 max-w-xs">
+          <AppInput
+            v-model="form.till_tolerance"
+            type="number"
+            min="0"
+            step="0.5"
+            dir="ltr"
+            :label="t('settings.till_tolerance')"
+            :hint="t('settings.till_tolerance_hint')"
           />
         </div>
       </AppCard>

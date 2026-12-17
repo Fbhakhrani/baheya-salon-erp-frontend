@@ -15,6 +15,9 @@ import { useSession } from '@/modules/auth/session'
 import { posApi } from '@/modules/pos/api'
 import { AUTOMATIC, PROVIDERS, refundsApi, type BankDetails, type RefundRequest } from '@/modules/pos/refundsApi'
 import BankFields from '@/modules/pos/refunds/BankFields.vue'
+import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
+import type { NewClient, PickedClient } from '@/modules/bookings/types'
+import { clientsApi } from '@/modules/clients/api'
 import RefundActions from '@/modules/pos/refunds/RefundActions.vue'
 import InvoiceReceipt from '@/modules/pos/components/InvoiceReceipt.vue'
 import ZatcaPanel from '@/modules/zatca/components/ZatcaPanel.vue'
@@ -59,6 +62,8 @@ function startRefund(): void {
   error.value = ''
   refundTo.value = 'original'
   noCash.value = false
+  walletPick.value = null
+  walletNew.value = null
   bank.value = { bank_name: '', account_holder: '', iban: '', account_number: '' }
   bankErrors.value = {}
   refunding.value = true
@@ -98,6 +103,29 @@ const needsBank = computed(() => toAccounts.value && outMethods.value.some((m) =
 const direct = computed(() => isAccounts.value || (canRefund.value && !toAccounts.value))
 const through = (m: string): string => (m === 'cash' && !noCash.value ? 'till' : PROVIDERS.includes(m) ? m : 'bank_transfer')
 
+// ---------- To a wallet: a walk-in's refund goes to the client the cashier picks (or adds) ----------
+const walletPick = ref<PickedClient | null>(null)
+const walletNew = ref<NewClient | null>(null)
+const needsWalletClient = computed(() => refundTo.value === 'wallet' && !invoice.value?.client)
+const walletReady = computed(
+  () => !needsWalletClient.value || !!walletPick.value || (!!walletNew.value?.first_name?.trim() && !!walletNew.value?.mobile?.trim()),
+)
+async function walletClient(): Promise<string | null> {
+  if (!needsWalletClient.value) return null
+  if (walletPick.value) return walletPick.value.id
+  if (walletNew.value) {
+    const created = await clientsApi.create({
+      first_name: walletNew.value.first_name,
+      last_name: walletNew.value.last_name,
+      mobile: walletNew.value.mobile,
+    })
+    walletPick.value = created
+    walletNew.value = null
+    return created.id
+  }
+  return null
+}
+
 async function loadRequest(): Promise<void> {
   if (invoice.value?.type !== 'invoice' || !(canRefund.value || canAsk.value || isAccounts.value)) return
   const list = await refundsApi.list({ invoice_id: props.id, status: 'open' })
@@ -133,7 +161,9 @@ async function refund(): Promise<void> {
     if (!direct.value) {
       // Asked for: at the branch refunded at once up to the limit; otherwise approved first.
       bankErrors.value = {}
+      const clientId = await walletClient()
       const asked = await refundsApi.ask(props.id, reason.value, refundTo.value, lines, {
+        client_id: clientId,
         no_cash: noCash.value,
         ...(needsBank.value ? bank.value : {}),
       })
@@ -147,7 +177,7 @@ async function refund(): Promise<void> {
       }
       return
     }
-    const note = await posApi.refund(props.id, reason.value, refundTo.value, lines)
+    const note = await posApi.refund(props.id, reason.value, refundTo.value, lines, await walletClient())
     toast.success(t('pos.refunded_as', { code: note.code }))
     refunding.value = false
     await router.push({ name: 'invoice', params: { id: note.id } })
@@ -273,16 +303,14 @@ async function refund(): Promise<void> {
           :key="option"
           class="mb-1.5 flex cursor-pointer items-center gap-2 text-sm"
         >
-          <input
-            v-model="refundTo"
-            type="radio"
-            :value="option"
-            class="accent-primary"
-            :disabled="option === 'wallet' && !invoice?.client"
-          />
+          <input v-model="refundTo" type="radio" :value="option" class="accent-primary" />
           {{ t(`pos.refund_options.${option}`) }}
         </label>
       </fieldset>
+      <div v-if="needsWalletClient" class="mt-3 grid gap-2">
+        <p class="text-xs text-ink-soft">{{ t('refunds.wallet_client') }}</p>
+        <ClientPicker v-model:client="walletPick" v-model:new-client="walletNew" />
+      </div>
       <div v-if="outMethods.length" class="mt-4 rounded-lg border border-line p-3 text-sm">
         <p class="mb-1.5 font-medium text-ink-soft">{{ t('refunds.how_back') }}</p>
         <ul class="space-y-1">
@@ -310,7 +338,7 @@ async function refund(): Promise<void> {
       <p v-if="error" class="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{{ error }}</p>
       <template #footer>
         <AppButton @click="refunding = false">{{ t('common.cancel') }}</AppButton>
-        <AppButton variant="danger" :loading="saving" :disabled="!reason.trim()" @click="refund">{{
+        <AppButton variant="danger" :loading="saving" :disabled="!reason.trim() || !walletReady" @click="refund">{{
           direct || (!toAccounts && amount <= limit) ? t('pos.refund') : t('refunds.ask')
         }}</AppButton>
       </template>
