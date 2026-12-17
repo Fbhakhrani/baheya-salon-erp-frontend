@@ -23,6 +23,7 @@
     "dayjs": "^1.11.23",
     "docx-preview": "^0.4.1",
     "lucide-vue-next": "^1.0.0",
+    "pdfjs-dist": "^6.5.438",
     "pinia": "^4.1.0",
     "qrcode": "^1.5.4",
     "read-excel-file": "^9.3.29",

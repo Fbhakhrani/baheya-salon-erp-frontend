@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onKeyStroke } from '@vueuse/core'
-import { ChevronLeft, ChevronRight, Download, ExternalLink, FileText, X } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Download, FileText, X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -15,7 +15,6 @@ const format = useFormat()
 
 const file = computed(() => filePreview.file)
 const kind = computed(() => (file.value ? previewKind(file.value.name) : 'none'))
-const index = computed(() => filePreview.list.findIndex((f) => f.id === file.value?.id))
 
 const url = ref<string | null>(null)
 const text = ref('')
@@ -25,10 +24,60 @@ const sheet = ref(0)
 const loading = ref(false)
 const failed = ref(false)
 const word = useTemplateRef<HTMLDivElement>('word')
+const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
+const body = useTemplateRef<HTMLDivElement>('body')
+
+// PDFs: the page alone, one at a time, fitted to the pane.
+type PdfDoc = { numPages: number; getPage: (n: number) => Promise<PdfPage>; destroy: () => Promise<void> }
+type PdfPage = {
+  getViewport: (o: { scale: number }) => { width: number; height: number }
+  render: (o: { canvas: HTMLCanvasElement; viewport: { width: number; height: number } }) => { promise: Promise<void> }
+}
+const pdf = shallowRef<PdfDoc | null>(null)
+const page = ref(1)
+const pages = ref(0)
+
+async function openPdf(blob: Blob): Promise<void> {
+  const lib = await import('pdfjs-dist')
+  if (!lib.GlobalWorkerOptions.workerPort) {
+    const { default: PdfWorker } = await import('pdfjs-dist/build/pdf.worker.min.mjs?worker')
+    lib.GlobalWorkerOptions.workerPort = new PdfWorker()
+  }
+  pdf.value = (await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise) as unknown as PdfDoc
+  pages.value = pdf.value.numPages
+  page.value = 1
+}
+
+async function drawPage(): Promise<void> {
+  const doc = pdf.value
+  await nextTick()
+  if (!doc || !canvas.value || !body.value) return
+  const p = await doc.getPage(page.value)
+  const base = p.getViewport({ scale: 1 })
+  const width = Math.max(200, body.value.clientWidth - 32)
+  const ratio = window.devicePixelRatio || 1
+  const viewport = p.getViewport({ scale: (width / base.width) * ratio })
+  canvas.value.width = viewport.width
+  canvas.value.height = viewport.height
+  canvas.value.style.width = `${viewport.width / ratio}px`
+  await p.render({ canvas: canvas.value, viewport }).promise
+}
+
+// Draw once the page is on screen (after the loading message), and on every page turn.
+watch([pdf, page, loading], () => {
+  if (!loading.value) void drawPage()
+})
+
+function turn(step: number): void {
+  page.value = Math.min(pages.value, Math.max(1, page.value + step))
+}
 
 function release(): void {
   if (url.value) URL.revokeObjectURL(url.value)
   url.value = null
+  void pdf.value?.destroy()
+  pdf.value = null
+  pages.value = 0
 }
 
 function parseCsv(source: string): string[][] {
@@ -72,7 +121,8 @@ async function load(f: ChatterFile | null): Promise<void> {
   try {
     const blob = await chatterApi.blob(f)
     const k = previewKind(f.name)
-    if (k === 'image' || k === 'pdf') url.value = URL.createObjectURL(blob)
+    if (k === 'image') url.value = URL.createObjectURL(blob)
+    else if (k === 'pdf') await openPdf(blob)
     else if (k === 'text') text.value = (await blob.text()).slice(0, 500_000)
     else if (k === 'csv') rows.value = parseCsv(await blob.text())
     else if (k === 'excel') {
@@ -115,21 +165,14 @@ function cell(v: string | number | boolean | Date | null | undefined): string {
   return String(v)
 }
 
-function go(step: number): void {
-  const list = filePreview.list
-  if (list.length < 2) return
-  filePreview.file = list[(index.value + step + list.length) % list.length] ?? null
-}
-
-function openTab(): void {
-  if (url.value) window.open(url.value, '_blank', 'noopener')
-}
+onKeyStroke('PageDown', () => pdf.value && turn(1))
+onKeyStroke('PageUp', () => pdf.value && turn(-1))
 
 onKeyStroke('Escape', () => {
   if (file.value) closePreview()
 })
-onKeyStroke('ArrowRight', () => file.value && go(1))
-onKeyStroke('ArrowLeft', () => file.value && go(-1))
+onKeyStroke('ArrowRight', () => pdf.value && turn(1))
+onKeyStroke('ArrowLeft', () => pdf.value && turn(-1))
 </script>
 
 <template>
@@ -145,37 +188,8 @@ onKeyStroke('ArrowLeft', () => file.value && go(-1))
         <p class="truncate text-sm font-semibold" :title="file.name">{{ file.name }}</p>
         <p class="truncate text-[11px] text-muted">
           {{ fileSize(file.size) }}<template v-if="file.user"> · {{ file.user }}</template> · {{ format.date(file.at) }}
-          <template v-if="filePreview.list.length > 1"> · {{ index + 1 }} / {{ filePreview.list.length }}</template>
         </p>
       </div>
-      <template v-if="filePreview.list.length > 1">
-        <button
-          type="button"
-          class="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-muted"
-          :aria-label="t('common.previous')"
-          @click="go(-1)"
-        >
-          <ChevronLeft class="size-4 rtl:rotate-180" />
-        </button>
-        <button
-          type="button"
-          class="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-muted"
-          :aria-label="t('common.next')"
-          @click="go(1)"
-        >
-          <ChevronRight class="size-4 rtl:rotate-180" />
-        </button>
-      </template>
-      <button
-        v-if="url"
-        type="button"
-        class="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-muted"
-        :aria-label="t('chatter.open_new_tab')"
-        :title="t('chatter.open_new_tab')"
-        @click="openTab"
-      >
-        <ExternalLink class="size-4" />
-      </button>
       <button
         type="button"
         class="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-muted"
@@ -195,7 +209,7 @@ onKeyStroke('ArrowLeft', () => file.value && go(-1))
       </button>
     </header>
 
-    <div class="relative min-h-0 flex-1 overflow-auto bg-surface-muted">
+    <div ref="body" class="relative min-h-0 flex-1 overflow-auto bg-surface-muted">
       <p v-if="loading" class="py-16 text-center text-sm text-muted">{{ t('common.loading') }}</p>
 
       <div v-else-if="failed || kind === 'none'" class="flex flex-col items-center gap-3 px-6 py-16 text-center">
@@ -205,10 +219,12 @@ onKeyStroke('ArrowLeft', () => file.value && go(-1))
       </div>
 
       <div v-else-if="kind === 'image' && url" class="flex min-h-full items-center justify-center p-4">
-        <img :src="url" :alt="file.name" class="max-h-full max-w-full cursor-zoom-in rounded shadow" @click="openTab" />
+        <img :src="url" :alt="file.name" class="max-h-full max-w-full rounded shadow" />
       </div>
 
-      <iframe v-else-if="kind === 'pdf' && url" :src="url" :title="file.name" class="h-full w-full border-0 bg-white" />
+      <div v-else-if="kind === 'pdf' && pdf" class="flex justify-center p-4">
+        <canvas ref="canvas" class="bg-white shadow" :aria-label="file.name" />
+      </div>
 
       <pre v-else-if="kind === 'text'" class="m-0 p-4 font-mono text-xs whitespace-pre-wrap" dir="auto">{{ text }}</pre>
 
@@ -241,6 +257,28 @@ onKeyStroke('ArrowLeft', () => file.value && go(-1))
 
       <div v-show="kind === 'word' && !loading && !failed" ref="word" class="docx-host" />
     </div>
+
+    <footer v-if="kind === 'pdf' && pages > 0" class="flex shrink-0 items-center justify-center gap-2 border-t border-line px-3 py-2">
+      <button
+        type="button"
+        class="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-surface-muted disabled:opacity-40"
+        :disabled="page <= 1"
+        :aria-label="t('chatter.previous_page')"
+        @click="turn(-1)"
+      >
+        <ChevronLeft class="size-4 rtl:rotate-180" />
+      </button>
+      <span class="min-w-24 text-center text-sm tabular-nums">{{ t('chatter.page_of', { page, pages }) }}</span>
+      <button
+        type="button"
+        class="grid size-8 place-items-center rounded-md text-ink-soft hover:bg-surface-muted disabled:opacity-40"
+        :disabled="page >= pages"
+        :aria-label="t('chatter.next_page')"
+        @click="turn(1)"
+      >
+        <ChevronRight class="size-4 rtl:rotate-180" />
+      </button>
+    </footer>
   </section>
 </template>
 

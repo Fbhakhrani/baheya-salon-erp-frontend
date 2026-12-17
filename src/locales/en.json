@@ -3275,6 +3275,9 @@
     "open_new_tab": "Open in a new tab",
     "download": "Download",
     "no_preview": "This kind of file can't be shown here. Download it to open it.",
-    "preview_failed": "The file could not be shown. Download it to open it."
+    "preview_failed": "The file could not be shown. Download it to open it.",
+    "page_of": "Page {page} of {pages}",
+    "previous_page": "Previous page",
+    "next_page": "Next page"
   }
 }
