@@ -45,6 +45,7 @@ const form = reactive<ProductInput>({
   purchase_unit_en: '',
   purchase_unit_ar: '',
   purchase_factor: '1',
+  kind: 'consumable',
   used_in_services: true,
   sold_to_clients: false,
   sale_price: null,
@@ -255,6 +256,21 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
 
         <AppCard :title="t('inventory.use')">
           <div class="space-y-3">
+            <fieldset class="space-y-2">
+              <legend class="mb-1 text-sm font-medium text-ink">{{ t('custody.kind') }}</legend>
+              <label
+                v-for="k in ['consumable', 'custody'] as const"
+                :key="k"
+                class="flex cursor-pointer gap-3 rounded-lg border p-3 text-sm"
+                :class="form.kind === k ? 'border-primary bg-primary/5' : 'border-line hover:bg-surface-muted'"
+              >
+                <input v-model="form.kind" type="radio" name="kind" :value="k" class="mt-0.5 accent-(--color-primary)" />
+                <span>
+                  <span class="block font-medium">{{ t(`custody.kinds.${k}`) }}</span>
+                  <span class="block text-xs text-muted">{{ t(`custody.kinds.${k}_hint`) }}</span>
+                </span>
+              </label>
+            </fieldset>
             <AppCheckbox
               v-model="form.used_in_services"
               :label="t('inventory.in_services')"

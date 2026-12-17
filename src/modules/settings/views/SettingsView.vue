@@ -31,6 +31,7 @@ const form = reactive<{
   costing_include_overheads: boolean
   inventory_issue_materials: boolean
   materials_before_done: boolean
+  custody_loss_handling: 'write_off' | 'deduct' | 'choose'
   costing_hours_per_month: string
   booking_slot_minutes: number
   pay_before_start: boolean
@@ -45,6 +46,7 @@ const form = reactive<{
   costing_include_overheads: false,
   inventory_issue_materials: true,
   materials_before_done: true,
+  custody_loss_handling: 'choose',
   costing_hours_per_month: '208',
   booking_slot_minutes: 15,
   pay_before_start: true,
@@ -250,6 +252,31 @@ async function save(): Promise<void> {
             :description="t('settings.materials_before_done_hint')"
           />
         </div>
+
+        <fieldset class="mt-5">
+          <legend class="text-sm font-medium text-ink">{{ t('settings.custody_loss') }}</legend>
+          <p class="mb-2 text-xs text-muted">{{ t('settings.custody_loss_hint') }}</p>
+          <div class="grid gap-2 sm:grid-cols-3">
+            <label
+              v-for="h in ['write_off', 'deduct', 'choose'] as const"
+              :key="h"
+              class="flex cursor-pointer gap-2 rounded-lg border p-3 text-sm"
+              :class="form.custody_loss_handling === h ? 'border-primary bg-primary/5' : 'border-line hover:bg-surface-muted'"
+            >
+              <input
+                v-model="form.custody_loss_handling"
+                type="radio"
+                name="custody_loss"
+                :value="h"
+                class="mt-0.5 accent-(--color-primary)"
+              />
+              <span>
+                <span class="block font-medium">{{ t(`settings.custody_losses.${h}`) }}</span>
+                <span class="block text-xs text-muted">{{ t(`settings.custody_losses.${h}_hint`) }}</span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
 
         <div class="mt-5 max-w-xs">
           <AppInput

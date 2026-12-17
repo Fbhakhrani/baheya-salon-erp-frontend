@@ -125,6 +125,8 @@ export const issuesApi = {
   async internal(payload: {
     branch_id: string
     department?: string | null
+    department_id?: string | null
+    employee_id?: string | null
     staff_member_id?: string | null
     notes: string
     lines: { product_id: string; quantity: number }[]

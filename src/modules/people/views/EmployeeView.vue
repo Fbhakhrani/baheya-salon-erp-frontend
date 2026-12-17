@@ -15,6 +15,7 @@ import { useSession } from '@/modules/auth/session'
 import { attendanceApi, hrApi, leaveApi, lifecycleApi } from '../api'
 import ChecklistPanel from '../components/ChecklistPanel.vue'
 import ContractFields, { type ContractInput } from '../components/ContractFields.vue'
+import EmployeeCustody from '@/modules/inventory/components/EmployeeCustody.vue'
 import DataTable from '../components/DataTable.vue'
 import DocumentDialog from '../components/DocumentDialog.vue'
 import LeaveDialog from '../components/LeaveDialog.vue'
@@ -64,6 +65,7 @@ const tabs = computed(() =>
     session.can('attendance.view') ? { key: 'attendance', label: t('hr.tabs.attendance') } : null,
     { key: 'checklists', label: t('hr.checklist.title') },
     session.can('hr.disciplinary') ? { key: 'disciplinary', label: t('hr.tabs.disciplinary') } : null,
+    session.can('inventory.view') || session.can('hr.view') ? { key: 'custody', label: t('custody.tab') } : null,
   ].filter((x): x is { key: string; label: string } => !!x),
 )
 
@@ -531,6 +533,7 @@ const activeSeparation = computed(() => employee.value?.separations?.find((s) =>
         </AppCard>
       </div>
 
+      <EmployeeCustody v-else-if="tab === 'custody'" :employee-id="id" />
       <AppCard v-else-if="tab === 'disciplinary'" :title="t('hr.tabs.disciplinary')" :padded="false">
         <p v-if="!penalties.length" class="p-5 text-sm text-muted">{{ t('hr.discipline.none') }}</p>
         <ul v-else class="divide-y divide-line">

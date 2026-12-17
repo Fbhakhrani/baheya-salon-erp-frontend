@@ -58,6 +58,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'hr.payslip' },
   },
   {
+    path: '/print/custody/:id',
+    name: 'print.custody',
+    component: () => import('@/modules/inventory/views/CustodyPrintView.vue'),
+    props: true,
+    meta: { title: 'custody.receipt' },
+  },
+  {
     path: '/print/letters/:id',
     name: 'print.letter',
     component: () => import('@/modules/people/views/LetterPrintView.vue'),
@@ -438,6 +445,12 @@ const routes: RouteRecordRaw[] = [
         name: 'inventory.issues',
         component: () => import('@/modules/inventory/views/MaterialIssuesView.vue'),
         meta: { permission: 'inventory.view', title: 'issues.tab', section: 'nav.inventory' },
+      },
+      {
+        path: 'inventory/custody',
+        name: 'inventory.custody',
+        component: () => import('@/modules/inventory/views/CustodyView.vue'),
+        meta: { permission: 'inventory.view', title: 'custody.tab', section: 'nav.inventory' },
       },
       {
         path: 'inventory/operations',

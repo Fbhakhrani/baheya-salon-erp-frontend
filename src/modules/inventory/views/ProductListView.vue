@@ -108,6 +108,7 @@ onMounted(() => void list.init())
         >
         <template #cell-use="{ row }">
           <span class="flex flex-wrap gap-1">
+            <AppBadge v-if="row.kind === 'custody'" tone="info">{{ t('custody.kinds.custody') }}</AppBadge>
             <AppBadge v-if="row.used_in_services">{{ t('inventory.in_services') }}</AppBadge>
             <AppBadge v-if="row.sold_to_clients" tone="info">{{ t('inventory.retail') }}</AppBadge>
             <AppBadge v-if="!row.is_active" tone="neutral">{{ t('common.archived') }}</AppBadge>
