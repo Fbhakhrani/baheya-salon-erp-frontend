@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import SearchPanel from '@/components/search/SearchPanel.vue'
@@ -13,6 +13,7 @@ import { useFormat } from '@/composables/useFormat'
 import { useListView } from '@/composables/useListView'
 import { useSession } from '@/modules/auth/session'
 import { clock } from '@/modules/bookings/time'
+import { refundsApi } from '@/modules/pos/refundsApi'
 import type { Invoice } from '@/types/api'
 
 /** Invoices and credit notes, with the search panel. */
@@ -37,13 +38,25 @@ const local = (item?: { name_en: string; name_ar: string | null } | null) =>
 const clientName = (i: Invoice) =>
   i.client ? (locale.value === 'ar' && i.client.full_name_ar) || i.client.full_name : (i.guest_name ?? '—')
 
-onMounted(() => void list.init())
+// Refund requests waiting: for managers to approve, for cashiers to pay back.
+const waiting = ref(0)
+onMounted(async () => {
+  void list.init()
+  if (session.can('sales.refund') || session.can('sales.refund_request')) {
+    const r = await refundsApi.list({ status: 'open' })
+    waiting.value = session.can('sales.refund') ? r.counts.pending : r.counts.approved
+  }
+})
 </script>
 
 <template>
   <div>
     <PageHeader :title="t('pos.invoices')">
       <template #actions>
+        <AppButton v-if="session.can('sales.refund') || session.can('sales.refund_request')" :to="{ name: 'refund-requests' }">
+          {{ t('refunds.title') }}
+          <span v-if="waiting" class="ms-1.5 rounded-full bg-warning px-1.5 text-xs leading-5 font-semibold text-white">{{ waiting }}</span>
+        </AppButton>
         <AppButton v-if="session.can('sales.sell')" :to="{ name: 'pos', query: { unfinished: '1' } }">{{
           t('pos.drafts.title')
         }}</AppButton>

@@ -279,6 +279,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'sales.view', title: 'pos.invoices', section: 'nav.pos' },
       },
       {
+        path: 'pos/refund-requests',
+        name: 'refund-requests',
+        component: () => import('@/modules/pos/views/RefundRequestsView.vue'),
+        meta: { permission: 'sales.view', title: 'refunds.title', section: 'nav.pos' },
+      },
+      {
         path: 'pos/gift-cards',
         name: 'gift-cards',
         component: () => import('@/modules/pos/views/GiftCardListView.vue'),

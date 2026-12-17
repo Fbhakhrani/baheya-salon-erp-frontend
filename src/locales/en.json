@@ -408,7 +408,9 @@
       "deduct_hint": "Always charged to her salary, once her manager or payroll approves.",
       "choose": "Decide each time",
       "choose_hint": "Whoever settles it chooses: write off, or charge with approval."
-    }
+    },
+    "refund_approval_limit": "Refunds without approval up to (SAR)",
+    "refund_approval_limit_hint": "Cashiers ask for refunds; up to this amount they are refunded at once, above it a manager approves. 0 = every refund needs approval."
   },
   "services": {
     "title": "Services",
@@ -2904,7 +2906,7 @@
       "sales_sell": "Use the POS: take payment and issue invoices",
       "sales_view": "View invoices and credit notes",
       "sales_discount": "Give discounts at the POS",
-      "sales_refund": "Refund invoices with a credit note",
+      "sales_refund": "Refund invoices with a credit note, and approve refund requests",
       "shifts_manage": "See and close every cashier's shift",
       "gift_cards_manage": "Change the expiry date of gift cards",
       "offers_manage": "Create and change packages, memberships, deals and vouchers",
@@ -2925,7 +2927,8 @@
       "accounting_view": "See the books: accounts, journals and financial statements",
       "accounting_manage": "Enter journals, suppliers and bills, and change the chart of accounts",
       "accounting_close": "Set the lock date and post the history",
-      "inventory_custody": "Settle custody: returns, write-offs and salary charges"
+      "inventory_custody": "Settle custody: returns, write-offs and salary charges",
+      "sales_refund_request": "Ask for refunds: a manager approves them before the money goes back"
     }
   },
   "custody": {
@@ -3047,5 +3050,52 @@
     "signed_employee": "Employee's signature",
     "signed_store": "Issued by (store keeper)",
     "name_signature": "Name and signature"
+  },
+  "refunds": {
+    "title": "Refund requests",
+    "subtitle_manager": "Approve or reject refunds cashiers have asked for.",
+    "subtitle_cashier": "Your refund requests. Pay back approved ones from your till.",
+    "ask": "Ask for refund",
+    "approve": "Approve",
+    "reject": "Reject",
+    "cancel": "Cancel request",
+    "pay_back": "Pay back {amount}",
+    "pay_hint": "Approved. Give the money back to the client: the credit note comes out of your till.",
+    "banner": "Refund {code} for {amount}",
+    "asked_by": "asked by {name}",
+    "approved_by": "approved by {name}",
+    "rejected_by": "rejected by {name}",
+    "cancelled_by": "cancelled by {name}",
+    "paid_by": "paid back by {name}",
+    "part": "part of the invoice ({total})",
+    "whole": "the whole invoice ({total})",
+    "statuses": {
+      "pending": "Waiting for approval",
+      "approved": "Approved: pay back",
+      "completed": "Refunded",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "filters": {
+      "open": "To act on",
+      "pending": "Waiting for approval",
+      "approved": "Approved",
+      "completed": "Refunded",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled",
+      "all": "All"
+    },
+    "none": "No refund requests here.",
+    "limit_note": "Refunds up to {limit} need no approval.",
+    "limit_none": "Every refund a cashier asks for needs approval.",
+    "needs_approval": "Above {limit}: a manager approves this refund before you pay it back.",
+    "within_limit": "Up to {limit}: refunded at once, no approval needed.",
+    "sent_toast": "{code} sent for approval.",
+    "approved_toast": "Refund approved. The cashier can pay it back now.",
+    "rejected_toast": "Refund rejected.",
+    "cancelled_toast": "Refund request cancelled.",
+    "reject_title": "Reject the refund",
+    "reject_reason": "Why is it rejected?",
+    "needs_approval_any": "A manager approves this refund before you pay it back."
   }
 }

@@ -133,6 +133,7 @@ export interface BusinessSettings {
   pos_booking_order?: 'staff_first' | 'time_first'
   pos_require_shift?: boolean
   gift_card_months: number
+  refund_approval_limit?: number | string
   inventory_issue_materials?: boolean
   materials_before_done?: boolean
 }

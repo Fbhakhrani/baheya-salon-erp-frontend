@@ -38,6 +38,7 @@ const form = reactive<{
   pos_booking_order: 'staff_first' | 'time_first'
   gift_card_months: number
   pos_require_shift: boolean
+  refund_approval_limit: string
 }>({
   commission_type: 'percent',
   commission_value: '0',
@@ -53,6 +54,7 @@ const form = reactive<{
   pos_booking_order: 'staff_first',
   gift_card_months: 12,
   pos_require_shift: false,
+  refund_approval_limit: '0',
 })
 
 /** Branch running costs, edited here because they only matter for costing. */
@@ -72,6 +74,7 @@ onMounted(async () => {
     pos_booking_order: values.pos_booking_order ?? 'staff_first',
     gift_card_months: Number(values.gift_card_months ?? 12),
     pos_require_shift: Boolean(values.pos_require_shift ?? false),
+    refund_approval_limit: String(values.refund_approval_limit ?? 0),
   })
   branches.value = branchList.data.data
   for (const branch of branches.value) {
@@ -224,6 +227,17 @@ async function save(): Promise<void> {
           :label="t('settings.pos_require_shift')"
           :description="t('settings.pos_require_shift_hint')"
         />
+        <div class="mt-4 max-w-xs">
+          <AppInput
+            v-model="form.refund_approval_limit"
+            type="number"
+            min="0"
+            step="1"
+            dir="ltr"
+            :label="t('settings.refund_approval_limit')"
+            :hint="t('settings.refund_approval_limit_hint')"
+          />
+        </div>
       </AppCard>
 
       <AppCard :title="t('settings.costing')" class="xl:col-span-2">
