@@ -99,8 +99,10 @@ const paidWith = computed(() => [...new Set((invoice.value?.payments ?? []).map(
 const outMethods = computed(() => (refundTo.value === 'wallet' ? [] : paidWith.value))
 const toAccounts = computed(() => outMethods.value.some((m) => m !== 'cash') || (noCash.value && outMethods.value.includes('cash')))
 const needsBank = computed(() => toAccounts.value && outMethods.value.some((m) => ['card', 'bank_transfer', 'cash'].includes(m)))
+/** Cash the branch doesn't have: always a request to the Accounts team, whoever starts it. */
+const cashMissing = computed(() => noCash.value && outMethods.value.includes('cash'))
 /** Refunded straight away (cash by a manager, or anything by the Accounts team), or asked for. */
-const direct = computed(() => isAccounts.value || (canRefund.value && !toAccounts.value))
+const direct = computed(() => !cashMissing.value && (isAccounts.value || (canRefund.value && !toAccounts.value)))
 const through = (m: string): string => (m === 'cash' && !noCash.value ? 'till' : PROVIDERS.includes(m) ? m : 'bank_transfer')
 
 // ---------- To a wallet: a walk-in's refund goes to the client the cashier picks (or adds) ----------
