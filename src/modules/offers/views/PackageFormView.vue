@@ -102,8 +102,17 @@ async function save(): Promise<void> {
     await router.push({ name: 'offers.packages' })
   } catch (e) {
     const invalid = validationErrors(e)
-    if (invalid) errors.value = Object.fromEntries(Object.entries(invalid.errors).map(([k, v]) => [k, v[0] ?? '']))
-    else toast.error(errorMessage(e, t('common.something_wrong')))
+    if (invalid) {
+      const all = Object.entries(invalid.errors).map(([k, v]) => [k, v[0] ?? ''] as const)
+      errors.value = Object.fromEntries(all)
+      // A line's error shows under the list of lines.
+      const line = all.find(([k]) => k.startsWith('items.'))
+      if (line && !errors.value.items) errors.value.items = line[1]
+      // Anything on a field not on screen still has to be seen.
+      const shown = ['name_en', 'name_ar', 'items', 'price', 'validity_days', 'discount_percent']
+      const hidden = all.find(([k]) => !shown.includes(k) && !k.startsWith('items.'))
+      if (hidden) toast.error(hidden[1])
+    } else toast.error(errorMessage(e, t('common.something_wrong')))
   } finally {
     saving.value = false
   }
