@@ -57,7 +57,7 @@ export interface JournalLine {
   memo: string | null
   party_type: string | null
   party_id: string | null
-  party_name: string | null
+  party_name: { en: string; ar: string } | null
   account: { id: string; code: string; name_en: string; name_ar: string | null; type: AccountType }
 }
 

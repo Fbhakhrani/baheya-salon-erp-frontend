@@ -620,7 +620,16 @@ watchDebounced(
     } catch (e) {
       if ((e as { code?: string }).code === 'ERR_CANCELED') return
       const invalid = validationErrors(e)
-      quoteError.value = invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : ''
+      // A voucher kept on a cart (e.g. a held sale) that no longer applies: drop it, say why,
+      // and price the cart again without it so its offers show.
+      const refused = invalid?.errors?.voucher_code?.[0]
+      if (refused && cart.state.voucher) {
+        cart.state.voucher = null
+        voucherError.value = refused
+        quoteError.value = ''
+        return
+      }
+      quoteError.value = invalid ? (Object.values(invalid.errors ?? {})[0]?.[0] ?? invalid.message) : ''
     }
   },
   { debounce: 250 },

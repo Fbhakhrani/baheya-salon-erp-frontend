@@ -147,7 +147,7 @@ const ledgerLink = (accountId: string) => ({
                   </RouterLink>
                 </td>
                 <td class="px-4 py-2.5 text-ink-soft">{{ l.memo || '' }}</td>
-                <td class="px-4 py-2.5">{{ l.party_name || '' }}</td>
+                <td class="px-4 py-2.5">{{ l.party_name ? local(l.party_name.en, l.party_name.ar) : '' }}</td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(l.debit, true) }}</td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(l.credit, true) }}</td>
               </tr>
