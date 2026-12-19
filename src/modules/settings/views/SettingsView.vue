@@ -43,6 +43,7 @@ const form = reactive<{
   till_blind_close: boolean
   till_tolerance: string
   till_review_all: boolean
+  supplier_payments_need_request: boolean
   daily_checks_off: string[]
   till_open_hours: string
   hr_expiry_days: string
@@ -69,6 +70,7 @@ const form = reactive<{
   till_blind_close: true,
   till_tolerance: '0',
   till_review_all: false,
+  supplier_payments_need_request: false,
   daily_checks_off: [],
   till_open_hours: '14',
   hr_expiry_days: '30',
@@ -116,6 +118,7 @@ onMounted(async () => {
     till_blind_close: Boolean(values.till_blind_close ?? true),
     till_tolerance: String(values.till_tolerance ?? 0),
     till_review_all: Boolean(values.till_review_all ?? false),
+    supplier_payments_need_request: Boolean(values.supplier_payments_need_request ?? false),
     daily_checks_off: Array.isArray(values.daily_checks_off) ? values.daily_checks_off : [],
     till_open_hours: String(values.till_open_hours ?? 14),
     hr_expiry_days: String(values.hr_expiry_days ?? 30),
@@ -304,6 +307,13 @@ async function save(): Promise<void> {
           class="mt-3"
           :label="t('settings.till_review_all')"
           :description="t('settings.till_review_all_hint')"
+        />
+        <p class="mt-5 text-sm font-medium text-ink">{{ t('settings.purchasing_title') }}</p>
+        <AppCheckbox
+          v-model="form.supplier_payments_need_request"
+          class="mt-2"
+          :label="t('settings.supplier_payments_need_request')"
+          :description="t('settings.supplier_payments_need_request_hint')"
         />
         <div class="mt-3 max-w-xs">
           <AppInput

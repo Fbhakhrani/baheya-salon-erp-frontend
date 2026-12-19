@@ -10,16 +10,18 @@ import { useFormat } from '@/composables/useFormat'
 import { inventoryApi } from '@/modules/inventory/api'
 import InventoryTabs from '@/modules/inventory/components/InventoryTabs.vue'
 import { quantity } from '@/modules/inventory/format'
+import { useSession } from '@/modules/auth/session'
 import type { StockDocument } from '@/types/api'
 
 const props = defineProps<{ id: string }>()
 
 const { t, locale } = useI18n()
 const format = useFormat()
+const session = useSession()
 const document = ref<StockDocument | null>(null)
 
 const local = (en: string | null | undefined, ar: string | null | undefined) => (locale.value === 'ar' && ar) || en || ''
-const tones = { receipt: 'success', adjustment: 'warning', transfer: 'info' } as const
+const tones = { receipt: 'success', adjustment: 'warning', transfer: 'info', return: 'danger' } as const
 
 onMounted(async () => {
   document.value = await inventoryApi.document(props.id)
@@ -30,6 +32,17 @@ onMounted(async () => {
   <div>
     <PageHeader :title="document?.code ?? ''" :subtitle="document ? t(`inventory.types.${document.type}`) : undefined">
       <template #actions>
+        <template v-if="document?.type === 'receipt' && document.supplier_id">
+          <AppButton
+            v-if="session.can('purchasing.order')"
+            :to="{ name: 'purchasing.return', query: { supplier: document.supplier_id, receipt: document.id } }"
+          >
+            {{ t('purchasing.return.title') }}
+          </AppButton>
+          <AppButton v-if="session.can('purchasing.pay')" :to="{ name: 'purchasing.landed.create', query: { receipt: document.id } }">
+            {{ t('purchasing.landed.new') }}
+          </AppButton>
+        </template>
         <AppButton :to="{ name: 'inventory.operations' }">{{ t('common.back') }}</AppButton>
       </template>
     </PageHeader>
@@ -70,6 +83,64 @@ onMounted(async () => {
             <dt class="text-muted">{{ t('inventory.supplier_reference') }}</dt>
             <dd class="mt-1" dir="ltr">{{ document.reference }}</dd>
           </div>
+          <div v-if="document.links?.bill">
+            <dt class="text-muted">{{ document.links.bill.kind === 'debit_note' ? t('purchasing.debit_note') : t('purchasing.bill') }}</dt>
+            <dd class="mt-1">
+              <RouterLink
+                :to="{ name: 'accounting.bill', params: { id: document.links.bill.id } }"
+                class="font-mono text-primary hover:underline"
+              >
+                {{ document.links.bill.code }}
+              </RouterLink>
+              <span class="ms-2 text-muted tabular-nums">{{ format.money(document.links.bill.total) }}</span>
+            </dd>
+          </div>
+          <div v-if="document.links?.order">
+            <dt class="text-muted">{{ t('purchasing.orders.order') }}</dt>
+            <dd class="mt-1">
+              <RouterLink
+                :to="{ name: 'purchasing.order', params: { id: document.links.order.id } }"
+                class="font-mono text-primary hover:underline"
+              >
+                {{ document.links.order.code }}
+              </RouterLink>
+            </dd>
+          </div>
+          <div v-if="document.links?.return_of">
+            <dt class="text-muted">{{ t('purchasing.return.of_receipt') }}</dt>
+            <dd class="mt-1">
+              <RouterLink
+                :to="{ name: 'inventory.operations.show', params: { id: document.links.return_of.id } }"
+                class="font-mono text-primary hover:underline"
+              >
+                {{ document.links.return_of.code }}
+              </RouterLink>
+            </dd>
+          </div>
+          <div v-if="document.links?.returns.length">
+            <dt class="text-muted">{{ t('purchasing.return.returns') }}</dt>
+            <dd class="mt-1 flex flex-wrap gap-2">
+              <RouterLink
+                v-for="r in document.links.returns"
+                :key="r.id"
+                :to="{ name: 'inventory.operations.show', params: { id: r.id } }"
+                class="font-mono text-primary hover:underline"
+                >{{ r.code }}</RouterLink
+              >
+            </dd>
+          </div>
+          <div v-if="document.links?.landed_costs.length">
+            <dt class="text-muted">{{ t('purchasing.tabs.landed') }}</dt>
+            <dd class="mt-1 flex flex-wrap gap-2">
+              <RouterLink
+                v-for="c in document.links.landed_costs"
+                :key="c.id"
+                :to="{ name: 'purchasing.landed.show', params: { id: c.id } }"
+                class="font-mono text-primary hover:underline"
+                >{{ c.code }}</RouterLink
+              >
+            </dd>
+          </div>
           <div v-if="document.notes" class="sm:col-span-2">
             <dt class="text-muted">{{ t('inventory.notes') }}</dt>
             <dd class="mt-1">{{ document.notes }}</dd>
@@ -88,7 +159,10 @@ onMounted(async () => {
               <th class="px-3 py-2.5 text-end font-semibold">
                 {{ document.type === 'adjustment' ? t('inventory.difference') : t('inventory.in_stock_units') }}
               </th>
-              <th v-if="document.type === 'receipt' && document.lines?.[0]?.unit_cost !== null" class="px-5 py-2.5 text-end font-semibold">
+              <th
+                v-if="['receipt', 'return'].includes(document.type) && document.lines?.[0]?.unit_cost !== null"
+                class="px-5 py-2.5 text-end font-semibold"
+              >
                 {{ t('inventory.line_total') }}
               </th>
             </tr>
@@ -113,7 +187,7 @@ onMounted(async () => {
               <td class="px-3 py-2.5 text-end" :class="{ 'text-danger': Number(line.stock_quantity) < 0 }" dir="ltr">
                 {{ quantity(line.stock_quantity, line.product.unit, t) }}
               </td>
-              <td v-if="document.type === 'receipt' && line.unit_cost !== null" class="px-5 py-2.5 text-end" dir="ltr">
+              <td v-if="['receipt', 'return'].includes(document.type) && line.unit_cost !== null" class="px-5 py-2.5 text-end" dir="ltr">
                 {{ format.money(Number(line.quantity) * Number(line.unit_cost)) }}
               </td>
             </tr>

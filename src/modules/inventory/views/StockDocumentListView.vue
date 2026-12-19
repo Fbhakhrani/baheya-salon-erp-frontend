@@ -33,7 +33,7 @@ const columns = computed<Column[]>(() => [
   { key: 'user', label: t('inventory.by'), class: 'hidden md:table-cell' },
 ])
 
-const tones = { receipt: 'success', adjustment: 'warning', transfer: 'info' } as const
+const tones = { receipt: 'success', adjustment: 'warning', transfer: 'info', return: 'danger' } as const
 const local = (w?: { name_en: string; name_ar: string | null } | null) => (w ? (locale.value === 'ar' && w.name_ar) || w.name_en : '')
 
 onMounted(() => void list.init())
@@ -50,9 +50,16 @@ onMounted(() => void list.init())
           <AppButton :icon="ArrowLeftRight" :to="{ name: 'inventory.operations.create', params: { type: 'transfer' } }">{{
             t('inventory.new_transfer')
           }}</AppButton>
-          <AppButton variant="primary" :icon="PackagePlus" :to="{ name: 'inventory.operations.create', params: { type: 'receipt' } }">{{
-            t('inventory.new_receipt')
-          }}</AppButton>
+          <AppButton
+            variant="primary"
+            :icon="PackagePlus"
+            :to="
+              session.can('purchasing.order')
+                ? { name: 'purchasing.receive' }
+                : { name: 'inventory.operations.create', params: { type: 'receipt' } }
+            "
+            >{{ t('inventory.new_receipt') }}</AppButton
+          >
         </template>
       </template>
     </PageHeader>

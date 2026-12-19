@@ -118,6 +118,9 @@ export interface Bill {
   total: string
   paid: string
   notes: string | null
+  kind?: 'bill' | 'debit_note'
+  source_type?: string | null
+  source_id?: string | null
   supplier: { id: string; code: string; name_en: string; name_ar: string | null }
 }
 
@@ -127,6 +130,19 @@ export interface BillDetail extends Bill {
   balance: string
   payment_status: 'unpaid' | 'partly_paid' | 'paid'
   entry: { id: string; code: string } | null
+  /** Set against it by supplier payments or debit notes (or, for a debit note, the bills it settled). */
+  allocations?: {
+    id: string
+    date: string
+    amount: string
+    bill_id: string
+    bill_code: string
+    supplier_payment_id: string | null
+    payment_code: string | null
+    debit_note_id: string | null
+    debit_note_code: string | null
+  }[]
+  source?: { id: string; code: string; type?: string } | null
 }
 
 export interface BillInput {

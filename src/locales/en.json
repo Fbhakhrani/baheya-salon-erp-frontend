@@ -30,7 +30,8 @@
     "my_hr": "My HR",
     "accounting": "Accounting",
     "desk": "Supervisor desk",
-    "users": "Users & roles"
+    "users": "Users & roles",
+    "purchasing": "Purchasing"
   },
   "common": {
     "active": "Active",
@@ -470,7 +471,10 @@
         "hours": "hours",
         "days": "days"
       }
-    }
+    },
+    "purchasing_title": "Purchasing",
+    "supplier_payments_need_request": "Supplier payments need an approved payment request",
+    "supplier_payments_need_request_hint": "Accounts can pay a supplier only against a request someone else has approved."
   },
   "services": {
     "title": "Services",
@@ -683,7 +687,8 @@
     "types": {
       "receipt": "Receipt",
       "adjustment": "Stock count",
-      "transfer": "Transfer"
+      "transfer": "Transfer",
+      "return": "Return to supplier"
     },
     "move_kinds": {
       "receipt": "Received",
@@ -2994,7 +2999,8 @@
       "attendance": "Attendance and leave",
       "payroll": "Payroll",
       "zatca": "E-invoicing",
-      "accounting": "Accounting"
+      "accounting": "Accounting",
+      "purchasing": "Purchasing"
     },
     "labels": {
       "dashboard_view": "View dashboard",
@@ -3050,7 +3056,12 @@
       "inventory_custody": "Settle custody: returns, write-offs and salary charges",
       "sales_refund_request": "Ask for refunds: a manager approves them before the money goes back",
       "sales_refund_accounts": "Accounts team: refund card, Tabby, Tamara, Amazon, STC Pay and bank payments",
-      "sales_cash_out_approve": "Approve cash a cashier takes out of the till (branch manager, Accounts)"
+      "sales_cash_out_approve": "Approve cash a cashier takes out of the till (branch manager, Accounts)",
+      "purchasing_view": "See purchase orders, supplier payments and supplier accounts",
+      "purchasing_order": "Make purchase orders, receive goods and return them to suppliers",
+      "purchasing_approve": "Approve purchase orders and payment requests",
+      "purchasing_request": "Ask for a supplier to be paid",
+      "purchasing_pay": "Pay suppliers, set credits against bills and add landed costs"
     }
   },
   "custody": {
@@ -3390,5 +3401,220 @@
     "top_services": "Top services",
     "top_products": "Top products",
     "staff": "Top staff"
+  },
+  "purchasing": {
+    "intro": "Order from suppliers, receive goods, pay bills and send goods back.",
+    "supplier": "Supplier",
+    "choose_supplier": "Choose a supplier",
+    "warehouse": "Warehouse",
+    "deliver_to": "Deliver to",
+    "code": "No.",
+    "date": "Date",
+    "amount": "Amount",
+    "total": "Total",
+    "vat": "VAT",
+    "unit_price": "Unit price",
+    "reference": "Reference",
+    "notes": "Notes",
+    "bill": "Bill",
+    "debit_note": "Debit note",
+    "invoice_no": "Supplier invoice",
+    "due": "Due",
+    "owed": "Owed",
+    "created_by": "Created by {name}",
+    "approved_by": "approved by {name}",
+    "tabs": {
+      "orders": "Purchase orders",
+      "receive": "Receive goods",
+      "return": "Return to supplier",
+      "payments": "Supplier payments",
+      "requests": "Payment requests",
+      "landed": "Landed costs",
+      "account": "Supplier account"
+    },
+    "orders": {
+      "new": "New purchase order",
+      "order": "Purchase order",
+      "search": "Order no. or supplier",
+      "order_date": "Order date",
+      "expected_on": "Expected on",
+      "empty": "No purchase orders yet.",
+      "no_lines": "Add the products below.",
+      "saved": "Purchase order {code} saved.",
+      "approve": "Approve",
+      "approved": "Order approved.",
+      "receive": "Receive goods",
+      "close": "Close the rest",
+      "cancel": "Cancel order",
+      "closed": "Order closed.",
+      "close_confirm": "Nothing more will be received on this order. Go ahead?",
+      "received": "Received",
+      "returned": "Returned",
+      "remaining": "Still to come",
+      "receipts": "Receipts on this order",
+      "status": {
+        "draft": "Draft",
+        "approved": "Approved",
+        "partial": "Partly received",
+        "received": "Received",
+        "closed": "Closed",
+        "cancelled": "Cancelled"
+      },
+      "filter": {
+        "all": "All",
+        "open": "Open",
+        "draft": "Drafts",
+        "approved": "To receive",
+        "received": "Received",
+        "cancelled": "Cancelled"
+      }
+    },
+    "receive": {
+      "title": "Receive goods",
+      "intro": "Goods in from a supplier. Posting it adds the stock and makes the supplier's bill and journal at once.",
+      "from_order": "Purchase order",
+      "no_order": "Without an order",
+      "invoice_no": "Supplier invoice no.",
+      "date": "Date received",
+      "due_date": "Bill due on",
+      "due_hint": "Left empty: {days} days after the date",
+      "received_now": "Received now",
+      "bill_total": "Bill total",
+      "all_in": "Everything on this order has been received.",
+      "post": "Post receipt and bill",
+      "done": "Receipt {code} posted; bill {bill} made.",
+      "books_note": "Posting adds the goods to stock at this price and books the bill: stock and VAT paid against what is owed to the supplier."
+    },
+    "return": {
+      "title": "Return to supplier",
+      "intro": "Goods sent back. Stock goes down and a debit note lowers what is owed to the supplier.",
+      "of_receipt": "Returned from receipt",
+      "no_receipt": "Not from one receipt",
+      "from_warehouse": "From warehouse",
+      "reference": "Supplier's return no.",
+      "can_return": "Can go back",
+      "quantity": "Sending back",
+      "note_total": "Debit note total",
+      "reason": "Reason for the return",
+      "post": "Post return and debit note",
+      "all_back": "Everything on this receipt has already gone back.",
+      "returns": "Returns",
+      "done": "Return {code} posted; debit note {note} made.",
+      "books_note": "When the receipt's bill is still unpaid, the debit note settles it straight away; otherwise it waits on the supplier's account to be set against the next bill."
+    },
+    "payments": {
+      "new": "Pay supplier",
+      "payment": "Supplier payment",
+      "search": "Payment no., reference or supplier",
+      "intro": "One payment can settle several bills; anything left over stays as an advance.",
+      "empty": "No supplier payments yet.",
+      "paid_from": "Paid from",
+      "reference": "Transfer / cheque no.",
+      "request": "Approved payment request",
+      "no_request": "No request",
+      "open_bills": "Open bills",
+      "pay_all": "Pay all",
+      "spread": "Spread the amount",
+      "pick_bill": "Pay bill {code}",
+      "this_payment": "This payment",
+      "allocated": "Set against bills",
+      "advance": "Advance",
+      "short": "More than the amount",
+      "no_open": "Nothing is owed to this supplier.",
+      "credits_waiting": "This supplier has advances or debit notes waiting to be set against bills:",
+      "post": "Post payment",
+      "saved": "Payment {code} posted.",
+      "bills_settled": "Bills settled",
+      "all_advance": "Not set against any bill yet: it is an advance.",
+      "void": "Void payment",
+      "void_confirm": "Void payment {code}? Its bills become owed again and its journal is reversed.",
+      "voided": "Payment voided."
+    },
+    "requests": {
+      "new": "New payment request",
+      "request": "Payment request",
+      "intro": "Ask for a supplier to be paid. Someone else approves it, then Accounts pays it.",
+      "empty": "No payment requests.",
+      "requested_by": "Requested by",
+      "needed_by": "Needed by",
+      "decided_by": "Decided by",
+      "decision_note": "Note",
+      "reason": "Why it is needed",
+      "for_bills": "For these bills",
+      "asked": "Asked",
+      "no_bills": "No open bills: the request can still be for an advance.",
+      "send": "Send request",
+      "sent": "Request {code} sent for approval.",
+      "approve": "Approve",
+      "approved": "Request approved.",
+      "reject": "Reject",
+      "rejected": "Request rejected.",
+      "reject_reason": "Why is it rejected?",
+      "pay": "Pay now",
+      "cancel": "Cancel request",
+      "cancel_confirm": "Cancel this payment request?",
+      "waiting_other": "Waiting for someone else to approve it.",
+      "status": {
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "paid": "Paid",
+        "cancelled": "Cancelled"
+      }
+    },
+    "landed": {
+      "new": "Add landed cost",
+      "cost": "Landed cost",
+      "intro": "Freight, customs or clearing on received goods: spread over the goods and added to their cost.",
+      "empty": "No landed costs yet.",
+      "receipt": "Receipt",
+      "find_receipt": "Find a receipt",
+      "choose_receipt": "Choose a receipt",
+      "description": "What for",
+      "charged_by": "Charged by",
+      "before_vat": "Amount before VAT",
+      "invoice_no": "Agent's invoice no.",
+      "split_by": "Spread by",
+      "by_value": "Value",
+      "by_quantity": "Quantity",
+      "shares": "Share of each product",
+      "share": "Share",
+      "post": "Post landed cost",
+      "saved": "Landed cost {code} posted.",
+      "books_note": "What is still in stock becomes dearer; the share of anything already sold goes to the cost of sales. The agent's bill is made at once."
+    },
+    "account": {
+      "title": "Supplier account",
+      "intro": "What is owed bill by bill, credits waiting, and the statement.",
+      "pick": "Choose a supplier to see their account.",
+      "owed": "Owed to the supplier",
+      "in_credit": "In our favour",
+      "credits": "Advances and debit notes",
+      "free": "Not used yet",
+      "set_against": "Set against a bill",
+      "no_credits": "None waiting.",
+      "applied": "{code} set against the bill.",
+      "statement": "Statement",
+      "document": "Document",
+      "charged": "Charged",
+      "paid": "Paid / returned",
+      "balance": "Balance",
+      "opening": "Opening balance",
+      "closing": "Closing balance",
+      "no_lines": "Nothing in this period.",
+      "types": {
+        "bill": "Bill",
+        "debit_note": "Debit note",
+        "payment": "Payment",
+        "bill_payment": "Paid on the bill"
+      }
+    },
+    "bills": {
+      "from": "From {code}",
+      "settled": "Settled by",
+      "by_payment": "Payment {code}",
+      "by_note": "Debit note {code}",
+      "against": "Set against"
+    }
   }
 }

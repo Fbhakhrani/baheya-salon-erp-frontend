@@ -1,0 +1,272 @@
+import { http } from '@/app/http'
+import type { Paged } from '@/modules/accounting/api'
+
+export type { Paged }
+
+interface Named {
+  id: string
+  code?: string
+  name_en: string
+  name_ar: string | null
+}
+
+export interface SupplierOption extends Named {
+  code: string
+  vat_number: string | null
+  payment_days: number | null
+}
+
+export interface PayAccount {
+  id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+  key: string | null
+}
+
+export type OrderStatus = 'draft' | 'approved' | 'partial' | 'received' | 'closed' | 'cancelled'
+
+export interface OrderLine {
+  id: string
+  product_id: string
+  quantity: string
+  in_purchase_units: boolean
+  unit_cost: string
+  vat_rate: string
+  received: string
+  returned: string
+  remaining: string
+  product: {
+    id: string
+    code: string
+    name_en: string
+    name_ar: string | null
+    unit: string
+    purchase_unit_en: string | null
+    purchase_unit_ar: string | null
+    purchase_factor: string
+  }
+}
+
+export interface PurchaseOrder {
+  id: string
+  code: string
+  supplier_id: string
+  warehouse_id: string
+  order_date: string
+  expected_on: string | null
+  status: OrderStatus
+  subtotal: string
+  vat: string
+  total: string
+  notes: string | null
+  supplier: Named
+  warehouse: Named & { branch_id: string }
+}
+
+export interface OrderDetail extends PurchaseOrder {
+  lines: OrderLine[]
+  receipts: { id: string; code: string; document_date: string; type: string }[]
+  creator: { id: string; name: string } | null
+  approver: { id: string; name: string } | null
+  approved_at: string | null
+}
+
+export interface OrderInput {
+  supplier_id: string
+  warehouse_id: string
+  order_date: string
+  expected_on?: string | null
+  notes?: string | null
+  lines: { product_id: string; quantity: string; in_purchase_units: boolean; unit_cost: string; vat_rate: number }[]
+}
+
+export interface GoodsResult {
+  id: string
+  code: string
+  bill: { id: string; code: string; kind: 'bill' | 'debit_note'; total: string } | null
+}
+
+export interface ReceiptOption {
+  id: string
+  code: string
+  reference: string | null
+  document_date: string
+  warehouse_id: string
+  supplier_id: string | null
+  supplier_en: string | null
+  supplier_ar: string | null
+  vat_rate: string | null
+  total: string
+  lines: {
+    product_id: string
+    code: string
+    name_en: string
+    name_ar: string | null
+    unit: string
+    quantity: string
+    unit_cost: string
+    amount: string
+    returnable: string
+  }[]
+}
+
+export interface OpenRow {
+  id: string
+  code: string
+  number: string | null
+  date: string
+  due_date: string | null
+  total: string
+  paid: string
+  balance: string
+}
+
+export interface OpenItems {
+  balance: string
+  bills: OpenRow[]
+  debit_notes: OpenRow[]
+  advances: { id: string; code: string; date: string; amount: string; free: string }[]
+}
+
+export interface SupplierPayment {
+  id: string
+  code: string
+  supplier_id: string
+  date: string
+  amount: string
+  reference: string | null
+  notes: string | null
+  allocations_sum_amount?: string | null
+  supplier: Named
+  account: Named & { code: string }
+}
+
+export interface PaymentDetail extends SupplierPayment {
+  allocated: string
+  unallocated: string
+  allocations: {
+    id: string
+    amount: string
+    date: string
+    bill: { id: string; code: string; number: string | null; bill_date: string; total: string; paid: string }
+  }[]
+  creator: { id: string; name: string } | null
+  entry: { id: string; code: string } | null
+  payment_request_id: string | null
+}
+
+export interface StatementLine {
+  date: string
+  type: 'bill' | 'debit_note' | 'payment' | 'bill_payment'
+  id: string
+  code: string
+  reference: string | null
+  amount: string
+  balance: string
+}
+
+export type RequestStatus = 'pending' | 'approved' | 'rejected' | 'paid' | 'cancelled'
+
+export interface PaymentRequest {
+  id: string
+  code: string
+  supplier_id: string
+  amount: string
+  needed_by: string | null
+  reason: string | null
+  status: RequestStatus
+  requested_by: string
+  decision_note: string | null
+  decided_at: string | null
+  created_at: string
+  supplier: Named
+  requester: { id: string; name: string } | null
+  decider: { id: string; name: string } | null
+  payment: { id: string; code: string } | null
+  supplier_payment_id: string | null
+}
+
+export interface RequestDetail extends PaymentRequest {
+  bills: { bill_id: string; amount: string; bill: OpenRow & { bill_date: string } }[]
+}
+
+export interface LandedCost {
+  id: string
+  code: string
+  receipt_id: string
+  supplier_id: string
+  date: string
+  description: string
+  amount: string
+  vat_rate: string
+  split_by: 'value' | 'quantity'
+  reference: string | null
+  supplier: Named
+  receipt: { id: string; code: string; document_date: string }
+}
+
+export interface LandedCostDetail extends LandedCost {
+  shares: { product_id: string; amount: string; product: Named | null }[]
+  bill: { id: string; code: string; total: string; paid: string } | null
+}
+
+type Query = Record<string, string | number | boolean | null | undefined>
+const clean = (query: Query) => Object.fromEntries(Object.entries(query).filter(([, v]) => v !== '' && v !== null && v !== undefined))
+const base = '/purchasing'
+
+export const purchasingApi = {
+  suppliers: () => http.get<SupplierOption[]>(`${base}/suppliers`).then((r) => r.data),
+  payAccounts: () => http.get<PayAccount[]>(`${base}/pay-accounts`).then((r) => r.data),
+  receipts: (query: Query) => http.get<ReceiptOption[]>(`${base}/receipts`, { params: clean(query) }).then((r) => r.data),
+
+  orders: (query: Query) => http.get<Paged<PurchaseOrder>>(`${base}/orders`, { params: clean(query) }).then((r) => r.data),
+  order: (id: string) => http.get<OrderDetail>(`${base}/orders/${id}`).then((r) => r.data),
+  createOrder: (data: OrderInput) => http.post<OrderDetail>(`${base}/orders`, data).then((r) => r.data),
+  updateOrder: (id: string, data: OrderInput) => http.patch<OrderDetail>(`${base}/orders/${id}`, data).then((r) => r.data),
+  approveOrder: (id: string) => http.post<OrderDetail>(`${base}/orders/${id}/approve`).then((r) => r.data),
+  closeOrder: (id: string) => http.post<OrderDetail>(`${base}/orders/${id}/close`).then((r) => r.data),
+
+  receive: (data: Record<string, unknown>) => http.post<GoodsResult>(`${base}/receipts`, data).then((r) => r.data),
+  returnGoods: (data: Record<string, unknown>) => http.post<GoodsResult>(`${base}/returns`, data).then((r) => r.data),
+
+  payments: (query: Query) => http.get<Paged<SupplierPayment>>(`${base}/payments`, { params: clean(query) }).then((r) => r.data),
+  payment: (id: string) => http.get<PaymentDetail>(`${base}/payments/${id}`).then((r) => r.data),
+  pay: (data: {
+    supplier_id: string
+    date: string
+    account_id: string
+    amount: string
+    reference?: string | null
+    notes?: string | null
+    payment_request_id?: string | null
+    bills: { bill_id: string; amount: string }[]
+  }) => http.post<PaymentDetail>(`${base}/payments`, data).then((r) => r.data),
+  voidPayment: (id: string) => http.delete(`${base}/payments/${id}`),
+  applyCredit: (bill: string, data: { supplier_payment_id?: string; debit_note_id?: string; amount: string }) =>
+    http.post(`${base}/bills/${bill}/credits`, data).then((r) => r.data),
+  openItems: (supplier: string) => http.get<OpenItems>(`${base}/suppliers/${supplier}/open-items`).then((r) => r.data),
+  statement: (supplier: string, query: Query) =>
+    http
+      .get<{ opening: string; closing: string; lines: StatementLine[] }>(`${base}/suppliers/${supplier}/statement`, {
+        params: clean(query),
+      })
+      .then((r) => r.data),
+
+  requests: (query: Query) => http.get<Paged<PaymentRequest>>(`${base}/payment-requests`, { params: clean(query) }).then((r) => r.data),
+  request: (id: string) => http.get<RequestDetail>(`${base}/payment-requests/${id}`).then((r) => r.data),
+  createRequest: (data: {
+    supplier_id: string
+    amount: string
+    needed_by?: string | null
+    reason?: string | null
+    bills: { bill_id: string; amount: string }[]
+  }) => http.post<RequestDetail>(`${base}/payment-requests`, data).then((r) => r.data),
+  decideRequest: (id: string, approve: boolean, note?: string | null) =>
+    http.post<RequestDetail>(`${base}/payment-requests/${id}/decide`, { approve, note }).then((r) => r.data),
+  cancelRequest: (id: string) => http.post<RequestDetail>(`${base}/payment-requests/${id}/cancel`).then((r) => r.data),
+
+  landedCosts: (query: Query) => http.get<Paged<LandedCost>>(`${base}/landed-costs`, { params: clean(query) }).then((r) => r.data),
+  landedCost: (id: string) => http.get<LandedCostDetail>(`${base}/landed-costs/${id}`).then((r) => r.data),
+  createLandedCost: (data: Record<string, unknown>) => http.post<LandedCostDetail>(`${base}/landed-costs`, data).then((r) => r.data),
+}

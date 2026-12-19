@@ -44,6 +44,10 @@ export function sourceRoute(type: string | null, id: string | null): RouteLocati
       return { name: 'people.loans' }
     case 'bill':
       return { name: 'accounting.bill', params: { id } }
+    case 'supplier_payment':
+      return { name: 'purchasing.payment', params: { id } }
+    case 'landed_cost':
+      return { name: 'purchasing.landed.show', params: { id } }
     default:
       return null
   }

@@ -4,6 +4,7 @@ import { Ban, Banknote, BookCheck, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
@@ -253,10 +254,27 @@ const accountName = (id: string | null) => {
   <div>
     <PageHeader :title="bill ? bill.code : t('accounting.bills.new')">
       <template v-if="bill && canManage" #actions>
-        <AppButton v-if="bill.status === 'posted' && Number(bill.balance) > 0" variant="primary" :icon="Banknote" @click="openPay">
+        <AppButton
+          v-if="bill.kind !== 'debit_note' && session.can('purchasing.pay')"
+          :to="{ name: 'purchasing.payment.create', query: { supplier: bill.supplier_id } }"
+          :disabled="bill.status !== 'posted' || Number(bill.balance) <= 0"
+        >
+          {{ t('purchasing.payments.new') }}
+        </AppButton>
+        <AppButton
+          v-if="bill.status === 'posted' && Number(bill.balance) > 0 && bill.kind !== 'debit_note'"
+          variant="primary"
+          :icon="Banknote"
+          @click="openPay"
+        >
           {{ t('accounting.bills.pay') }}
         </AppButton>
-        <AppButton v-if="bill.status !== 'cancelled' && !bill.payments.length" variant="danger" :icon="Ban" @click="cancelBill">
+        <AppButton
+          v-if="bill.status !== 'cancelled' && !bill.payments.length && !bill.source_type && !bill.allocations?.length"
+          variant="danger"
+          :icon="Ban"
+          @click="cancelBill"
+        >
           {{ t('accounting.bills.cancel') }}
         </AppButton>
       </template>
@@ -268,6 +286,21 @@ const accountName = (id: string | null) => {
       <AppCard>
         <div v-if="bill" class="mb-4 flex flex-wrap items-center gap-3">
           <BillStatus :bill="bill" />
+          <AppBadge v-if="bill.kind === 'debit_note'" tone="danger">{{ t('purchasing.debit_note') }}</AppBadge>
+          <RouterLink
+            v-if="bill.source && bill.source_type === 'landed_cost'"
+            :to="{ name: 'purchasing.landed.show', params: { id: bill.source.id } }"
+            class="text-sm text-primary hover:underline"
+          >
+            {{ t('purchasing.bills.from', { code: bill.source.code }) }}
+          </RouterLink>
+          <RouterLink
+            v-else-if="bill.source"
+            :to="{ name: 'inventory.operations.show', params: { id: bill.source.id } }"
+            class="text-sm text-primary hover:underline"
+          >
+            {{ t('purchasing.bills.from', { code: bill.source.code }) }}
+          </RouterLink>
           <RouterLink
             v-if="bill.entry"
             :to="{ name: 'accounting.journal', params: { id: bill.entry.id } }"
@@ -468,6 +501,39 @@ const accountName = (id: string | null) => {
           {{ form.pay_from ? t('accounting.bills.post_and_pay') : t('accounting.bills.post') }}
         </AppButton>
       </div>
+
+      <AppCard v-if="bill?.allocations?.length" :title="t('purchasing.bills.settled')" :padded="false">
+        <table class="w-full text-sm">
+          <tbody class="divide-y divide-line">
+            <tr v-for="a in bill.allocations" :key="a.id">
+              <td class="px-4 py-2.5">{{ format.date(a.date) }}</td>
+              <td class="px-4 py-2.5">
+                <template v-if="bill.kind === 'debit_note'">
+                  {{ t('purchasing.bills.against') }}
+                  <RouterLink
+                    :to="{ name: 'accounting.bill', params: { id: a.bill_id } }"
+                    class="font-mono text-xs text-primary hover:underline"
+                    >{{ a.bill_code }}</RouterLink
+                  >
+                </template>
+                <RouterLink
+                  v-else-if="a.supplier_payment_id"
+                  :to="{ name: 'purchasing.payment', params: { id: a.supplier_payment_id } }"
+                  class="font-mono text-xs text-primary hover:underline"
+                  >{{ t('purchasing.bills.by_payment', { code: a.payment_code }) }}</RouterLink
+                >
+                <RouterLink
+                  v-else-if="a.debit_note_id"
+                  :to="{ name: 'accounting.bill', params: { id: a.debit_note_id } }"
+                  class="font-mono text-xs text-primary hover:underline"
+                  >{{ t('purchasing.bills.by_note', { code: a.debit_note_code }) }}</RouterLink
+                >
+              </td>
+              <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(a.amount) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </AppCard>
 
       <AppCard v-if="bill && bill.payments.length" :title="t('accounting.bills.payments')" :padded="false">
         <table class="w-full text-sm">

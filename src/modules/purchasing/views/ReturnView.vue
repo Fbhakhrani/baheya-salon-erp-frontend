@@ -1,0 +1,299 @@
+<script setup lang="ts">
+import { Trash2 } from 'lucide-vue-next'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppCard from '@/components/ui/AppCard.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import AppSelect from '@/components/ui/AppSelect.vue'
+import AppTextarea from '@/components/ui/AppTextarea.vue'
+import PageHeader from '@/components/ui/PageHeader.vue'
+import { useFormat } from '@/composables/useFormat'
+import { useToast } from '@/composables/useToast'
+import { today, useBooks } from '@/modules/accounting/shared'
+import { inventoryApi } from '@/modules/inventory/api'
+import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
+import type { Product, Warehouse } from '@/types/api'
+import { purchasingApi, type ReceiptOption } from '../api'
+import PurchasingTabs from '../components/PurchasingTabs.vue'
+import { formErrors, useSuppliers } from '../shared'
+
+/**
+ * Goods sent back to a supplier. Stock goes down and a debit note lowers what is owed to them; when
+ * the goods came on a receipt whose bill is unpaid, the debit note settles that bill straight away.
+ */
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const toast = useToast()
+const format = useFormat()
+const { local, amount } = useBooks()
+const { suppliers, load: loadSuppliers } = useSuppliers()
+
+interface Line {
+  productId: string
+  code: string
+  name: string
+  unit: string
+  /** What can still go back from the receipt, in stock units. */
+  returnable: string | null
+  quantity: string
+  unitCost: string
+}
+
+const warehouses = ref<Warehouse[]>([])
+const receipts = ref<ReceiptOption[]>([])
+const saving = ref(false)
+const errors = ref<Record<string, string>>({})
+const header = reactive({
+  supplier_id: null as string | null,
+  return_of_id: '',
+  warehouse_id: '',
+  reference: '',
+  document_date: today(),
+  vat_rate: 15,
+  notes: '',
+})
+const lines = ref<Line[]>([])
+
+const usable = computed(() => warehouses.value.filter((w) => w.can_use && w.is_active))
+const receipt = computed(() => receipts.value.find((r) => r.id === header.return_of_id) ?? null)
+const lineAmount = (l: Line) => Number(l.quantity || 0) * Number(l.unitCost || 0)
+const subtotal = computed(() => lines.value.reduce((s, l) => s + lineAmount(l), 0))
+const vat = computed(() => Math.round(subtotal.value * header.vat_rate) / 100)
+
+async function loadReceipts(): Promise<void> {
+  receipts.value = header.supplier_id ? await purchasingApi.receipts({ supplier_id: header.supplier_id }).catch(() => []) : []
+}
+
+function fromReceipt(r: ReceiptOption | null): void {
+  if (!r) {
+    lines.value = []
+    return
+  }
+  header.warehouse_id = r.warehouse_id
+  header.vat_rate = Number(r.vat_rate ?? 15)
+  lines.value = r.lines
+    .filter((l) => Number(l.returnable) > 0)
+    .map((l) => ({
+      productId: l.product_id,
+      code: l.code,
+      name: local(l.name_en, l.name_ar),
+      unit: l.unit,
+      returnable: l.returnable,
+      quantity: '',
+      unitCost: Number(l.quantity) ? (Number(l.amount) / Number(l.quantity)).toFixed(4).replace(/\.?0+$/, '') : String(Number(l.unit_cost)),
+    }))
+}
+
+onMounted(async () => {
+  void loadSuppliers()
+  warehouses.value = await inventoryApi.warehouses().catch(() => [])
+  header.warehouse_id = usable.value[0]?.id ?? ''
+  if (route.query.supplier) header.supplier_id = String(route.query.supplier)
+})
+
+watch(
+  () => header.supplier_id,
+  async () => {
+    header.return_of_id = ''
+    lines.value = []
+    await loadReceipts()
+    if (route.query.receipt && receipts.value.some((r) => r.id === route.query.receipt)) header.return_of_id = String(route.query.receipt)
+  },
+)
+watch(
+  () => header.return_of_id,
+  () => fromReceipt(receipt.value),
+)
+
+function add(product: Product): void {
+  lines.value.push({
+    productId: product.id,
+    code: product.code,
+    name: local(product.name_en, product.name_ar),
+    unit: product.unit,
+    returnable: null,
+    quantity: '1',
+    unitCost: product.average_cost ? Number(product.average_cost).toFixed(2) : '',
+  })
+}
+
+async function submit(): Promise<void> {
+  saving.value = true
+  errors.value = {}
+  try {
+    const done = await purchasingApi.returnGoods({
+      supplier_id: header.supplier_id ?? '',
+      warehouse_id: header.warehouse_id,
+      return_of_id: header.return_of_id || null,
+      reference: header.reference || null,
+      document_date: header.document_date,
+      vat_rate: header.vat_rate,
+      notes: header.notes,
+      lines: lines.value
+        .filter((l) => Number(l.quantity) > 0)
+        .map((l) => ({ product_id: l.productId, quantity: String(l.quantity), in_purchase_units: false, unit_cost: String(l.unitCost) })),
+    })
+    toast.success(t('purchasing.return.done', { code: done.code, note: done.bill?.code ?? '' }))
+    await router.push({ name: 'inventory.operations.show', params: { id: done.id } })
+  } catch (error) {
+    errors.value = formErrors(error, t('common.something_wrong'), toast.error)
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <form novalidate @submit.prevent="submit">
+    <PageHeader :title="t('purchasing.return.title')" :subtitle="t('purchasing.return.intro')">
+      <template #actions>
+        <AppButton type="submit" variant="primary" :loading="saving" :disabled="!lines.some((l) => Number(l.quantity) > 0)">
+          {{ t('purchasing.return.post') }}
+        </AppButton>
+      </template>
+    </PageHeader>
+    <PurchasingTabs />
+
+    <div class="space-y-6">
+      <AppCard>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <AppSelect
+            v-model="header.supplier_id"
+            :label="t('purchasing.supplier')"
+            :placeholder="t('purchasing.choose_supplier')"
+            :options="suppliers.map((s) => ({ value: s.id, label: local(s.name_en, s.name_ar) }))"
+            :error="errors.supplier_id"
+            required
+          />
+          <AppSelect
+            v-model="header.return_of_id"
+            :label="t('purchasing.return.of_receipt')"
+            :options="[
+              { value: '', label: t('purchasing.return.no_receipt') },
+              ...receipts.map((r) => ({
+                value: r.id,
+                label: `${r.code} · ${format.date(r.document_date)}${r.reference ? ' · ' + r.reference : ''} · ${amount(r.total)}`,
+              })),
+            ]"
+            :error="errors.return_of_id"
+            :disabled="!header.supplier_id"
+          />
+          <AppSelect
+            v-model="header.warehouse_id"
+            :label="t('purchasing.return.from_warehouse')"
+            :options="usable.map((w) => ({ value: w.id, label: local(w.name_en, w.name_ar) }))"
+            :error="errors.warehouse_id"
+          />
+          <AppInput v-model="header.document_date" type="date" :label="t('purchasing.receive.date')" :error="errors.document_date" />
+          <AppInput v-model="header.reference" :label="t('purchasing.return.reference')" dir="ltr" :error="errors.reference" />
+          <AppSelect
+            v-model="header.vat_rate"
+            :label="t('purchasing.vat')"
+            :options="[
+              { value: 15, label: '15%' },
+              { value: 0, label: '0%' },
+            ]"
+          />
+        </div>
+      </AppCard>
+
+      <AppCard :title="t('inventory.products')" :padded="false">
+        <p v-if="errors.lines" class="px-5 pt-4 text-sm text-danger">{{ errors.lines }}</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b border-line text-xs text-muted">
+                <th class="px-5 py-2.5 text-start font-semibold">{{ t('inventory.product') }}</th>
+                <th v-if="receipt" class="px-3 py-2.5 text-end font-semibold">{{ t('purchasing.return.can_return') }}</th>
+                <th class="px-3 py-2.5 text-start font-semibold">{{ t('purchasing.return.quantity') }}</th>
+                <th class="px-3 py-2.5 text-start font-semibold">{{ t('purchasing.unit_price') }}</th>
+                <th class="px-3 py-2.5 text-end font-semibold">{{ t('inventory.line_total') }}</th>
+                <th class="w-10" />
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(line, index) in lines" :key="line.productId" class="border-b border-line align-top">
+                <td class="px-5 py-3">
+                  <span class="font-medium">{{ line.name }}</span>
+                  <span class="block font-mono text-xs text-muted">{{ line.code }}</span>
+                </td>
+                <td v-if="receipt" class="px-3 py-3 text-end tabular-nums">{{ Number(line.returnable) }}</td>
+                <td class="px-3 py-2">
+                  <div class="flex items-center gap-2">
+                    <input
+                      v-model="line.quantity"
+                      type="number"
+                      min="0"
+                      step="0.001"
+                      :max="line.returnable ?? undefined"
+                      dir="ltr"
+                      class="h-9 w-24 rounded-lg border border-line px-2"
+                      :aria-label="t('purchasing.return.quantity')"
+                      :class="{ 'border-danger': errors[`lines.${index}.quantity`] }"
+                    />
+                    <span class="text-xs text-muted">{{ t(`inventory.units.${line.unit}`) }}</span>
+                  </div>
+                  <span v-if="errors[`lines.${index}.quantity`]" class="mt-1 block text-xs text-danger">
+                    {{ errors[`lines.${index}.quantity`] }}
+                  </span>
+                </td>
+                <td class="px-3 py-2">
+                  <input
+                    v-model="line.unitCost"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    dir="ltr"
+                    class="h-9 w-28 rounded-lg border border-line px-2"
+                    :aria-label="t('purchasing.unit_price')"
+                  />
+                </td>
+                <td class="px-3 py-3 text-end font-medium tabular-nums">{{ amount(lineAmount(line)) }}</td>
+                <td class="px-2 py-2">
+                  <button
+                    type="button"
+                    class="grid size-8 place-items-center rounded-lg text-subtle hover:bg-danger-soft hover:text-danger"
+                    :aria-label="t('common.delete')"
+                    @click="lines.splice(index, 1)"
+                  >
+                    <Trash2 class="size-4" />
+                  </button>
+                </td>
+              </tr>
+              <tr v-if="!lines.length">
+                <td colspan="6" class="px-5 py-6 text-center text-muted">
+                  {{ receipt ? t('purchasing.return.all_back') : t('purchasing.orders.no_lines') }}
+                </td>
+              </tr>
+            </tbody>
+            <tfoot v-if="lines.length" class="text-sm">
+              <tr>
+                <td :colspan="receipt ? 4 : 3" class="px-5 pt-3 text-end text-muted">{{ t('inventory.total_before_vat') }}</td>
+                <td class="px-3 pt-3 text-end tabular-nums">{{ amount(subtotal) }}</td>
+              </tr>
+              <tr>
+                <td :colspan="receipt ? 4 : 3" class="px-5 py-1 text-end text-muted">{{ t('purchasing.vat') }}</td>
+                <td class="px-3 py-1 text-end tabular-nums">{{ amount(vat) }}</td>
+              </tr>
+              <tr>
+                <td :colspan="receipt ? 4 : 3" class="px-5 pb-3 text-end font-semibold">{{ t('purchasing.return.note_total') }}</td>
+                <td class="px-3 pb-3 text-end font-semibold tabular-nums">{{ amount(subtotal + vat) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <div v-if="!receipt" class="p-4">
+          <ProductPicker :exclude="lines.map((l) => l.productId)" @pick="add" />
+        </div>
+      </AppCard>
+
+      <AppCard>
+        <AppTextarea v-model="header.notes" :label="t('purchasing.return.reason')" :error="errors.notes" required />
+        <p class="mt-3 text-xs text-muted">{{ t('purchasing.return.books_note') }}</p>
+      </AppCard>
+    </div>
+  </form>
+</template>

@@ -139,6 +139,7 @@ export interface BusinessSettings {
   till_blind_close?: boolean
   till_tolerance?: number | string
   till_review_all?: boolean
+  supplier_payments_need_request?: boolean
   daily_checks_off?: string[]
   till_open_hours?: number | string
   hr_expiry_days?: number | string
@@ -325,7 +326,7 @@ export interface Product {
   stock?: { warehouse: WarehouseRef; quantity: string }[]
 }
 
-export type StockDocumentType = 'receipt' | 'adjustment' | 'transfer'
+export type StockDocumentType = 'receipt' | 'adjustment' | 'transfer' | 'return'
 
 export interface StockDocument {
   id: string
@@ -334,11 +335,21 @@ export interface StockDocument {
   warehouse?: WarehouseRef
   to_warehouse?: WarehouseRef | null
   supplier: string | null
+  supplier_id?: string | null
+  vat_rate?: string | null
   reference: string | null
   document_date: string
   notes: string | null
   user?: string | null
   lines_count?: number
+  /** Purchasing documents tied to it (for people who see purchasing). */
+  links?: {
+    order: { id: string; code: string } | null
+    return_of: { id: string; code: string } | null
+    returns: { id: string; code: string }[]
+    bill: { id: string; code: string; kind: 'bill' | 'debit_note'; total: string; paid: string } | null
+    landed_costs: { id: string; code: string; amount: string }[]
+  }
   lines?: {
     product: Pick<Product, 'id' | 'code' | 'name_en' | 'name_ar' | 'unit' | 'purchase_unit_en' | 'purchase_unit_ar'>
     quantity: string
