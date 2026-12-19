@@ -4,26 +4,20 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
-  ArrowUpDown,
-  Building2,
-  CalendarClock,
   ChevronLeft,
   ChevronRight,
   Heart,
-  MoreHorizontal,
   Package,
   PackageCheck,
   RefreshCw,
   Search,
   UserRound,
-  UserRoundCog,
 } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage, validationErrors } from '@/app/http'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
-import AppDialog from '@/components/ui/AppDialog.vue'
 import AppSpinner from '@/components/ui/AppSpinner.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
@@ -33,13 +27,14 @@ import { bookingsApi } from '@/modules/bookings/api'
 import AppointmentPanel from '@/modules/bookings/components/AppointmentPanel.vue'
 import BranchMoveDialog from '@/modules/bookings/components/BranchMoveDialog.vue'
 import MaterialIssueDialog from '@/modules/inventory/components/MaterialIssueDialog.vue'
-import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
+import DeskCancelDialog from '@/modules/bookings/components/DeskCancelDialog.vue'
+import DeskClientDialog from '@/modules/bookings/components/DeskClientDialog.vue'
+import { useDeskRows, type DeskTab, type SortKey } from '@/modules/bookings/composables/useDeskRows'
+import DeskVisitMenu from '@/modules/bookings/components/DeskVisitMenu.vue'
 import DeskStaffDialog from '@/modules/bookings/components/DeskStaffDialog.vue'
 import { statusTone } from '@/modules/bookings/status'
-import { addDays, clock, dayTitle, duration, minutesBetween } from '@/modules/bookings/time'
-import type { NewClient, PickedClient } from '@/modules/bookings/types'
+import { addDays, clock, dayTitle, duration } from '@/modules/bookings/time'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
-import { clientsApi } from '@/modules/clients/api'
 import ServiceBooking, { type BookingPick } from '@/modules/pos/components/ServiceBooking.vue'
 import { useSettings } from '@/modules/settings/store'
 import type { AppointmentStatus, DeskLine, DeskVisit, StaffRef, SupervisorDesk } from '@/types/api'
@@ -61,17 +56,11 @@ const { branches, branchId, branch, load: loadBranches, choose } = useBookingBra
 const desk = ref<SupervisorDesk | null>(null)
 const date = ref<string | null>(null)
 const loading = ref(false)
-const tab = ref<'to_check_in' | 'in_service' | 'completed' | 'cancelled' | 'all'>('to_check_in')
+const tab = ref<DeskTab>('to_check_in')
 const query = ref('')
 const now = ref(new Date())
 const busyId = ref<string | null>(null)
-const menuId = ref<string | null>(null)
-/** Where the open "more" menu sits: fixed on the page, so the table cannot cut it off. */
-const menuStyle = ref<Record<string, string>>({})
 
-type SortKey = 'default' | 'time' | 'client' | 'service' | 'staff' | 'waiting' | 'status' | 'invoice'
-const sortKey = ref<SortKey>('default')
-const sortDir = ref<'asc' | 'desc'>('asc')
 const detailsId = ref<string | null>(null)
 
 const timezone = computed(() => branch.value?.timezone ?? 'Asia/Riyadh')
@@ -109,113 +98,9 @@ function shiftDay(days: number): void {
 // ---------- Rows ----------
 
 const local = useLocalName()
-const clientName = (v: DeskVisit) =>
-  v.client ? (locale.value === 'ar' && v.client.full_name_ar) || v.client.full_name : v.guest_name || t('bookings.walk_in_guest')
+const { rows, sortKey, sortDir, sortBy, sortIcon, ariaSort, clientName, since, untilStart } = useDeskRows(desk, tab, query, now)
 const paid = (v: DeskVisit) => !!v.invoice_id
 const payFirst = computed(() => settings.values?.pay_before_start !== false)
-
-const STEPS: Record<typeof tab.value, AppointmentStatus[]> = {
-  to_check_in: ['waiting', 'booked', 'confirmed', 'arrived'],
-  in_service: ['in_service'],
-  completed: ['completed'],
-  cancelled: ['cancelled', 'no_show'],
-  all: ['waiting', 'booked', 'confirmed', 'arrived', 'in_service', 'completed', 'cancelled', 'no_show'],
-}
-
-const rows = computed(() => {
-  const words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  const list = (desk.value?.visits ?? []).filter((v) => STEPS[tab.value].includes(v.status))
-  const found = list.filter((v) => {
-    const text = [
-      v.code,
-      v.queue_number ? `#${v.queue_number} ${v.queue_number}` : '',
-      clientName(v),
-      v.client?.mobile ?? '',
-      ...v.lines.flatMap((l) => [local(l.service), l.staff ? local(l.staff) : '', l.invoice?.code ?? '']),
-    ]
-      .join(' ')
-      .toLowerCase()
-    return words.every((w) => text.includes(w))
-  })
-  const byDefault = (a: DeskVisit, b: DeskVisit) => {
-    // Waiting walk-ins by queue number, then bookings by time.
-    if (tab.value === 'to_check_in' && (a.status === 'waiting') !== (b.status === 'waiting')) return a.status === 'waiting' ? -1 : 1
-    return (a.queue_number ?? 0) - (b.queue_number ?? 0) || a.starts_at.localeCompare(b.starts_at)
-  }
-  if (sortKey.value === 'default') return [...found].sort(byDefault)
-  const text = (x: string) => x.toLocaleLowerCase(locale.value)
-  const value = (v: DeskVisit): string | number => {
-    switch (sortKey.value) {
-      case 'time':
-        return v.starts_at
-      case 'client':
-        return text(clientName(v))
-      case 'service':
-        return text(v.lines[0] ? local(v.lines[0].service) : '')
-      case 'staff':
-        return text(v.lines[0]?.staff ? local(v.lines[0].staff) : '\uffff')
-      case 'waiting':
-        // Longest wait first: walk-ins since they came, bookings since they were due.
-        if (v.status === 'waiting' || v.status === 'arrived') return -since(v.arrived_at ?? v.created_at)
-        if (v.status === 'booked' || v.status === 'confirmed') return Math.min(0, untilStart(v.starts_at))
-        return 1
-      case 'status':
-        return STEPS.all.indexOf(v.status)
-      case 'invoice':
-        return v.lines[0]?.invoice?.code ?? '\uffff'
-      default:
-        return 0
-    }
-  }
-  const dir = sortDir.value === 'asc' ? 1 : -1
-  return [...found].sort((a, b) => {
-    const x = value(a)
-    const y = value(b)
-    const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), locale.value)
-    return c * dir || byDefault(a, b)
-  })
-})
-
-/** Click a column: sort by it; again: the other way; a third time: back to the usual order. */
-function sortBy(key: SortKey): void {
-  if (sortKey.value !== key) {
-    sortKey.value = key
-    sortDir.value = 'asc'
-  } else if (sortDir.value === 'asc') sortDir.value = 'desc'
-  else sortKey.value = 'default'
-}
-const sortIcon = (key: SortKey) => (sortKey.value !== key ? ArrowUpDown : sortDir.value === 'asc' ? ArrowUp : ArrowDown)
-const ariaSort = (key: SortKey) => (sortKey.value !== key ? 'none' : sortDir.value === 'asc' ? 'ascending' : 'descending')
-
-function toggleMenu(v: DeskVisit, event: MouseEvent): void {
-  if (menuId.value === v.id) {
-    menuId.value = null
-    return
-  }
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  const width = 232
-  const rtl = document.documentElement.dir === 'rtl'
-  const left = Math.min(Math.max(8, rtl ? rect.left : rect.right - width), window.innerWidth - width - 8)
-  // Open upwards when there is no room below.
-  const below = window.innerHeight - rect.bottom
-  menuStyle.value =
-    below < 300 && rect.top > below
-      ? { left: `${left}px`, bottom: `${window.innerHeight - rect.top + 4}px`, width: `${width}px` }
-      : { left: `${left}px`, top: `${rect.bottom + 4}px`, width: `${width}px` }
-  menuId.value = v.id
-}
-const closeMenu = () => (menuId.value = null)
-onMounted(() => {
-  window.addEventListener('scroll', closeMenu, true)
-  window.addEventListener('resize', closeMenu)
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('scroll', closeMenu, true)
-  window.removeEventListener('resize', closeMenu)
-})
-
-const since = (iso: string | null | undefined) => (iso ? Math.max(0, minutesBetween(iso, now.value)) : 0)
-const untilStart = (iso: string) => minutesBetween(now.value, iso)
 
 /** The one next step for a row. */
 function nextStep(v: DeskVisit): { label: string; status?: AppointmentStatus; pay?: boolean; blocked?: string } | null {
@@ -252,13 +137,11 @@ function materialsWaiting(v: DeskVisit): string {
 const issueDialog = ref<{ open: boolean; lineId: string | null }>({ open: false, lineId: null })
 function openIssue(line: DeskLine): void {
   if (!line.invoice) return
-  menuId.value = null
   issueDialog.value = { open: true, lineId: line.invoice.invoice_line_id }
 }
 
 async function step(v: DeskVisit, status: AppointmentStatus, reason?: string): Promise<void> {
   busyId.value = v.id
-  menuId.value = null
   try {
     await bookingsApi.setStatus(v.id, status, reason ? { reason } : {})
     toast.success(t(`desk.done.${status}`, { client: clientName(v) }))
@@ -281,7 +164,6 @@ const canMoveBranch = (v: DeskVisit) =>
   canManage.value && branches.value.length > 1 && v.source !== 'walk_in' && ['booked', 'confirmed'].includes(v.status)
 const branchDialog = ref<{ open: boolean; visit: DeskVisit | null; lineId: string | null }>({ open: false, visit: null, lineId: null })
 function openBranch(v: DeskVisit, line: DeskLine): void {
-  menuId.value = null
   branchDialog.value = { open: true, visit: v, lineId: line.id }
 }
 async function movedBranch(): Promise<void> {
@@ -297,7 +179,6 @@ const canNoShow = (v: DeskVisit) => canManage.value && !paid(v) && ['booked', 'c
 const staffDialog = ref<{ open: boolean; visit: DeskVisit | null; line: DeskLine | null }>({ open: false, visit: null, line: null })
 const savingStaff = ref(false)
 function openStaff(v: DeskVisit, line: DeskLine): void {
-  menuId.value = null
   staffDialog.value = { open: true, visit: v, line }
 }
 async function pickStaff(staffId: string | null): Promise<void> {
@@ -343,7 +224,6 @@ const moveService = computed(() => {
 })
 /** Opens the day-and-time picker with the staff who do the service at the branch. */
 async function openMove(v: DeskVisit, line: DeskLine): Promise<void> {
-  menuId.value = null
   if (!branchId.value) return
   try {
     const who = await bookingsApi.availability({ branch_id: branchId.value, date: v.date, service_id: line.service.id, except: v.id })
@@ -364,51 +244,19 @@ async function moved(pick: BookingPick): Promise<void> {
   }
 }
 
-// ---------- Change client ----------
+// ---------- Change client, cancel ----------
 
 const clientDialog = ref<{ open: boolean; visit: DeskVisit | null }>({ open: false, visit: null })
-const newClientPick = ref<PickedClient | null>(null)
-const newClientForm = ref<NewClient | null>(null)
-const savingClient = ref(false)
 function openClient(v: DeskVisit): void {
-  menuId.value = null
-  newClientPick.value = null
-  newClientForm.value = null
   clientDialog.value = { open: true, visit: v }
 }
-async function saveClient(): Promise<void> {
-  const visit = clientDialog.value.visit
-  if (!visit) return
-  savingClient.value = true
-  try {
-    let id = newClientPick.value?.id ?? null
-    if (!id && newClientForm.value?.first_name && newClientForm.value.mobile) {
-      id = (await clientsApi.create({ ...newClientForm.value })).id
-    }
-    if (!id) return
-    await bookingsApi.changeClient(visit.id, id)
-    toast.success(t('desk.client_changed'))
-    clientDialog.value.open = false
-    await load()
-  } catch (e) {
-    showError(e)
-  } finally {
-    savingClient.value = false
-  }
-}
 
-// ---------- Cancel ----------
-
-const cancelDialog = ref<{ open: boolean; visit: DeskVisit | null; reason: string }>({ open: false, visit: null, reason: '' })
+const cancelDialog = ref<{ open: boolean; visit: DeskVisit | null }>({ open: false, visit: null })
 function openCancel(v: DeskVisit): void {
-  menuId.value = null
-  cancelDialog.value = { open: true, visit: v, reason: '' }
+  cancelDialog.value = { open: true, visit: v }
 }
-async function confirmCancel(): Promise<void> {
-  const v = cancelDialog.value.visit
-  if (!v) return
-  cancelDialog.value.open = false
-  await step(v, 'cancelled', cancelDialog.value.reason || undefined)
+async function confirmCancel(reason?: string): Promise<void> {
+  if (cancelDialog.value.visit) await step(cancelDialog.value.visit, 'cancelled', reason)
 }
 
 const headers = computed<{ key: string; label: string; sort?: SortKey; class?: string }[]>(() => [
@@ -686,98 +534,24 @@ const tabs = computed(() => [
                     >{{ nextStep(v)!.label }}</AppButton
                   >
                 </template>
-                <div v-if="canChangeStaff(v) || canMove(v) || canMoveBranch(v) || canChangeClient(v) || canCancel(v)" class="relative">
-                  <AppButton
-                    size="sm"
-                    variant="ghost"
-                    :icon="MoreHorizontal"
-                    :aria-label="t('desk.more')"
-                    :aria-expanded="menuId === v.id"
-                    aria-haspopup="menu"
-                    @click="toggleMenu(v, $event)"
-                  />
-                  <Teleport to="body">
-                    <div v-if="menuId === v.id" class="fixed inset-0 z-40" @click="closeMenu" />
-                    <div
-                      v-if="menuId === v.id"
-                      class="fixed z-50 max-h-[70vh] overflow-y-auto rounded-lg border border-line bg-surface py-1 text-sm shadow-lg"
-                      :style="menuStyle"
-                      role="menu"
-                      @keydown.esc="closeMenu"
-                    >
-                      <!-- Per service: who does it and when; with several services, under each one's name. -->
-                      <template v-for="line in canChangeStaff(v) || canMove(v) ? v.lines : []" :key="`l-${line.id}`">
-                        <p
-                          v-if="v.lines.length > 1"
-                          class="truncate border-t border-line px-3 pt-2 pb-1 text-[11px] font-semibold text-muted first:border-t-0"
-                        >
-                          {{ local(line.service) }}
-                        </p>
-                        <button
-                          v-if="canChangeStaff(v)"
-                          type="button"
-                          role="menuitem"
-                          class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                          @click="openStaff(v, line)"
-                        >
-                          <UserRoundCog class="size-4 text-muted" />{{ line.staff ? t('desk.change_staff') : t('desk.choose_staff') }}
-                        </button>
-                        <button
-                          v-if="canMove(v)"
-                          type="button"
-                          role="menuitem"
-                          class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                          @click="openMove(v, line)"
-                        >
-                          <CalendarClock class="size-4 text-muted" />{{ t('desk.reschedule') }}
-                        </button>
-                      </template>
-                      <div v-if="v.lines.length > 1 && (canChangeStaff(v) || canMove(v))" class="border-t border-line" />
-                      <button
-                        v-if="canMoveBranch(v)"
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                        @click="openBranch(v, v.lines[0]!)"
-                      >
-                        <Building2 class="size-4 text-muted" />{{ t('bookings.branch_move.menu') }}
-                      </button>
-                      <button
-                        v-if="canChangeClient(v)"
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                        @click="openClient(v)"
-                      >
-                        <UserRound class="size-4 text-muted" />{{ t('desk.change_client') }}
-                      </button>
-                      <button
-                        v-if="canNoShow(v)"
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
-                        @click="step(v, 'no_show')"
-                      >
-                        {{ t('bookings.actions.no_show') }}
-                      </button>
-                      <button
-                        v-if="canCancel(v)"
-                        type="button"
-                        role="menuitem"
-                        class="flex w-full items-center gap-2 px-3 py-2 text-start text-danger hover:bg-danger-soft"
-                        @click="openCancel(v)"
-                      >
-                        {{ t('desk.cancel') }}
-                      </button>
-                      <p
-                        v-if="paid(v) && ['waiting', 'booked', 'confirmed', 'arrived'].includes(v.status)"
-                        class="border-t border-line px-3 py-2 text-xs text-muted"
-                      >
-                        {{ t('desk.paid_cancel_hint') }}
-                      </p>
-                    </div>
-                  </Teleport>
-                </div>
+                <DeskVisitMenu
+                  :visit="v"
+                  :paid="paid(v)"
+                  :can="{
+                    staff: canChangeStaff(v),
+                    move: canMove(v),
+                    moveBranch: canMoveBranch(v),
+                    client: canChangeClient(v),
+                    noShow: canNoShow(v),
+                    cancel: canCancel(v),
+                  }"
+                  @staff="(line) => openStaff(v, line)"
+                  @move="(line) => openMove(v, line)"
+                  @branch="(line) => openBranch(v, line)"
+                  @client="openClient(v)"
+                  @no-show="step(v, 'no_show')"
+                  @cancel="openCancel(v)"
+                />
               </div>
             </td>
           </tr>
@@ -827,30 +601,7 @@ const tabs = computed(() => [
       @moved="movedBranch"
     />
 
-    <AppDialog v-model:open="clientDialog.open" :title="t('desk.change_client')">
-      <p class="mb-3 text-sm text-muted">{{ t('desk.change_client_hint') }}</p>
-      <ClientPicker v-model:client="newClientPick" v-model:new-client="newClientForm" />
-      <template #footer>
-        <AppButton @click="clientDialog.open = false">{{ t('common.cancel') }}</AppButton>
-        <AppButton
-          variant="primary"
-          :loading="savingClient"
-          :disabled="!newClientPick && !(newClientForm?.first_name && newClientForm?.mobile)"
-          @click="saveClient"
-          >{{ t('common.save') }}</AppButton
-        >
-      </template>
-    </AppDialog>
-
-    <AppDialog v-model:open="cancelDialog.open" :title="t('desk.cancel')">
-      <label class="block">
-        <span class="mb-1.5 block text-sm font-medium text-ink-soft">{{ t('desk.cancel_reason') }}</span>
-        <input v-model="cancelDialog.reason" type="text" maxlength="255" class="h-10 w-full rounded-lg border border-line px-3 text-sm" />
-      </label>
-      <template #footer>
-        <AppButton @click="cancelDialog.open = false">{{ t('common.back') }}</AppButton>
-        <AppButton variant="danger" @click="confirmCancel">{{ t('desk.cancel') }}</AppButton>
-      </template>
-    </AppDialog>
+    <DeskClientDialog v-model:open="clientDialog.open" :visit="clientDialog.visit" @changed="load" @failed="showError" />
+    <DeskCancelDialog v-model:open="cancelDialog.open" @confirm="confirmCancel" />
   </div>
 </template>
