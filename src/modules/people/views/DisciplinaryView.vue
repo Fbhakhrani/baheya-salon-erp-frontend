@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Plus, Printer } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -98,7 +99,7 @@ async function save(issue: boolean): Promise<void> {
 }
 
 async function cancel(row: Disciplinary): Promise<void> {
-  if (!window.confirm(t('hr.discipline.confirm_cancel'))) return
+  if (!(await ask.confirm(t('hr.discipline.confirm_cancel')))) return
   try {
     await lifecycleApi.penaltyAction(row.id, 'cancel')
     await load()

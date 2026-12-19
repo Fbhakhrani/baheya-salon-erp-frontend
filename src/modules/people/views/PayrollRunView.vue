@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { AlertTriangle, Download, FileSpreadsheet, RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -55,7 +56,7 @@ onMounted(async () => {
 })
 
 async function action(kind: 'recalculate' | 'approve' | 'reopen' | 'pay'): Promise<void> {
-  if (kind === 'approve' && !window.confirm(t('hr.confirm_approve_payroll'))) return
+  if (kind === 'approve' && !(await ask.confirm(t('hr.confirm_approve_payroll')))) return
   busy.value = true
   try {
     run.value = await payrollApi.action(props.id, kind)
@@ -69,7 +70,7 @@ async function action(kind: 'recalculate' | 'approve' | 'reopen' | 'pay'): Promi
 }
 
 async function remove(): Promise<void> {
-  if (!window.confirm(t('hr.confirm_delete_payroll'))) return
+  if (!(await ask.confirm(t('hr.confirm_delete_payroll')))) return
   await payrollApi.remove(props.id)
   await router.push({ name: 'people.payroll' })
 }

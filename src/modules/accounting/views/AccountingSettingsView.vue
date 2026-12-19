@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { RefreshCw } from 'lucide-vue-next'
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -51,7 +52,7 @@ async function save(): Promise<void> {
 }
 
 async function catchUp(): Promise<void> {
-  if (!window.confirm(t('accounting.settings.catch_up_confirm'))) return
+  if (!(await ask.confirm(t('accounting.settings.catch_up_confirm')))) return
   try {
     await accountingApi.catchUp()
     queued.value = true

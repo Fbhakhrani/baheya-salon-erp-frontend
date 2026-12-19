@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import {
   ArrowRight,
   CalendarClock,
@@ -222,13 +223,13 @@ async function post(): Promise<void> {
 }
 
 async function removeNote(item: ChatterItem): Promise<void> {
-  if (!confirm(t('chatter.delete_note_confirm'))) return
+  if (!(await ask.confirm(t('chatter.delete_note_confirm')))) return
   await chatterApi.removeNote(item.id)
   await load()
 }
 
 async function removeFile(file: ChatterFile): Promise<void> {
-  if (!confirm(t('chatter.delete_file_confirm', { name: file.name }))) return
+  if (!(await ask.confirm(t('chatter.delete_file_confirm', { name: file.name })))) return
   await chatterApi.removeFile(file.id)
   await load()
 }
@@ -242,7 +243,7 @@ async function markDone(activity: Activity): Promise<void> {
 }
 
 async function cancelActivity(activity: Activity): Promise<void> {
-  if (!confirm(t('chatter.cancel_activity_confirm', { summary: activity.summary }))) return
+  if (!(await ask.confirm(t('chatter.cancel_activity_confirm', { summary: activity.summary })))) return
   await chatterApi.cancel(activity.id)
   await load()
 }

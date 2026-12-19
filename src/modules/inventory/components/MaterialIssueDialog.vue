@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { PackageCheck, Plus, Trash2, Undo2 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -104,7 +105,7 @@ async function issue(): Promise<void> {
 }
 
 async function cancelIssue(item: MaterialIssue): Promise<void> {
-  if (!detail.value || !window.confirm(t('issues.cancel_confirm', { code: item.code }))) return
+  if (!detail.value || !(await ask.confirm(t('issues.cancel_confirm', { code: item.code })))) return
   try {
     await issuesApi.cancel(item.id)
     toast.success(t('issues.cancelled_toast'))

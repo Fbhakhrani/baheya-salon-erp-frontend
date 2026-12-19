@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -44,7 +45,7 @@ const branches = ref<Branch[]>([])
 const busy = ref(false)
 const errors = ref<Record<string, string>>({})
 const remove = async (action: () => Promise<void>) => {
-  if (!window.confirm(t('hr.confirm_delete'))) return
+  if (!(await ask.confirm(t('hr.confirm_delete')))) return
   try {
     await action()
     await load()

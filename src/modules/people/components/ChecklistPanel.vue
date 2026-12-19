@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -50,7 +51,7 @@ async function add(): Promise<void> {
 }
 
 async function remove(i: ChecklistItem): Promise<void> {
-  if (!window.confirm(t('hr.confirm_delete'))) return
+  if (!(await ask.confirm(t('hr.confirm_delete')))) return
   await lifecycleApi.deleteItem(i.id)
   emit('changed')
 }

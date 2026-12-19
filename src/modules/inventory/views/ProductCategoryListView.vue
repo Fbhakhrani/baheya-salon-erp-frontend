@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -51,7 +52,7 @@ async function update(category: ProductCategory, changes: Partial<ProductCategor
 
 async function remove(category: ProductCategory): Promise<void> {
   const name = (locale.value === 'ar' && category.name_ar) || category.name_en
-  if (!window.confirm(t('inventory.confirm_delete_category', { name, count: category.products_count ?? 0 }))) return
+  if (!(await ask.confirm(t('inventory.confirm_delete_category', { name, count: category.products_count ?? 0 })))) return
   try {
     await inventoryApi.removeCategory(category.id)
     categories.value = (categories.value ?? []).filter((c) => c.id !== category.id)

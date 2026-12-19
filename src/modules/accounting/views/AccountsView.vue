@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Lock, Pencil, Plus, Search } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -114,7 +115,7 @@ async function save(): Promise<void> {
 }
 
 async function remove(): Promise<void> {
-  if (!editing.value || !window.confirm(t('accounting.accounts.delete_confirm', { name: editing.value.name_en }))) return
+  if (!editing.value || !(await ask.confirm(t('accounting.accounts.delete_confirm', { name: editing.value.name_en })))) return
   try {
     await accountingApi.deleteAccount(editing.value.id)
     open.value = false

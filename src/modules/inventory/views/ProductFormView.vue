@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -93,7 +94,7 @@ async function save(): Promise<void> {
 }
 
 async function remove(): Promise<void> {
-  if (!props.id || !window.confirm(t('inventory.confirm_delete', { name: local(form.name_en, form.name_ar) }))) return
+  if (!props.id || !(await ask.confirm(t('inventory.confirm_delete', { name: local(form.name_en, form.name_ar) })))) return
   try {
     await inventoryApi.removeProduct(props.id)
     await router.push({ name: 'inventory.products' })

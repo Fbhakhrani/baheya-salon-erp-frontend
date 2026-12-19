@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Printer } from 'lucide-vue-next'
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -65,14 +66,14 @@ async function loadClearance(): Promise<void> {
   clearance.value = await lifecycleApi.clearance(props.id)
 }
 onMounted(loadClearance)
-const approve = () => {
+const approve = async () => {
   const blocked = (clearance.value?.blocking ?? 0) > 0
-  if (!window.confirm(blocked ? t('hr.eos.override_confirm') : t('hr.eos.confirm_approve'))) return
+  if (!(await ask.confirm(blocked ? t('hr.eos.override_confirm') : t('hr.eos.confirm_approve')))) return
   return run(() => lifecycleApi.approveSettlement(props.id, blocked), t('hr.eos.approved'))
 }
 const pay = () => run(() => hrApi.settlementAction(props.id, 'pay'), t('hr.eos.paid'))
 async function withdraw(): Promise<void> {
-  if (!window.confirm(t('hr.eos.confirm_withdraw'))) return
+  if (!(await ask.confirm(t('hr.eos.confirm_withdraw')))) return
   const employee = settlement.value!.employee_id
   await run(() => hrApi.withdrawSettlement(props.id))
   await router.push({ name: 'people.employee', params: { id: employee } })

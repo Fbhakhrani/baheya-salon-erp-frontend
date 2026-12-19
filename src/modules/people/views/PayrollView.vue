@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -151,7 +152,7 @@ async function saveItem(): Promise<void> {
 }
 
 async function removeItem(row: PayItem): Promise<void> {
-  if (!window.confirm(t('hr.confirm_delete'))) return
+  if (!(await ask.confirm(t('hr.confirm_delete')))) return
   try {
     await payrollApi.removeItem(row.id)
     await load()

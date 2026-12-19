@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Ban, Banknote, BookCheck, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -190,7 +191,7 @@ async function save(post: boolean): Promise<void> {
 }
 
 async function cancelBill(): Promise<void> {
-  if (!bill.value || !window.confirm(t('accounting.bills.cancel_confirm', { code: bill.value.code }))) return
+  if (!bill.value || !(await ask.confirm(t('accounting.bills.cancel_confirm', { code: bill.value.code })))) return
   try {
     bill.value = await accountingApi.cancelBill(bill.value.id)
   } catch (error) {
@@ -234,7 +235,7 @@ async function pay(): Promise<void> {
   }
 }
 async function unpay(paymentId: string): Promise<void> {
-  if (!bill.value || !window.confirm(t('accounting.bills.unpay_confirm'))) return
+  if (!bill.value || !(await ask.confirm(t('accounting.bills.unpay_confirm')))) return
   try {
     bill.value = await accountingApi.unpayBill(bill.value.id, paymentId)
   } catch (error) {

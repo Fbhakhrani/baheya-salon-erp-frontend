@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Mail, MessageCircle, Pencil, Phone, Trash2, TriangleAlert } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -37,7 +38,7 @@ onMounted(async () => {
 })
 
 async function remove(): Promise<void> {
-  if (!client.value || !window.confirm(t('clients.confirm_delete', { name: name.value }))) return
+  if (!client.value || !(await ask.confirm(t('clients.confirm_delete', { name: name.value })))) return
   deleting.value = true
   try {
     await clientsApi.remove(client.value.id)

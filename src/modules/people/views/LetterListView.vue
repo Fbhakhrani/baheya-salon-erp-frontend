@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Plus, Printer } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -44,7 +45,12 @@ async function load(): Promise<void> {
 onMounted(load)
 
 async function decide(letter: Letter, decision: 'issued' | 'rejected'): Promise<void> {
-  const note = decision === 'rejected' ? (window.prompt(t('hr.reject_reason')) ?? undefined) : undefined
+  let note: string | undefined
+  if (decision === 'rejected') {
+    const answer = await ask.note(t('hr.reject_reason'))
+    if (answer === null) return
+    note = answer || undefined
+  }
   try {
     await hrApi.decideLetter(letter.id, decision, note)
     await load()

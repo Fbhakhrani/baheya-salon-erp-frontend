@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { Check, Paperclip, Plus, X } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
@@ -46,7 +47,13 @@ async function load(): Promise<void> {
 onMounted(load)
 
 async function decide(request: LeaveRequest, decision: 'approved' | 'rejected' | 'cancelled'): Promise<void> {
-  const note = decision === 'approved' ? undefined : (window.prompt(t('hr.decision_note')) ?? undefined)
+  let note: string | undefined
+  if (decision !== 'approved') {
+    // Cancelling the note box leaves the request as it is.
+    const answer = await ask.note(t('hr.decision_note'))
+    if (answer === null) return
+    note = answer || undefined
+  }
   try {
     await leaveApi.decide(request.id, decision, note)
     toast.success(t(`hr.leave_${decision}`))

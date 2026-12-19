@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -127,7 +128,7 @@ async function save(): Promise<void> {
 }
 
 async function remove(): Promise<void> {
-  if (!props.id || !window.confirm(t('services.confirm_delete', { name: name(form) }))) return
+  if (!props.id || !(await ask.confirm(t('services.confirm_delete', { name: name(form) })))) return
   try {
     await servicesApi.remove(props.id)
     toast.success(t('services.deleted'))

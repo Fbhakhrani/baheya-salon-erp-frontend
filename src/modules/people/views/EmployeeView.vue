@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Download, FileText, LogOut, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -142,13 +143,13 @@ function editDocument(doc: EmployeeDocument | null): void {
 }
 
 async function removeDocument(doc: EmployeeDocument): Promise<void> {
-  if (!confirmAction(t('hr.confirm_delete_document'))) return
+  if (!(await confirmAction(t('hr.confirm_delete_document')))) return
   await hrApi.removeDocument(props.id, doc.id)
   await load()
 }
 
-function confirmAction(message: string): boolean {
-  return window.confirm(message)
+function confirmAction(message: string): Promise<boolean> {
+  return ask.confirm(message)
 }
 
 function openContract(): void {
@@ -173,7 +174,7 @@ async function saveContract(): Promise<void> {
 }
 
 async function removeContract(id: string): Promise<void> {
-  if (!confirmAction(t('hr.confirm_delete_contract'))) return
+  if (!(await confirmAction(t('hr.confirm_delete_contract')))) return
   try {
     await hrApi.removeContract(props.id, id)
     await load()

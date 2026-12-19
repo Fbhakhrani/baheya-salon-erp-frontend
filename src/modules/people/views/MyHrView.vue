@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Clock, FileText, MapPin, Plus, Printer } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -131,8 +132,14 @@ async function cancelLeave(request: LeaveRequest): Promise<void> {
 }
 
 async function decide(request: LeaveRequest, status: 'approved' | 'rejected'): Promise<void> {
+  let note: string | undefined
+  if (status === 'rejected') {
+    const answer = await ask.note(t('hr.decision_note'))
+    if (answer === null) return
+    note = answer || undefined
+  }
   try {
-    await leaveApi.decide(request.id, status, status === 'rejected' ? (window.prompt(t('hr.decision_note')) ?? undefined) : undefined)
+    await leaveApi.decide(request.id, status, note)
     await loadTab()
   } catch (error) {
     toast.error(errorMessage(error))

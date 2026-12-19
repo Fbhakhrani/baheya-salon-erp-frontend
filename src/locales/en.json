@@ -63,7 +63,10 @@
     "searching": "Searching…",
     "client": "Client",
     "invoice": "Invoice",
-    "reload_for_language": "Reload the page after saving to see records in the new language."
+    "reload_for_language": "Reload the page after saving to see records in the new language.",
+    "ok": "OK",
+    "add_note": "Add a note",
+    "are_you_sure": "Please confirm"
   },
   "clients": {
     "title": "Clients",

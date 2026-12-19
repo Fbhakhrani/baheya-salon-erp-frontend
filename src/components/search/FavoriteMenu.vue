@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ask } from '@/composables/useAsk'
 import { Check, ChevronDown, Pencil, Star, Trash2 } from 'lucide-vue-next'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -90,7 +91,7 @@ async function submit(): Promise<void> {
 }
 
 async function remove(favorite: Favorite): Promise<void> {
-  if (!window.confirm(t('search.confirm_delete', { name: favoriteName(favorite, locale.value) }))) return
+  if (!(await ask.confirm(t('search.confirm_delete', { name: favoriteName(favorite, locale.value) })))) return
   try {
     await props.search.deleteFavorite(favorite)
     if (editing.value === favorite.id) close()
