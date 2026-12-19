@@ -81,8 +81,20 @@ const normalPrice = computed(() =>
 
 function pick(index: number, value: string): void {
   const item = form.items[index]!
-  item.service_id = value.startsWith('s:') ? value.slice(2) : null
-  item.product_id = value.startsWith('p:') ? value.slice(2) : null
+  const serviceId = value.startsWith('s:') ? value.slice(2) : null
+  const productId = value.startsWith('p:') ? value.slice(2) : null
+  // Already in the package: one line per service or product, so its quantity goes up instead.
+  const same = form.items.findIndex(
+    (other, i) => i !== index && ((serviceId && other.service_id === serviceId) || (productId && other.product_id === productId)),
+  )
+  if (same !== -1) {
+    form.items[same]!.quantity += item.quantity || 1
+    form.items.splice(index, 1)
+    toast.success(t('offers.merged_line'))
+    return
+  }
+  item.service_id = serviceId
+  item.product_id = productId
 }
 
 async function save(): Promise<void> {

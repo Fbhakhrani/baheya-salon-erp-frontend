@@ -1292,7 +1292,11 @@
     "voucher_summary": {
       "up_to": "up to {amount}",
       "min": "from {amount}"
-    }
+    },
+    "merged_line": "Already in the package: its quantity went up by one.",
+    "in_bundle": "Part of {name}",
+    "choose_time": "Choose day & time",
+    "remove_bundle": "Remove the whole bundle"
   },
   "zatca": {
     "title": "E-invoicing (ZATCA)",

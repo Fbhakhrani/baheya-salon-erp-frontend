@@ -59,6 +59,11 @@ export interface CartLine {
   gift?: GiftSpec
   /** A booked time that could not be held again after the sale was left: choose another. */
   holdLost?: boolean
+  /** Part of a bundle: its sessions and products are lines of their own, sold together. */
+  bundleId?: string
+  /** This sale of the bundle (the same bundle can be sold twice in one cart). */
+  bundleKey?: string
+  bundleName?: { name_en: string; name_ar: string | null }
 }
 
 export interface CartState {
@@ -79,7 +84,7 @@ export function useCart(vatRate: () => number) {
 
   function add(line: Omit<CartLine, 'key' | 'discount' | 'quantity'> & { quantity?: number }): void {
     // The same product again adds to its quantity.
-    const same = line.productId ? state.lines.find((l) => l.productId === line.productId) : null
+    const same = line.productId && !line.bundleKey ? state.lines.find((l) => l.productId === line.productId && !l.bundleKey) : null
     if (same) {
       same.quantity += line.quantity ?? 1
       return
@@ -96,8 +101,10 @@ export function useCart(vatRate: () => number) {
     nextKey = Math.max(nextKey, ...state.lines.map((l) => l.key + 1))
   }
 
+  /** A bundle's line takes the whole bundle with it: it is sold whole. */
   function remove(key: number): void {
-    state.lines = state.lines.filter((l) => l.key !== key)
+    const bundle = state.lines.find((l) => l.key === key)?.bundleKey
+    state.lines = state.lines.filter((l) => l.key !== key && (!bundle || l.bundleKey !== bundle))
   }
 
   function clear(): void {

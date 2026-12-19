@@ -210,6 +210,11 @@ function onBooked(pick: BookingPick): void {
       line.staffRequested = before.requested
       line.booking = before.booking
     })
+    if (line.bundleKey) {
+      const key = line.bundleKey
+      booking.value = null
+      setTimeout(() => nextBundleSession(key), 0)
+    }
     return
   }
   cart.add({
@@ -227,10 +232,10 @@ function onBooked(pick: BookingPick): void {
   if (added?.booking) void holdTime(added.key, () => cart.remove(added.key))
 }
 
-function editBooking(key: number): void {
+function editBooking(key: number, walkIn?: boolean): void {
   const line = cart.state.lines.find((l) => l.key === key)
   const service = catalog.value?.services.find((s) => s.id === line?.serviceId)
-  if (line && service) booking.value = { service, lineKey: key, walkIn: !line.booking }
+  if (line && service) booking.value = { service, lineKey: key, walkIn: walkIn ?? !line.booking }
 }
 
 const bookingLabel = (l: { booking?: { date: string; time: string }; staffId: string | null }) =>
@@ -371,10 +376,65 @@ function releaseGift(key: number): void {
 
 // ---------- Packages ----------
 
+/**
+ * A bundle goes into the cart as its own lines: each session of a service a line of its own (so
+ * each can have its own beautician, and for a booking its own day and time), and its products.
+ */
+function addBundle(p: PackageType): void {
+  const bundleKey = `b${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
+  const tag = { bundleId: p.id, bundleKey, bundleName: { name_en: p.name_en, name_ar: p.name_ar } }
+  for (const item of p.items ?? []) {
+    if (item.service_id) {
+      const s = catalog.value?.services.find((c) => c.id === item.service_id)
+      for (let n = 0; n < item.quantity; n++) {
+        cart.add({
+          kind: 'service',
+          name_en: s?.name_en ?? item.name_en ?? '',
+          name_ar: s?.name_ar ?? item.name_ar,
+          unitPrice: Number(s?.price ?? item.price ?? 0),
+          staffId: null,
+          staffIds: s?.staff_ids ?? [],
+          serviceId: item.service_id,
+          ...tag,
+        })
+      }
+    } else if (item.product_id) {
+      const product = catalog.value?.products.find((c) => c.id === item.product_id)
+      cart.add({
+        kind: 'product',
+        name_en: product?.name_en ?? item.name_en ?? '',
+        name_ar: product?.name_ar ?? item.name_ar,
+        unitPrice: Number(product?.price ?? item.price ?? 0),
+        staffId: null,
+        staffIds: [],
+        productId: item.product_id,
+        quantity: item.quantity,
+        ...(product ? { onHand: Number(product.on_hand) } : {}),
+        ...tag,
+      })
+    }
+  }
+  // Booking, or choosing beauticians: go through the sessions one by one.
+  if (bookingMode.value === 'appointment' || chooseBeautician.value) nextBundleSession(bundleKey)
+}
+
+/** The next session of a bundle still without its time (or beautician): choose it. */
+function nextBundleSession(bundleKey: string): void {
+  const appointment = bookingMode.value === 'appointment'
+  const next = cart.state.lines.find(
+    (l) => l.bundleKey === bundleKey && l.kind === 'service' && !l.appointmentLineId && (appointment ? !l.booking : !l.staffId),
+  )
+  if (next) editBooking(next.key, !appointment)
+}
+
 function addPackage(p: PackageType): void {
+  if (p.kind === 'bundle') {
+    addBundle(p)
+    return
+  }
   const items = (p.items ?? []).map((i) => `${local({ name_en: i.name_en ?? '', name_ar: i.name_ar })} ×${i.quantity}`).join(', ')
   cart.add({
-    kind: p.kind === 'bundle' ? 'bundle' : 'package',
+    kind: 'package',
     name_en: p.name_en,
     name_ar: p.name_ar,
     unitPrice: Number(p.price),
@@ -481,6 +541,7 @@ function cartInput(): Omit<CheckoutInput, 'payments'> {
       ...(l.serviceId ? { service_id: l.serviceId } : {}),
       ...(l.productId ? { product_id: l.productId, quantity: l.quantity } : {}),
       ...(l.packageId ? { package_id: l.packageId } : {}),
+      ...(l.bundleId ? { bundle_id: l.bundleId, bundle_key: l.bundleKey } : {}),
       ...(l.kind === 'wallet_topup' ? { amount: l.unitPrice } : {}),
       ...(l.giftCardItemId ? { gift_card_item_id: l.giftCardItemId } : {}),
       ...(l.clientPackageItemId ? { client_package_item_id: l.clientPackageItemId } : {}),
@@ -637,7 +698,8 @@ const canReserve = computed(
     !!client.value &&
     session.can('bookings.manage') &&
     cart.state.lines.length > 0 &&
-    cart.state.lines.every((l) => l.kind === 'service' && l.booking && l.staffId && !l.appointmentLineId),
+    // A bundle is paid for whole at once, so a cart with one is not booked without paying.
+    cart.state.lines.every((l) => l.kind === 'service' && l.booking && l.staffId && !l.appointmentLineId && !l.bundleKey),
 )
 const reserving = ref(false)
 
@@ -1190,6 +1252,9 @@ function printReceipt(): void {
                     {{ t('pos.drafts.time_lost') }}
                     <button type="button" class="underline" @click="editBooking(line.key)">{{ t('pos.drafts.choose_again') }}</button>
                   </p>
+                  <p v-if="line.bundleName" class="mt-0.5 flex items-center gap-1 text-xs text-info">
+                    <Layers class="size-3" /> {{ t('offers.in_bundle', { name: local(line.bundleName) }) }}
+                  </p>
                   <p v-if="line.packageName" class="mt-0.5 flex items-center gap-1 text-xs text-info">
                     <Layers class="size-3" /> {{ t('offers.paid_by_package', { name: line.packageName }) }}
                     <button type="button" class="underline" @click="releasePackage(line.key)">{{ t('gift.dont_use') }}</button>
@@ -1213,6 +1278,14 @@ function printReceipt(): void {
                 <AppButton v-if="line.booking" size="sm" :icon="Pencil" @click="editBooking(line.key)">{{
                   t('pos.booking.change')
                 }}</AppButton>
+                <AppButton
+                  v-else-if="line.bundleKey && line.kind === 'service' && bookingMode === 'appointment'"
+                  size="sm"
+                  variant="primary"
+                  :icon="CalendarClock"
+                  @click="editBooking(line.key, false)"
+                  >{{ t('offers.choose_time') }}</AppButton
+                >
                 <select
                   v-else-if="line.kind === 'service' && !line.appointmentLineId"
                   v-model="line.staffId"
@@ -1222,7 +1295,7 @@ function printReceipt(): void {
                   <option :value="null">{{ t('bookings.any_staff') }}</option>
                   <option v-for="s in staffFor(line.staffIds)" :key="s.id" :value="s.id">{{ local(s) }}</option>
                 </select>
-                <div v-if="line.kind === 'product'" class="flex items-center rounded-lg border border-line">
+                <div v-if="line.kind === 'product' && !line.bundleKey" class="flex items-center rounded-lg border border-line">
                   <button
                     type="button"
                     class="grid size-8 place-items-center"
@@ -1237,7 +1310,13 @@ function printReceipt(): void {
                   </button>
                 </div>
                 <div
-                  v-if="canDiscount && ['service', 'product'].includes(line.kind) && !line.giftCardItemId && !line.clientPackageItemId"
+                  v-if="
+                    canDiscount &&
+                    ['service', 'product'].includes(line.kind) &&
+                    !line.giftCardItemId &&
+                    !line.clientPackageItemId &&
+                    !line.bundleKey
+                  "
                   class="flex items-center gap-1 text-xs text-muted"
                 >
                   {{ t('pos.discount') }}
@@ -1252,7 +1331,8 @@ function printReceipt(): void {
                 <button
                   type="button"
                   class="ms-auto grid size-8 place-items-center rounded-lg text-subtle hover:bg-danger-soft hover:text-danger"
-                  :aria-label="t('common.delete')"
+                  :aria-label="line.bundleKey ? t('offers.remove_bundle') : t('common.delete')"
+                  :title="line.bundleKey ? t('offers.remove_bundle') : undefined"
                   @click="cart.remove(line.key)"
                 >
                   <Trash2 class="size-4" />

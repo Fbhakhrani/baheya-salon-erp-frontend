@@ -1292,7 +1292,11 @@
     "voucher_summary": {
       "up_to": "بحد أقصى {amount}",
       "min": "من {amount}"
-    }
+    },
+    "merged_line": "موجود بالفعل في الباقة: زادت كميته بواحد.",
+    "in_bundle": "ضمن {name}",
+    "choose_time": "اختر اليوم والوقت",
+    "remove_bundle": "إزالة الباقة المجمعة كاملة"
   },
   "zatca": {
     "title": "الفوترة الإلكترونية (زاتكا)",
