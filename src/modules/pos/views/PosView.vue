@@ -12,7 +12,6 @@ import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { bookingsApi } from '@/modules/bookings/api'
 import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
-import { clock, dayTitle } from '@/modules/bookings/time'
 import type { NewClient, PickedClient } from '@/modules/bookings/types'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import { posApi, type CheckoutInput } from '@/modules/pos/api'
@@ -23,6 +22,9 @@ import { usePackageLines } from '@/modules/pos/composables/usePackageLines'
 import { useCartQuote } from '@/modules/pos/composables/useCartQuote'
 import { useHeldSale } from '@/modules/pos/composables/useHeldSale'
 import { useHeldTimes } from '@/modules/pos/composables/useHeldTimes'
+import { useCatalogLines } from '@/modules/pos/composables/useCatalogLines'
+import { useReserve } from '@/modules/pos/composables/useReserve'
+import { useServiceBooking } from '@/modules/pos/composables/useServiceBooking'
 import CartLineItem from '@/modules/pos/components/cart/CartLineItem.vue'
 import CartTotals from '@/modules/pos/components/cart/CartTotals.vue'
 import CartVoucher from '@/modules/pos/components/cart/CartVoucher.vue'
@@ -36,19 +38,19 @@ import UnpaidVisits from '@/modules/pos/components/catalog/UnpaidVisits.vue'
 import WalletTopUp from '@/modules/pos/components/catalog/WalletTopUp.vue'
 import DiscountInput from '@/modules/pos/components/DiscountInput.vue'
 import PaymentDialog from '@/modules/pos/components/PaymentDialog.vue'
-import ServiceBooking, { type BookingPick } from '@/modules/pos/components/ServiceBooking.vue'
+import ServiceBooking from '@/modules/pos/components/ServiceBooking.vue'
 import TillButton from '@/modules/pos/shifts/TillButton.vue'
 import UnfinishedSales from '@/modules/pos/components/UnfinishedSales.vue'
 import type { PaymentRow } from '@/modules/pos/types'
 import { useSettings } from '@/modules/settings/store'
-import type { Appointment, GiftCard, Invoice, PosCatalog, PosClient } from '@/types/api'
+import type { GiftCard, Invoice, PosCatalog, PosClient } from '@/types/api'
 import { useLocalName } from '@/composables/useLocalName'
 
 /**
  * The till. One cart for the client's booked services, walk-in services, products and a
  * wallet top-up, paid in one go with one or several methods.
  */
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const session = useSession()
@@ -130,122 +132,21 @@ const visitLinesInCart = computed(() => new Set(cart.state.lines.map((l) => l.ap
 
 // ---------- Booking services (as on the Macros POS) ----------
 
-/** Appointment: a day, time and beautician; walk-in: the queue, the beautician optional. */
-const bookingMode = ref<'appointment' | 'walk_in'>('appointment')
-const bookingOrder = ref<'staff_first' | 'time_first'>('staff_first')
-const chooseBeautician = ref(false)
-const booking = ref<{ service: PosCatalog['services'][number]; lineKey: number | null; walkIn: boolean } | null>(null)
-const bookingOpen = computed({
-  get: () => booking.value !== null,
-  set: (v: boolean) => {
-    if (!v) booking.value = null
-  },
-})
-
-/** Other bookings in the cart, so the same beautician is not booked twice. */
-const takenTimes = computed(() =>
-  cart.state.lines
-    .filter((l) => l.booking && l.staffId && l.key !== booking.value?.lineKey)
-    .map((l) => ({ staffId: l.staffId!, startsAt: l.booking!.startsAt, endsAt: l.booking!.endsAt })),
-)
-const editingLine = computed(() => cart.state.lines.find((l) => l.key === booking.value?.lineKey) ?? null)
-
-function onBooked(pick: BookingPick): void {
-  const service = booking.value?.service
-  if (!service) return
-  const line = editingLine.value
-  if (line) {
-    const before = { staffId: line.staffId, requested: line.staffRequested, booking: line.booking }
-    line.staffId = pick.staffId
-    line.staffRequested = pick.requested
-    line.booking = pick.booking
-    line.holdLost = false
-    void holdTime(line.key, () => {
-      line.staffId = before.staffId
-      line.staffRequested = before.requested
-      line.booking = before.booking
-    })
-    if (line.bundleKey) {
-      const key = line.bundleKey
-      booking.value = null
-      setTimeout(() => nextBundleSession(key), 0)
-    }
-    return
-  }
-  cart.add({
-    kind: 'service',
-    name_en: service.name_en,
-    name_ar: service.name_ar,
-    unitPrice: Number(service.price),
-    staffId: pick.staffId,
-    staffIds: service.staff_ids,
-    serviceId: service.id,
-    staffRequested: pick.requested,
-    booking: pick.booking,
-  })
-  const added = cart.state.lines[cart.state.lines.length - 1]
-  if (added?.booking) void holdTime(added.key, () => cart.remove(added.key))
-}
-
-function editBooking(key: number, walkIn?: boolean): void {
-  const line = cart.state.lines.find((l) => l.key === key)
-  const service = catalog.value?.services.find((s) => s.id === line?.serviceId)
-  if (line && service) booking.value = { service, lineKey: key, walkIn: walkIn ?? !line.booking }
-}
-
-const bookingLabel = (l: { booking?: { date: string; time: string }; staffId: string | null }) =>
-  l.booking ? `${dayTitle(l.booking.date, locale.value)} · ${l.booking.time}${l.staffId ? ` · ${staffName(l.staffId)}` : ''}` : ''
-const staffName = (id: string) => {
-  const s = catalog.value?.staff.find((m) => m.id === id)
-  return s ? local(s) : ''
-}
-
-function addService(s: PosCatalog['services'][number]): void {
-  if (bookingMode.value === 'appointment' || chooseBeautician.value) {
-    booking.value = { service: s, lineKey: null, walkIn: bookingMode.value === 'walk_in' }
-    return
-  }
-  cart.add({
-    kind: 'service',
-    name_en: s.name_en,
-    name_ar: s.name_ar,
-    unitPrice: Number(s.price),
-    staffId: null,
-    staffIds: s.staff_ids,
-    serviceId: s.id,
-  })
-}
-
-function addProduct(p: PosCatalog['products'][number]): void {
-  cart.add({
-    kind: 'product',
-    name_en: p.name_en,
-    name_ar: p.name_ar,
-    unitPrice: Number(p.price),
-    staffId: null,
-    staffIds: [],
-    productId: p.id,
-    onHand: Number(p.on_hand),
-  })
-}
-
-function addVisit(visit: Appointment): void {
-  for (const line of visit.lines ?? []) {
-    if (cart.state.lines.some((l) => l.appointmentLineId === line.id)) continue
-    cart.add({
-      kind: 'service',
-      name_en: line.service.name_en,
-      name_ar: line.service.name_ar,
-      unitPrice: Number(line.price),
-      staffId: line.staff?.id ?? null,
-      staffIds: [],
-      appointmentLineId: line.id,
-      bookedServiceId: line.service.id,
-      bookedPrice: Number(line.price),
-      note: `${visit.status === 'waiting' ? t('bookings.queue_no', { number: visit.queue_number }) : clock(line.starts_at, timezone.value)} · ${visit.code}`,
-    })
-  }
-}
+const {
+  bookingMode,
+  bookingOrder,
+  chooseBeautician,
+  booking,
+  bookingOpen,
+  takenTimes,
+  editingLine,
+  onBooked,
+  editBooking,
+  bookingLabel,
+  addService,
+  nextBundleSession,
+} = useServiceBooking(cart, catalog, (key, undo) => holdTime(key, undo))
+const { addProduct, addVisit, addTopUp } = useCatalogLines(cart, timezone)
 
 async function addVisitById(id: string): Promise<void> {
   try {
@@ -276,22 +177,9 @@ const { addPackage, usedPackageItems, usePackageItem, releasePackage } = usePack
   },
 )
 
-/** The next session of a bundle still without its time (or beautician): choose it. */
-function nextBundleSession(bundleKey: string): void {
-  const appointment = bookingMode.value === 'appointment'
-  const next = cart.state.lines.find(
-    (l) => l.bundleKey === bundleKey && l.kind === 'service' && !l.appointmentLineId && (appointment ? !l.booking : !l.staffId),
-  )
-  if (next) editBooking(next.key, !appointment)
-}
-
 const valueCards = computed(() =>
   giftCards.value.filter((c) => c.type === 'value').map((c) => ({ code: c.code, balance: Number(c.balance) })),
 )
-
-function addTopUp(amount: number): void {
-  cart.add({ kind: 'wallet_topup', name_en: 'Wallet top-up', name_ar: 'شحن المحفظة', unitPrice: amount, staffId: null, staffIds: [] })
-}
 
 const staffFor = (ids: string[]) => (catalog.value?.staff ?? []).filter((s) => !ids.length || ids.includes(s.id))
 
@@ -346,44 +234,14 @@ async function pay(payments: PaymentRow[], keepChange: boolean): Promise<void> {
 
 // ---------- Reserve: hold the bookings until the end of the day, unpaid ----------
 
-const canReserve = computed(
-  () =>
-    !!client.value &&
-    session.can('bookings.manage') &&
-    cart.state.lines.length > 0 &&
-    // A bundle is paid for whole at once, so a cart with one is not booked without paying.
-    cart.state.lines.every((l) => l.kind === 'service' && l.booking && l.staffId && !l.appointmentLineId && !l.bundleKey),
-)
-const reserving = ref(false)
-
-async function reserve(): Promise<void> {
-  if (!client.value || !branchId.value) return
-  reserving.value = true
-  try {
-    const visits = await posApi.reserve({
-      branch_id: branchId.value,
-      draft_id: draftId.value,
-      client_id: client.value.id,
-      notes: notes.value || null,
-      lines: cart.state.lines.map((l) => ({
-        service_id: l.serviceId!,
-        staff_member_id: l.staffId!,
-        staff_requested: l.staffRequested ?? true,
-        booking: { date: l.booking!.date, time: l.booking!.time },
-      })),
-    })
-    toast.success(t('pos.booking.reserved', { codes: visits.map((v) => v.code).join(', ') }))
-    const kept = client.value
-    resetSale()
-    client.value = kept
-    clientInfo.value = await posApi.client(kept.id, branchId.value)
-  } catch (e) {
-    const invalid = validationErrors(e)
-    toast.error(invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong')))
-  } finally {
-    reserving.value = false
-  }
-}
+const { canReserve, reserving, reserve } = useReserve(cart, {
+  branchId,
+  draftId: computed(() => draftId.value),
+  client,
+  clientInfo,
+  notes,
+  reset: () => resetSale(),
+})
 
 // ---------- Unfinished sales and the booked times they hold ----------
 
