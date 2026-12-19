@@ -72,46 +72,44 @@ defineExpose({ openPay })
 </script>
 
 <template>
-  <div>
-    <AppCard v-if="bill.payments.length" :title="t('accounting.bills.payments')" :padded="false">
-      <table class="w-full text-sm">
-        <tbody class="divide-y divide-line">
-          <tr v-for="p in bill.payments" :key="p.id">
-            <td class="px-4 py-2.5">{{ format.date(p.date) }}</td>
-            <td class="px-4 py-2.5">{{ local(p.account.name_en, p.account.name_ar) }}</td>
-            <td class="px-4 py-2.5 font-mono text-xs">{{ p.reference || '' }}</td>
-            <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(p.amount) }}</td>
-            <td class="w-10 pe-2">
-              <button
-                v-if="canManage"
-                type="button"
-                class="rounded p-1.5 text-muted hover:bg-danger-soft hover:text-danger"
-                :title="t('common.delete')"
-                @click="unpay(p.id)"
-              >
-                <Trash2 class="size-4" />
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </AppCard>
+  <AppCard v-if="bill.payments.length" :title="t('accounting.bills.payments')" :padded="false">
+    <table class="w-full text-sm">
+      <tbody class="divide-y divide-line">
+        <tr v-for="p in bill.payments" :key="p.id">
+          <td class="px-4 py-2.5">{{ format.date(p.date) }}</td>
+          <td class="px-4 py-2.5">{{ local(p.account.name_en, p.account.name_ar) }}</td>
+          <td class="px-4 py-2.5 font-mono text-xs">{{ p.reference || '' }}</td>
+          <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(p.amount) }}</td>
+          <td class="w-10 pe-2">
+            <button
+              v-if="canManage"
+              type="button"
+              class="rounded p-1.5 text-muted hover:bg-danger-soft hover:text-danger"
+              :title="t('common.delete')"
+              @click="unpay(p.id)"
+            >
+              <Trash2 class="size-4" />
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </AppCard>
 
-    <AppDialog v-model:open="payOpen" :title="t('accounting.bills.pay')">
-      <div class="grid gap-4">
-        <label class="grid gap-1.5">
-          <span class="text-sm font-medium text-ink-soft">{{ t('accounting.bills.pay_from') }}</span>
-          <AccountSelect v-model="payForm.account_id" :accounts="accounts" :types="['asset']" :invalid="!!payErrors.account_id" />
-          <span v-if="payErrors.account_id" class="text-xs text-danger">{{ payErrors.account_id }}</span>
-        </label>
-        <AppInput v-model="payForm.amount" type="number" :label="t('accounting.amount')" :error="payErrors.amount" dir="ltr" />
-        <AppInput v-model="payForm.date" type="date" :label="t('accounting.date')" :error="payErrors.date" />
-        <AppInput v-model="payForm.reference" :label="t('accounting.bills.pay_reference')" :error="payErrors.reference" />
-      </div>
-      <template #footer>
-        <AppButton @click="payOpen = false">{{ t('common.cancel') }}</AppButton>
-        <AppButton variant="primary" :loading="paying" @click="pay">{{ t('accounting.bills.pay') }}</AppButton>
-      </template>
-    </AppDialog>
-  </div>
+  <AppDialog v-model:open="payOpen" :title="t('accounting.bills.pay')">
+    <div class="grid gap-4">
+      <label class="grid gap-1.5">
+        <span class="text-sm font-medium text-ink-soft">{{ t('accounting.bills.pay_from') }}</span>
+        <AccountSelect v-model="payForm.account_id" :accounts="accounts" :types="['asset']" :invalid="!!payErrors.account_id" />
+        <span v-if="payErrors.account_id" class="text-xs text-danger">{{ payErrors.account_id }}</span>
+      </label>
+      <AppInput v-model="payForm.amount" type="number" :label="t('accounting.amount')" :error="payErrors.amount" dir="ltr" />
+      <AppInput v-model="payForm.date" type="date" :label="t('accounting.date')" :error="payErrors.date" />
+      <AppInput v-model="payForm.reference" :label="t('accounting.bills.pay_reference')" :error="payErrors.reference" />
+    </div>
+    <template #footer>
+      <AppButton @click="payOpen = false">{{ t('common.cancel') }}</AppButton>
+      <AppButton variant="primary" :loading="paying" @click="pay">{{ t('accounting.bills.pay') }}</AppButton>
+    </template>
+  </AppDialog>
 </template>
