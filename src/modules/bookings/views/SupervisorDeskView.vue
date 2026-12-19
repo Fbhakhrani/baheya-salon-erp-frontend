@@ -1,18 +1,7 @@
 <script setup lang="ts">
+import { deskPermissions, isPaid, nextStepOf, pendingLines } from '@/modules/bookings/deskRules'
 import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ChevronLeft,
-  ChevronRight,
-  Heart,
-  Package,
-  PackageCheck,
-  RefreshCw,
-  Search,
-  UserRound,
-} from 'lucide-vue-next'
+import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Package, RefreshCw, Search } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage, validationErrors } from '@/app/http'
@@ -30,9 +19,10 @@ import MaterialIssueDialog from '@/modules/inventory/components/MaterialIssueDia
 import DeskCancelDialog from '@/modules/bookings/components/DeskCancelDialog.vue'
 import DeskClientDialog from '@/modules/bookings/components/DeskClientDialog.vue'
 import { useDeskRows, type DeskTab, type SortKey } from '@/modules/bookings/composables/useDeskRows'
+import DeskServices from '@/modules/bookings/components/DeskServices.vue'
+import DeskStatus from '@/modules/bookings/components/DeskStatus.vue'
 import DeskVisitMenu from '@/modules/bookings/components/DeskVisitMenu.vue'
 import DeskStaffDialog from '@/modules/bookings/components/DeskStaffDialog.vue'
-import { statusTone } from '@/modules/bookings/status'
 import { addDays, clock, dayTitle, duration } from '@/modules/bookings/time'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import ServiceBooking, { type BookingPick } from '@/modules/pos/components/ServiceBooking.vue'
@@ -99,41 +89,28 @@ function shiftDay(days: number): void {
 
 const local = useLocalName()
 const { rows, sortKey, sortDir, sortBy, sortIcon, ariaSort, clientName, since, untilStart } = useDeskRows(desk, tab, query, now)
-const paid = (v: DeskVisit) => !!v.invoice_id
 const payFirst = computed(() => settings.values?.pay_before_start !== false)
-
-/** The one next step for a row. */
-function nextStep(v: DeskVisit): { label: string; status?: AppointmentStatus; pay?: boolean; blocked?: string } | null {
-  if (['waiting', 'booked', 'confirmed', 'arrived'].includes(v.status)) {
-    if (!paid(v) && payFirst.value) return { label: t('bookings.take_payment'), pay: true }
-    if (v.status === 'waiting' && !v.lines[0]?.staff)
-      return { label: t('desk.check_in'), status: 'in_service', blocked: t('desk.choose_first') }
-    return { label: t('desk.check_in'), status: 'in_service' }
-  }
-  if (v.status === 'in_service') {
-    const waiting = materialsWaiting(v)
-    if (waiting) return { label: t('desk.complete'), status: 'completed', blocked: t('desk.issue_first', { services: waiting }) }
-    return { label: t('desk.complete'), status: 'completed' }
-  }
-  return null
-}
-
-// ---------- Materials before done ----------
-
 const materialsFirst = computed(
   () => settings.values?.inventory_issue_materials !== false && settings.values?.materials_before_done !== false,
 )
 const canIssue = computed(() => session.can('inventory.issue'))
-/** Paid services of this visit still waiting for their materials (none when the rule is off). */
-function pendingLines(v: DeskVisit): DeskLine[] {
-  return v.lines.filter((l) => l.materials === 'pending' && l.invoice && !l.invoice.refunded)
-}
-function materialsWaiting(v: DeskVisit): string {
-  if (!materialsFirst.value) return ''
-  return pendingLines(v)
+
+/** The one next step for a row, with its label and why it cannot be taken yet. */
+function nextStep(v: DeskVisit): { label: string; status?: AppointmentStatus; pay?: boolean; blocked?: string } | null {
+  const next = nextStepOf(v, { payFirst: payFirst.value, materialsFirst: materialsFirst.value })
+  if (!next) return null
+  if (next.kind === 'pay') return { label: t('bookings.take_payment'), pay: true }
+  if (next.kind === 'check_in') return { label: t('desk.check_in'), status: next.status, blocked: next.blocked && t('desk.choose_first') }
+  const services = pendingLines(v)
     .map((l) => local(l.service))
     .join(locale.value === 'ar' ? '، ' : ', ')
+  return { label: t('desk.complete'), status: next.status, blocked: next.blocked && t('desk.issue_first', { services }) }
 }
+
+/** What may be done to a visit from its menu. */
+const can = (v: DeskVisit) =>
+  deskPermissions(v, { canManage: canManage.value, branches: branches.value.length, minutesToStart: untilStart(v.starts_at) })
+
 const issueDialog = ref<{ open: boolean; lineId: string | null }>({ open: false, lineId: null })
 function openIssue(line: DeskLine): void {
   if (!line.invoice) return
@@ -158,10 +135,6 @@ function showError(e: unknown): void {
   toast.error(invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong')))
 }
 
-const canChangeStaff = (v: DeskVisit) => canManage.value && ['waiting', 'booked', 'confirmed', 'arrived'].includes(v.status)
-const canMove = (v: DeskVisit) => canManage.value && ['booked', 'confirmed', 'arrived'].includes(v.status)
-const canMoveBranch = (v: DeskVisit) =>
-  canManage.value && branches.value.length > 1 && v.source !== 'walk_in' && ['booked', 'confirmed'].includes(v.status)
 const branchDialog = ref<{ open: boolean; visit: DeskVisit | null; lineId: string | null }>({ open: false, visit: null, lineId: null })
 function openBranch(v: DeskVisit, line: DeskLine): void {
   branchDialog.value = { open: true, visit: v, lineId: line.id }
@@ -170,9 +143,6 @@ async function movedBranch(): Promise<void> {
   branchDialog.value.open = false
   await load()
 }
-const canChangeClient = (v: DeskVisit) => canManage.value && !['completed', 'cancelled', 'no_show'].includes(v.status)
-const canCancel = (v: DeskVisit) => canManage.value && !paid(v) && ['waiting', 'booked', 'confirmed', 'arrived'].includes(v.status)
-const canNoShow = (v: DeskVisit) => canManage.value && !paid(v) && ['booked', 'confirmed'].includes(v.status) && untilStart(v.starts_at) < 0
 
 // ---------- Change beautician ----------
 
@@ -273,7 +243,6 @@ const sortOptions = computed(() =>
   })),
 )
 
-const materialTone = { none: 'neutral', pending: 'warning', issued: 'success' } as const
 const tabs = computed(() => [
   { key: 'to_check_in' as const, label: t('desk.tabs.to_check_in'), n: desk.value?.counts.to_check_in },
   { key: 'in_service' as const, label: t('desk.tabs.in_service'), n: desk.value?.counts.in_service },
@@ -430,42 +399,13 @@ const tabs = computed(() => [
 
             <!-- Service and beautician -->
             <td class="px-4 py-3">
-              <div v-for="line in v.lines" :key="line.id" class="mb-1 last:mb-0">
-                <span class="font-medium text-ink">{{ local(line.service) }}</span>
-                <span class="ms-1 text-xs text-muted">{{ t('bookings.duration_m', { m: line.duration_minutes }) }}</span>
-                <span class="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span v-if="line.staff" class="flex items-center gap-1 text-ink-soft">
-                    <span class="size-2 rounded-full" :style="{ background: line.staff.color ?? 'var(--color-primary)' }" />
-                    {{ local(line.staff) }}
-                    <Heart v-if="line.staff_requested" class="size-3 fill-brand text-brand" :aria-label="t('bookings.requested')" />
-                  </span>
-                  <button
-                    v-else-if="canChangeStaff(v)"
-                    type="button"
-                    class="flex items-center gap-1 font-medium text-warning hover:underline"
-                    @click="openStaff(v, line)"
-                  >
-                    <UserRound class="size-3" />{{ t('desk.choose_staff') }}
-                  </button>
-                  <span v-else class="text-muted">{{ t('bookings.any_staff') }}</span>
-                  <button
-                    v-if="line.materials === 'pending' && line.invoice && canIssue"
-                    type="button"
-                    class="rounded-full focus-visible:ring-2 focus-visible:ring-primary"
-                    :title="t('desk.issue_materials')"
-                    @click="openIssue(line)"
-                  >
-                    <AppBadge tone="warning" class="cursor-pointer hover:underline"
-                      ><Package class="me-1 inline size-3" />{{ t('desk.materials.pending') }}</AppBadge
-                    >
-                  </button>
-                  <AppBadge v-else-if="line.materials !== 'none'" :tone="materialTone[line.materials]">
-                    <component :is="line.materials === 'issued' ? PackageCheck : Package" class="me-1 inline size-3" />{{
-                      t(`desk.materials.${line.materials}`)
-                    }}
-                  </AppBadge>
-                </span>
-              </div>
+              <DeskServices
+                :visit="v"
+                :can-change-staff="can(v).staff"
+                :can-issue="canIssue"
+                @staff="(line) => openStaff(v, line)"
+                @issue="openIssue"
+              />
             </td>
 
             <!-- Invoice -->
@@ -486,20 +426,7 @@ const tabs = computed(() => [
 
             <!-- Step -->
             <td class="hidden px-4 py-3 md:table-cell">
-              <AppBadge :tone="statusTone[v.status]">{{ t(`bookings.statuses.${v.status}`) }}</AppBadge>
-              <span class="mt-1 block text-xs text-muted" dir="auto">
-                <template v-if="v.status === 'waiting'">{{
-                  t('bookings.board.waiting_for', { time: duration(since(v.arrived_at ?? v.created_at), t) })
-                }}</template>
-                <template v-else-if="v.status === 'in_service'"
-                  >{{ t('desk.started', { time: v.started_at ? clock(v.started_at, timezone) : '' }) }} ·
-                  {{ t('bookings.board.ends_at', { time: clock(v.ends_at, timezone) }) }}</template
-                >
-                <template v-else-if="v.status === 'completed' && v.completed_at">{{
-                  t('desk.finished', { time: clock(v.completed_at, timezone) })
-                }}</template>
-                <template v-else-if="v.cancel_reason">{{ v.cancel_reason }}</template>
-              </span>
+              <DeskStatus :visit="v" :timezone="timezone" :since="since" />
             </td>
 
             <!-- Actions -->
@@ -536,15 +463,8 @@ const tabs = computed(() => [
                 </template>
                 <DeskVisitMenu
                   :visit="v"
-                  :paid="paid(v)"
-                  :can="{
-                    staff: canChangeStaff(v),
-                    move: canMove(v),
-                    moveBranch: canMoveBranch(v),
-                    client: canChangeClient(v),
-                    noShow: canNoShow(v),
-                    cancel: canCancel(v),
-                  }"
+                  :paid="isPaid(v)"
+                  :can="can(v)"
                   @staff="(line) => openStaff(v, line)"
                   @move="(line) => openMove(v, line)"
                   @branch="(line) => openBranch(v, line)"
