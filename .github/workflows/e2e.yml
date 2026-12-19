@@ -1,0 +1,39 @@
+name: End-to-end
+
+# Run by hand against a copy with the salon's data (the demo, say). It needs two repository
+# secrets: E2E_BASE_URL (the app's address) and E2E_PASSWORD (the test users' password).
+on:
+  workflow_dispatch:
+    inputs:
+      flows:
+        description: 'Flows to run, space-separated (empty for all)'
+        required: false
+        default: ''
+
+jobs:
+  flows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Run the flows
+        env:
+          E2E_BASE_URL: ${{ secrets.E2E_BASE_URL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+        run: python e2e/run_all.py ${{ inputs.flows }}
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: e2e/output/
