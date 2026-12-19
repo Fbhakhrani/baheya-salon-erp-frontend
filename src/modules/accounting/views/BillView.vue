@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { halalas, percentOf, sar, text, total } from '@/app/money'
 import { ask } from '@/composables/useAsk'
 import { Ban, Banknote, BookCheck, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -131,11 +132,12 @@ watch(
   },
 )
 
-const lineVat = (l: Line) => (l.vatTyped ? Number(l.vat) || 0 : Math.round((Number(l.amount) || 0) * (Number(l.vat_rate) || 0)) / 100)
+/** A line's VAT in halalas: as typed, or the rate of its amount. */
+const lineVat = (l: Line) => (l.vatTyped ? halalas(l.vat) : percentOf(halalas(l.amount), l.vat_rate || 0))
 const totals = computed(() => {
-  const subtotal = form.lines.reduce((s, l) => s + (Number(l.amount) || 0), 0)
+  const subtotal = total(form.lines.map((l) => l.amount))
   const vat = form.lines.reduce((s, l) => s + lineVat(l), 0)
-  return { subtotal, vat, total: subtotal + vat }
+  return { subtotal: sar(subtotal), vat: sar(vat), total: sar(subtotal + vat) }
 })
 
 function payload(post: boolean) {
@@ -407,7 +409,7 @@ const accountName = (id: string | null) => {
                   </td>
                   <td class="px-4 py-2">
                     <input
-                      :value="line.vatTyped ? line.vat : lineVat(line).toFixed(2)"
+                      :value="line.vatTyped ? line.vat : text(lineVat(line))"
                       type="number"
                       min="0"
                       step="0.01"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { halalas as cents, money2, text } from '@/app/money'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -14,7 +15,7 @@ import { today, useBooks } from '@/modules/accounting/shared'
 import { purchasingApi, type OpenItems, type PayAccount, type PaymentRequest } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
 import SupplierSelect from '../components/SupplierSelect.vue'
-import { formErrors, money2 } from '../shared'
+import { formErrors } from '../shared'
 
 /**
  * Paying a supplier: one payment set against as many of their open bills as it covers. What is
@@ -46,8 +47,6 @@ const shares = ref<Record<string, string>>({})
 /** Set while a payment request fills the form, so choosing its supplier does not clear it. */
 let prefilling = false
 
-/** In cents, so adding up amounts never drifts. */
-const cents = (v: string | number) => Math.round(Number(v || 0) * 100)
 const allocated = computed(() => Object.values(shares.value).reduce((s, v) => s + cents(v), 0) / 100)
 const advance = computed(() => (cents(form.amount) - cents(allocated.value)) / 100)
 
@@ -103,7 +102,7 @@ function spread(): void {
   for (const bill of open.value?.bills ?? []) {
     if (left <= 0) break
     const take = Math.min(left, cents(bill.balance))
-    next[bill.id] = money2(take / 100)
+    next[bill.id] = text(take)
     left -= take
   }
   shares.value = next

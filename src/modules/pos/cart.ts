@@ -1,4 +1,5 @@
 import { computed, reactive } from 'vue'
+import { beforeVat, halalas, percentOf, sar, share, times, total } from '@/app/money'
 
 /**
  * The POS cart. Totals here are for the screen; the server works out the invoice the same way
@@ -75,8 +76,6 @@ export interface CartState {
   voucher: string | null
 }
 
-const round = (n: number) => Math.round(n * 100) / 100
-
 let nextKey = 1
 
 export function useCart(vatRate: () => number) {
@@ -114,44 +113,56 @@ export function useCart(vatRate: () => number) {
     state.voucher = null
   }
 
+  /**
+   * The cart priced on the screen until the server's quote comes back: line and cart discounts,
+   * gift cards and packages covering services, and the VAT inside each total. Worked in halalas.
+   */
   const priced = computed(() => {
     const rows = state.lines.map((l) => {
-      const gross = round(l.unitPrice * l.quantity)
-      // A service paid by a gift card is fully covered; an amount gift card carries no VAT when sold.
-      const manual = l.discountMode === 'percent' ? round((gross * Math.min(l.discount || 0, 100)) / 100) : l.discount || 0
+      const gross = times(halalas(l.unitPrice), l.quantity)
+      const capped = Math.min(l.discount || 0, 100)
+      const manual = l.discountMode === 'percent' ? percentOf(gross, capped) : halalas(l.discount)
+      // A service paid by a gift card or a package is fully covered; an amount gift card carries no VAT when sold.
       const discount = l.giftCardItemId || l.clientPackageItemId ? gross : Math.min(manual, gross)
       const taxable = l.kind === 'gift_card' ? l.gift?.type === 'services' : l.kind !== 'wallet_topup'
       return { line: l, gross, discount, taxable }
     })
     const taxable = rows.filter((r) => r.taxable && r.gross > r.discount)
     const base = taxable.reduce((s, r) => s + r.gross - r.discount, 0)
-    const cartDiscount = state.discountMode === 'percent' ? round((base * Math.min(state.discount || 0, 100)) / 100) : state.discount || 0
+    const cartDiscount = state.discountMode === 'percent' ? percentOf(base, Math.min(state.discount || 0, 100)) : halalas(state.discount)
     let left = Math.min(cartDiscount, base)
     taxable.forEach((r, i) => {
       const remaining = r.gross - r.discount
-      const share = i === taxable.length - 1 ? left : Math.min(remaining, round((cartDiscount * remaining) / (base || 1)))
-      r.discount = round(r.discount + share)
-      left = round(left - share)
+      const part = i === taxable.length - 1 ? left : Math.min(remaining, share(cartDiscount, remaining, base || 1))
+      r.discount += part
+      left -= part
     })
     return rows.map((r) => {
-      const total = round(r.gross - r.discount)
+      const total = r.gross - r.discount
       const covered = r.line.giftCardItemId || r.line.clientPackageItemId ? r.gross : 0
-      const rate = r.taxable ? vatRate() : 0
-      const net = round(total / (1 + rate / 100))
-      return { ...r, total, net, vat: round(total - net), covered }
+      const net = beforeVat(total, r.taxable ? vatRate() : 0)
+      return {
+        ...r,
+        gross: sar(r.gross),
+        discount: sar(r.discount),
+        total: sar(total),
+        net: sar(net),
+        vat: sar(total - net),
+        covered: sar(covered),
+      }
     })
   })
 
   const totals = computed(() => {
-    const sum = (key: 'gross' | 'discount' | 'total' | 'net' | 'vat' | 'covered') => round(priced.value.reduce((s, r) => s + r[key], 0))
+    const sum = (key: 'gross' | 'discount' | 'total' | 'net' | 'vat' | 'covered') => total(priced.value.map((r) => r[key]))
     const covered = sum('covered')
     return {
-      gross: sum('gross'),
-      discount: round(sum('discount') - covered),
-      covered,
-      net: sum('net'),
-      vat: sum('vat'),
-      total: sum('total'),
+      gross: sar(sum('gross')),
+      discount: sar(sum('discount') - covered),
+      covered: sar(covered),
+      net: sar(sum('net')),
+      vat: sar(sum('vat')),
+      total: sar(sum('total')),
     }
   })
 

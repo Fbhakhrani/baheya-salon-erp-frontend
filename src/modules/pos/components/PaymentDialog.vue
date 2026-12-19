@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { halalas, sar, total as sumOf } from '@/app/money'
 import { Banknote, CreditCard, Landmark, Smartphone, Trash2, Wallet } from 'lucide-vue-next'
 import { computed, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -41,18 +42,21 @@ const methods: { method: PaymentMethod; icon: Component }[] = [
 ]
 const needsReference = (m: PaymentMethod) => ['bank_transfer', 'stc_pay', 'tabby', 'tamara', 'amazon'].includes(m)
 
-const round = (n: number) => Math.round(n * 100) / 100
-const paid = computed(() => round(rows.value.reduce((s, r) => s + (Number(r.amount) || 0), 0)))
-const remaining = computed(() => round(Math.max(0, props.total - paid.value)))
-const change = computed(() => round(Math.max(0, paid.value - props.total)))
-const cash = computed(() => round(rows.value.filter((r) => r.method === 'cash').reduce((s, r) => s + (Number(r.amount) || 0), 0)))
+/** Worked in halalas, so the amounts add up exactly; shown and sent in SAR. */
+const due = computed(() => halalas(props.total))
+const paid = computed(() => sar(sumOf(rows.value.map((r) => r.amount))))
+const remaining = computed(() => sar(Math.max(0, due.value - halalas(paid.value))))
+const change = computed(() => sar(Math.max(0, halalas(paid.value) - due.value)))
+const cash = computed(() => sar(sumOf(rows.value.filter((r) => r.method === 'cash').map((r) => r.amount))))
+/** What is still due, in halalas (negative when overpaid). */
+const left = () => due.value - halalas(paid.value)
 const problem = computed(() => {
   if (remaining.value > 0) return t('pos.still_to_pay', { amount: format.money(remaining.value) })
   if (change.value > cash.value) return t('pos.only_cash_over')
-  const fromWallet = rows.value.filter((r) => r.method === 'wallet').reduce((s, r) => s + (Number(r.amount) || 0), 0)
-  if (fromWallet > 0 && (props.walletBalance === null || fromWallet > props.walletBalance)) return t('pos.wallet_short')
+  const fromWallet = sumOf(rows.value.filter((r) => r.method === 'wallet').map((r) => r.amount))
+  if (fromWallet > 0 && (props.walletBalance === null || fromWallet > halalas(props.walletBalance))) return t('pos.wallet_short')
   const overCard = rows.value.find(
-    (r) => r.giftCode && Number(r.amount) > (props.giftCards?.find((c) => c.code === r.giftCode)?.balance ?? 0),
+    (r) => r.giftCode && halalas(r.amount) > halalas(props.giftCards?.find((c) => c.code === r.giftCode)?.balance ?? 0),
   )
   if (overCard) return t('gift.card_short', { code: overCard.giftCode })
   return ''
@@ -63,14 +67,14 @@ watch(open, (value) => {
   rows.value = []
   // Gift cards entered in the cart pay first, then the card terminal takes the rest.
   for (const card of props.giftCards ?? []) addGiftCard(card)
-  const rest = round(props.total - paid.value)
-  if (rest > 0 || !rows.value.length) rows.value.push({ method: 'card', amount: Math.max(0, rest), reference: '' })
+  const rest = left()
+  if (rest > 0 || !rows.value.length) rows.value.push({ method: 'card', amount: sar(Math.max(0, rest)), reference: '' })
   keepChange.value = false
 })
 
 function addGiftCard(card: { code: string; balance: number }): void {
   if (rows.value.some((r) => r.giftCode === card.code)) return
-  const amount = round(Math.min(card.balance, Math.max(0, props.total - paid.value)))
+  const amount = sar(Math.min(halalas(card.balance), Math.max(0, left())))
   if (amount > 0) rows.value.push({ method: 'gift_card', amount, reference: '', giftCode: card.code })
 }
 
@@ -78,12 +82,12 @@ function addMethod(method: PaymentMethod): void {
   const empty =
     rows.value.length === 1 && rows.value[0]!.method !== method && remaining.value === 0 && rows.value[0]!.amount === props.total
   if (empty) rows.value = []
-  let amount = round(Math.max(0, props.total - paid.value))
-  if (method === 'wallet' && props.walletBalance !== null) amount = Math.min(amount, props.walletBalance)
+  let amount = Math.max(0, left())
+  if (method === 'wallet' && props.walletBalance !== null) amount = Math.min(amount, halalas(props.walletBalance))
   // One row per method: choosing it again adds what is still due to it.
   const existing = rows.value.find((r) => r.method === method)
-  if (existing) existing.amount = round((Number(existing.amount) || 0) + amount)
-  else rows.value.push({ method, amount, reference: '' })
+  if (existing) existing.amount = sar(halalas(existing.amount) + amount)
+  else rows.value.push({ method, amount: sar(amount), reference: '' })
 }
 
 /** Quick cash amounts: exact, and the next round notes. */

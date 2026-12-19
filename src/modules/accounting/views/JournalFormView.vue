@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { halalas, sar, text, total } from '@/app/money'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -46,10 +47,12 @@ onMounted(async () => {
 })
 
 const totals = computed(() => ({
-  debit: form.lines.reduce((s, l) => s + (Number(l.debit) || 0), 0),
-  credit: form.lines.reduce((s, l) => s + (Number(l.credit) || 0), 0),
+  debit: sar(total(form.lines.map((l) => l.debit))),
+  credit: sar(total(form.lines.map((l) => l.credit))),
 }))
-const difference = computed(() => Math.round((totals.value.debit - totals.value.credit) * 100) / 100)
+/** Debits less credits, in halalas. */
+const gap = computed(() => halalas(totals.value.debit) - halalas(totals.value.credit))
+const difference = computed(() => sar(gap.value))
 
 /** A line has one side: typing a debit clears the credit and the other way round. */
 function typed(line: Line, side: 'debit' | 'credit'): void {
@@ -58,8 +61,8 @@ function typed(line: Line, side: 'debit' | 'credit'): void {
 /** Fill the last empty line with what balances the entry. */
 function balance(line: Line): void {
   if (!difference.value || Number(line.debit) || Number(line.credit)) return
-  if (difference.value > 0) line.credit = difference.value.toFixed(2)
-  else line.debit = (-difference.value).toFixed(2)
+  if (gap.value > 0) line.credit = text(gap.value)
+  else line.debit = text(-gap.value)
 }
 
 async function save(): Promise<void> {

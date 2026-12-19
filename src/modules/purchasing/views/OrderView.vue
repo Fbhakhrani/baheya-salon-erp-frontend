@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { halalas, percentOf, sar, times } from '@/app/money'
 import { CheckCircle2, PackageCheck, Trash2, XCircle } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -56,9 +57,11 @@ const editable = computed(() => !order.value || order.value.status === 'draft')
 const canEdit = computed(() => editable.value && session.can('purchasing.order'))
 const usable = computed(() => warehouses.value.filter((w) => w.can_use && w.is_active))
 const packName = (p: LineProduct) => local(p.purchase_unit_en, p.purchase_unit_ar) || t('inventory.pack')
-const lineAmount = (l: Line) => Number(l.quantity || 0) * Number(l.unitCost || 0)
-const subtotal = computed(() => lines.value.reduce((s, l) => s + lineAmount(l), 0))
-const vat = computed(() => lines.value.reduce((s, l) => s + Math.round(lineAmount(l) * l.vatRate) / 100, 0))
+/** Worked in halalas so the totals match the server's; shown in SAR. */
+const lineHalalas = (l: Line) => times(halalas(l.unitCost), l.quantity || 0)
+const lineAmount = (l: Line) => sar(lineHalalas(l))
+const subtotal = computed(() => sar(lines.value.reduce((s, l) => s + lineHalalas(l), 0)))
+const vat = computed(() => sar(lines.value.reduce((s, l) => s + percentOf(lineHalalas(l), l.vatRate), 0)))
 
 function fill(o: OrderDetail): void {
   order.value = o

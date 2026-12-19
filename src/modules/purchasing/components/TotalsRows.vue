@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { halalas, percentOf, sar } from '@/app/money'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useBooks } from '@/modules/accounting/shared'
@@ -11,7 +12,8 @@ const props = defineProps<{ span: number; subtotal: number; vat?: number; rate?:
 
 const { t } = useI18n()
 const { amount } = useBooks()
-const vatAmount = computed(() => props.vat ?? Math.round(props.subtotal * (props.rate ?? 0)) / 100)
+const vatAmount = computed(() => props.vat ?? sar(percentOf(halalas(props.subtotal), props.rate ?? 0)))
+const grand = computed(() => sar(halalas(props.subtotal) + halalas(vatAmount.value)))
 </script>
 
 <template>
@@ -26,7 +28,7 @@ const vatAmount = computed(() => props.vat ?? Math.round(props.subtotal * (props
     </tr>
     <tr>
       <td :colspan="span" class="px-5 pb-3 text-end font-semibold">{{ totalLabel }}</td>
-      <td class="px-3 pb-3 text-end font-semibold tabular-nums">{{ amount(subtotal + vatAmount) }}</td>
+      <td class="px-3 pb-3 text-end font-semibold tabular-nums">{{ amount(grand) }}</td>
     </tr>
   </tfoot>
 </template>

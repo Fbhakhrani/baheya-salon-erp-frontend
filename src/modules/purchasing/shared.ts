@@ -40,6 +40,3 @@ export function formErrors(error: unknown, fallback: string, toastError: (m: str
   toastError(errorMessage(error, fallback))
   return {}
 }
-
-/** Two decimals as text, for amount inputs. */
-export const money2 = (n: number | string) => (Math.round(Number(n || 0) * 100) / 100).toFixed(2)

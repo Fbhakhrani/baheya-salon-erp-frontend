@@ -13,7 +13,8 @@ import { useBooks } from '@/modules/accounting/shared'
 import { purchasingApi, type OpenRow } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
 import SupplierSelect from '../components/SupplierSelect.vue'
-import { formErrors, money2 } from '../shared'
+import { money2 } from '@/app/money'
+import { formErrors } from '../shared'
 
 /** Asking for a supplier to be paid, for some of their open bills or as an advance. */
 const { t } = useI18n()

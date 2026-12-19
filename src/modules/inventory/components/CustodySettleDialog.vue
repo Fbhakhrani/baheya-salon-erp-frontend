@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { halalas, sar, text, times } from '@/app/money'
 import { CircleCheck, CircleX, PackageX } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -41,9 +42,10 @@ watch(open, (isOpen) => {
 })
 
 const local = (en: string, ar: string | null) => (locale.value === 'ar' && ar) || en
-const cost = computed(() => (props.item ? Number(quantity.value || 0) * Number(props.item.unit_cost) : 0))
+/** What the quantity costs, in halalas. */
+const cost = computed(() => (props.item ? times(halalas(props.item.unit_cost), quantity.value || 0) : 0))
 function syncAmount(): void {
-  amount.value = cost.value.toFixed(2)
+  amount.value = text(cost.value)
 }
 watch(quantity, syncAmount)
 
@@ -160,7 +162,7 @@ const conditions = [
           <label class="grid gap-1">
             <span class="text-xs font-medium text-ink-soft">{{ t('custody.charge_amount') }} *</span>
             <input v-model="amount" type="number" min="0" step="0.01" dir="ltr" class="h-10 rounded-lg border border-line px-3" />
-            <span class="text-xs text-muted">{{ t('custody.cost_was', { cost: format.money(cost) }) }}</span>
+            <span class="text-xs text-muted">{{ t('custody.cost_was', { cost: format.money(sar(cost)) }) }}</span>
           </label>
           <label class="grid gap-1">
             <span class="text-xs font-medium text-ink-soft">{{ t('custody.months') }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { text, total } from '@/app/money'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -21,11 +22,7 @@ const review = ref(String(useRoute().query.review ?? ''))
 const reviewTone = { pending: 'warning', approved: 'success', flagged: 'danger' } as const
 /** The difference over every way of paying, from the closing counts (the cash only for older shifts). */
 const totalDifference = (s: CashShift): string | null =>
-  s.counts
-    ? Object.values(s.counts)
-        .reduce((sum, c) => sum + Number(c.difference), 0)
-        .toFixed(2)
-    : s.difference
+  s.counts ? text(total(Object.values(s.counts).map((c) => c.difference))) : s.difference
 const result = ref<Page<CashShift> | null>(null)
 const loading = ref(false)
 

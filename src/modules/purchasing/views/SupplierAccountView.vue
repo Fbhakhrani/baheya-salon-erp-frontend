@@ -13,7 +13,8 @@ import { useSession } from '@/modules/auth/session'
 import { today, useBooks } from '@/modules/accounting/shared'
 import { purchasingApi, type OpenItems, type StatementLine } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
-import { formErrors, money2, useSuppliers } from '../shared'
+import { money2 } from '@/app/money'
+import { formErrors, useSuppliers } from '../shared'
 
 /**
  * A supplier's account: what is owed bill by bill, advances and debit notes waiting to be set

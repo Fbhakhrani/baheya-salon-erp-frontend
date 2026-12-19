@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { halalas, sar } from '@/app/money'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '@/composables/useFormat'
@@ -39,7 +40,7 @@ const expected = (method: string): number | null => {
 }
 const difference = (method: string, counted: number): number | null => {
   const e = expected(method)
-  return e === null ? null : Math.round((counted - e) * 100) / 100
+  return e === null ? null : sar(halalas(counted) - halalas(e))
 }
 const differs = computed(
   () =>
