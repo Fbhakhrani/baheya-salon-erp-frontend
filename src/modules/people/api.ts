@@ -398,12 +398,12 @@ export const payrollApi = {
       data: {
         employee: { id: string; code: string; name_en: string; name_ar: string | null }
         service_years: number
-        wage: number
-        end_of_service: number
+        wage: string
+        end_of_service: string
         leave_days: number | null
-        leave_pay: number | null
+        leave_pay: string | null
       }[]
-      totals: { end_of_service: number; leave_pay: number }
+      totals: { end_of_service: string; leave_pay: string }
     }>('/payroll/provisions')
     return data
   },
