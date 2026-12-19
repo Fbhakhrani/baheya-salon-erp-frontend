@@ -15,9 +15,10 @@ import { useListView } from '@/composables/useListView'
 import { useSession } from '@/modules/auth/session'
 import OffersTabs from '@/modules/offers/components/OffersTabs.vue'
 import type { Package } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** Prepaid sessions, bundles and memberships on the menu. */
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const session = useSession()
 const format = useFormat()
@@ -31,7 +32,7 @@ const columns = computed<Column[]>(() => [
   { key: 'price', label: t('offers.price'), sortable: true, align: 'end' },
   { key: 'is_active', label: t('common.status') },
 ])
-const local = (item: { name_en: string | null; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en || ''
+const local = useLocalName()
 const includes = (p: Package) => (p.items ?? []).map((i) => `${local(i)} ×${i.quantity}`).join(' · ')
 
 onMounted(() => void list.init())

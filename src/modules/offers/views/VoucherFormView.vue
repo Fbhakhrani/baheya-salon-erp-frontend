@@ -18,10 +18,11 @@ import OffersTabs from '@/modules/offers/components/OffersTabs.vue'
 import { voucherSummary } from '@/modules/offers/summary'
 import { servicesApi } from '@/modules/services/api'
 import type { Branch, Service, ServiceCategory, Voucher } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** A discount voucher: its code, what it takes off, what it applies to, and its limits. */
 const props = defineProps<{ id?: string }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const session = useSession()
 const toast = useToast()
@@ -86,7 +87,7 @@ onMounted(async () => {
   }
 })
 
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 const toggle = (list: string[], value: string, on: boolean) => (on ? [...new Set([...list, value])] : list.filter((v) => v !== value))
 const targetsServices = computed(() => form.applies_to !== 'products')
 const targetsProducts = computed(() => form.applies_to !== 'services')

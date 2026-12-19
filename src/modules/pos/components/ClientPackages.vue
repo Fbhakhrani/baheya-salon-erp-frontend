@@ -3,15 +3,15 @@ import { Crown, Layers } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '@/composables/useFormat'
 import type { ClientPackage } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** The client's prepaid sessions and memberships in force: sessions left to use, member discount. */
 defineProps<{ packages: ClientPackage[]; usedItems: Record<string, number> }>()
 const emit = defineEmits<{ useItem: [owned: ClientPackage, item: NonNullable<ClientPackage['items']>[number]] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const format = useFormat()
-const local = (item: { name_en: string; name_ar: string | null } | null) =>
-  item ? (locale.value === 'ar' && item.name_ar) || item.name_en : ''
+const local = useLocalName()
 </script>
 
 <template>

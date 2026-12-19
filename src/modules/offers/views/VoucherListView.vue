@@ -16,9 +16,10 @@ import { useSession } from '@/modules/auth/session'
 import OffersTabs from '@/modules/offers/components/OffersTabs.vue'
 import { voucherSummary } from '@/modules/offers/summary'
 import type { Voucher } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** Discount vouchers given at the POS by their code. */
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const session = useSession()
 const format = useFormat()
@@ -33,7 +34,7 @@ const columns = computed<Column[]>(() => [
   { key: 'status', label: t('common.status') },
 ])
 const tones = { running: 'success', scheduled: 'info', ended: 'neutral', paused: 'warning' } as const
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 
 onMounted(() => void list.init())
 </script>

@@ -2583,7 +2583,9 @@
       "bill": "فاتورة مورد",
       "bill_payment": "سداد فاتورة",
       "expense_claim": "مطالبة مصروفات",
-      "expense_payment": "صرف مصروفات"
+      "expense_payment": "صرف مصروفات",
+      "landed_cost": "تكلفة إضافية",
+      "supplier_payment": "دفعة مورد"
     },
     "cash_keys": {
       "cash": "النقد في الصناديق",

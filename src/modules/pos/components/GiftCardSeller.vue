@@ -7,6 +7,7 @@ import AppInput from '@/components/ui/AppInput.vue'
 import { useFormat } from '@/composables/useFormat'
 import type { GiftSpec } from '@/modules/pos/cart'
 import type { PosCatalog } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /**
  * Sells a gift card: an amount to spend on anything (VAT when spent) or a gift of chosen
@@ -15,7 +16,7 @@ import type { PosCatalog } from '@/types/api'
 const props = defineProps<{ services: PosCatalog['services']; months: number }>()
 const emit = defineEmits<{ add: [spec: GiftSpec, price: number] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const format = useFormat()
 
 const defaultExpiry = () => {
@@ -46,7 +47,7 @@ const form = reactive<SellForm>({
   expires_on: defaultExpiry(),
 })
 
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 const byId = computed(() => new Map(props.services.map((s) => [s.id, s])))
 const servicesTotal = computed(() =>
   form.services.reduce((sum, s) => sum + Number(byId.value.get(s.service_id)?.price ?? 0) * s.quantity, 0),

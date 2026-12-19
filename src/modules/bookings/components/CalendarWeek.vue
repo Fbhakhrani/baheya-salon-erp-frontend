@@ -3,13 +3,14 @@ import { Check, UserCheck } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import { clock, duration, hijriTitle, shortDate, weekdayShort } from '@/modules/bookings/time'
 import type { CalendarRange, RangeVisit } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** A week: one column a day with its bookings in time order; a day's title opens that day. */
 defineProps<{ range: CalendarRange; today: string; timezone: string }>()
 const emit = defineEmits<{ open: [id: string]; day: [date: string] }>()
 const { t, locale } = useI18n()
 
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 const clientName = (v: RangeVisit) =>
   v.client ? (locale.value === 'ar' && v.client.full_name_ar) || v.client.full_name : v.guest_name || t('bookings.walk_in_guest')
 const colour = (v: RangeVisit) => v.lines[0]?.staff?.color ?? v.lines[0]?.service.color ?? '#64748b'

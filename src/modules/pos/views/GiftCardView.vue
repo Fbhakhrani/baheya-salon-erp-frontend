@@ -16,10 +16,11 @@ import { useSession } from '@/modules/auth/session'
 import { posApi } from '@/modules/pos/api'
 import { giftStatusTone } from '@/modules/pos/giftCards'
 import type { GiftCard } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** One gift card: what is left, who it is for, its history; print it or change its expiry. */
 const props = defineProps<{ id: string }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const session = useSession()
 const toast = useToast()
@@ -33,8 +34,7 @@ const error = ref('')
 
 onMounted(async () => (card.value = await posApi.giftCardById(props.id)))
 
-const local = (item: { name_en: string; name_ar: string | null } | null) =>
-  item ? (locale.value === 'ar' && item.name_ar) || item.name_en : ''
+const local = useLocalName()
 const buyer = computed(() =>
   card.value?.client ? local({ name_en: card.value.client.full_name, name_ar: card.value.client.full_name_ar }) : '—',
 )

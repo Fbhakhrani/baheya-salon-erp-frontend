@@ -18,6 +18,7 @@ import { statusTone } from '@/modules/bookings/status'
 import { clock, duration, minutesBetween } from '@/modules/bookings/time'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import type { Appointment, AppointmentStatus, QueueBoard } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /**
  * The front desk's live board for today: who is waiting, who is being served, who is due
@@ -55,7 +56,7 @@ useIntervalFn(() => {
   if (visibility.value === 'visible' && !dialog.value.open) void load()
 }, 30_000)
 
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 const clientName = (a: Appointment) =>
   a.client ? (locale.value === 'ar' && a.client.full_name_ar) || a.client.full_name : a.guest_name || t('bookings.walk_in_guest')
 const services = (a: Appointment) => (a.lines ?? []).map((l) => local(l.service)).join(' · ')

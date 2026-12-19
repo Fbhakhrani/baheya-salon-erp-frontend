@@ -16,6 +16,7 @@ import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
 import { clock, duration as formatDuration } from '@/modules/bookings/time'
 import type { NewClient, PickedClient } from '@/modules/bookings/types'
 import type { Appointment, AppointmentSource, Availability, BookingOptions } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 const open = defineModel<boolean>('open', { default: false })
 /**
@@ -33,7 +34,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ saved: [appointment: Appointment] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const toast = useToast()
 const format = useFormat()
 
@@ -137,7 +138,7 @@ watch(open, (value) => {
 
 const serviceById = computed(() => new Map((options.value?.services ?? []).map((s) => [s.id, s])))
 const staffById = computed(() => new Map((options.value?.staff ?? []).map((s) => [s.id, s])))
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 
 /** Services grouped by category for the select. */
 const serviceGroups = computed(() => {

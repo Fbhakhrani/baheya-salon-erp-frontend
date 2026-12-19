@@ -15,6 +15,7 @@ import BookingTabs from '@/modules/bookings/components/BookingTabs.vue'
 import { statusTone } from '@/modules/bookings/status'
 import { clock } from '@/modules/bookings/time'
 import type { Appointment } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** Every booking and walk-in, with the search panel. */
 const { t, locale } = useI18n()
@@ -35,8 +36,7 @@ const columns = computed<Column[]>(() => [
   { key: 'total', label: t('bookings.total'), sortable: true, align: 'end' },
 ])
 
-const local = (item?: { name_en: string; name_ar: string | null } | null) =>
-  item ? (locale.value === 'ar' && item.name_ar) || item.name_en : ''
+const local = useLocalName()
 const zone = (a: Appointment) => a.branch?.timezone ?? 'Asia/Riyadh'
 const serviceNames = (a: Appointment) => (a.lines ?? []).map((l) => local(l.service)).join(' · ')
 const clientName = (a: Appointment) =>

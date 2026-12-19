@@ -15,6 +15,7 @@ import { useSession } from '@/modules/auth/session'
 import { clock } from '@/modules/bookings/time'
 import { refundsApi } from '@/modules/pos/refundsApi'
 import type { Invoice } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** Invoices and credit notes, with the search panel. */
 const { t, locale } = useI18n()
@@ -33,8 +34,7 @@ const columns = computed<Column[]>(() => [
   { key: 'total', label: t('pos.total'), sortable: true, align: 'end' },
 ])
 
-const local = (item?: { name_en: string; name_ar: string | null } | null) =>
-  item ? (locale.value === 'ar' && item.name_ar) || item.name_en : ''
+const local = useLocalName()
 const clientName = (i: Invoice) =>
   i.client ? (locale.value === 'ar' && i.client.full_name_ar) || i.client.full_name : (i.guest_name ?? '—')
 

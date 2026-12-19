@@ -6,10 +6,11 @@ import { useFormat } from '@/composables/useFormat'
 import { useSession } from '@/modules/auth/session'
 import { posApi } from '@/modules/pos/api'
 import type { GiftCard } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** The gift card to hand over: who it is for, the message, what it gives, the code as text and QR. */
 const props = defineProps<{ id: string }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const format = useFormat()
 const session = useSession()
 const card = ref<GiftCard | null>(null)
@@ -22,8 +23,7 @@ onMounted(async () => {
   window.setTimeout(() => window.print(), 400)
 })
 
-const local = (item: { name_en: string; name_ar: string | null } | null) =>
-  item ? (locale.value === 'ar' && item.name_ar) || item.name_en : ''
+const local = useLocalName()
 </script>
 
 <template>

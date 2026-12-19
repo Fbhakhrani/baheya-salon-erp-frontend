@@ -19,10 +19,11 @@ import { offersApi, type PackageInput } from '@/modules/offers/api'
 import OffersTabs from '@/modules/offers/components/OffersTabs.vue'
 import { servicesApi } from '@/modules/services/api'
 import type { PackageKind, Service } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** A package on the menu: what it includes, its price, how long it lasts, a member discount. */
 const props = defineProps<{ id?: string }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const session = useSession()
 const toast = useToast()
@@ -67,7 +68,7 @@ onMounted(async () => {
   }
 })
 
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 const kinds = (['sessions', 'bundle', 'membership'] as PackageKind[]).map((k) => ({ value: k, label: t(`offers.kinds.${k}`) }))
 const itemOptions = computed(() => [
   ...services.value.map((s) => ({ value: `s:${s.id}`, label: `${local(s)} · ${format.money(s.price)}` })),

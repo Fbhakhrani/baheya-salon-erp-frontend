@@ -33,6 +33,7 @@ import {
 } from '@/modules/bookings/time'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import type { Appointment, AppointmentLine, CalendarDay, CalendarRange, TimeOff } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /**
  * The calendar by day, week or month. The day: one column per staff member, their working
@@ -83,7 +84,7 @@ const timeOffDialog = ref<{ open: boolean; existing: TimeOff | null; staffId: st
 const canManage = computed(() => session.can('bookings.manage'))
 const timezone = computed(() => day.value?.timezone ?? branch.value?.timezone ?? 'Asia/Riyadh')
 const today = computed(() => businessToday(timezone.value))
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 
 const scroller = ref<HTMLElement | null>(null)
 let scrolledFor = ''

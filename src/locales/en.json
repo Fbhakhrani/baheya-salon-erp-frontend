@@ -2583,7 +2583,9 @@
       "bill": "Supplier bill",
       "bill_payment": "Bill payment",
       "expense_claim": "Expense claim",
-      "expense_payment": "Expense payment"
+      "expense_payment": "Expense payment",
+      "landed_cost": "Landed cost",
+      "supplier_payment": "Supplier payment"
     },
     "cash_keys": {
       "cash": "Cash in tills",

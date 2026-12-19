@@ -6,6 +6,7 @@ import { errorMessage } from '@/app/http'
 import { useFormat } from '@/composables/useFormat'
 import { posApi } from '@/modules/pos/api'
 import type { GiftCard } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /**
  * Enter a gift card's code to use it in this sale: an amount card becomes a way to pay, a
@@ -15,7 +16,7 @@ const cards = defineModel<GiftCard[]>({ default: () => [] })
 defineProps<{ usedItems: Record<string, number> }>()
 const emit = defineEmits<{ useItem: [card: GiftCard, item: NonNullable<GiftCard['items']>[number]] }>()
 
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const format = useFormat()
 const code = ref('')
 const error = ref('')
@@ -37,8 +38,7 @@ async function find(): Promise<void> {
   }
 }
 
-const local = (item: { name_en: string; name_ar: string | null } | null) =>
-  item ? (locale.value === 'ar' && item.name_ar) || item.name_en : ''
+const local = useLocalName()
 </script>
 
 <template>

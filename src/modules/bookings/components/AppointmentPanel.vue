@@ -18,6 +18,7 @@ import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import { statusActions, statusTone } from '@/modules/bookings/status'
 import { clock, dayTitle, hijriTitle } from '@/modules/bookings/time'
 import type { Appointment, AppointmentStatus, BookingOptions } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /**
  * A visit at a glance on the side of the calendar or queue: client, services, and the next
@@ -97,7 +98,7 @@ const actions = computed(() =>
     (s) => appointment.value?.next_statuses.includes(s) && !(s === 'in_service' && mustPay.value && settings.values?.pay_before_start),
   ),
 )
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 const clientName = computed(() => {
   const a = appointment.value
   if (!a) return ''

@@ -43,6 +43,7 @@ import { clientsApi } from '@/modules/clients/api'
 import ServiceBooking, { type BookingPick } from '@/modules/pos/components/ServiceBooking.vue'
 import { useSettings } from '@/modules/settings/store'
 import type { AppointmentStatus, DeskLine, DeskVisit, StaffRef, SupervisorDesk } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /**
  * The supervisor's desk, as in Macros: every service of the day with its own step. Walk-ins
@@ -107,7 +108,7 @@ function shiftDay(days: number): void {
 
 // ---------- Rows ----------
 
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 const clientName = (v: DeskVisit) =>
   v.client ? (locale.value === 'ar' && v.client.full_name_ar) || v.client.full_name : v.guest_name || t('bookings.walk_in_guest')
 const paid = (v: DeskVisit) => !!v.invoice_id

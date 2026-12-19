@@ -11,6 +11,7 @@ import { businessToday, dayTitle } from '@/modules/bookings/time'
 import { useSettings } from '@/modules/settings/store'
 import type { CartBooking } from '@/modules/pos/cart'
 import type { Availability, BookingDays, StaffRef } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /**
  * Booking a service from the POS, the way the front desk works:
@@ -45,7 +46,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:open': [boolean]; pick: [BookingPick] }>()
 
 const { t, locale } = useI18n()
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 
 type Step = 'staff' | 'date' | 'time' | 'slotStaff'
 const step = ref<Step>('staff')

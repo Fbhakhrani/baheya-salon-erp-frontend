@@ -11,6 +11,7 @@ import { clock, dayTitle } from '@/modules/bookings/time'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import ServiceBooking, { type BookingPick } from '@/modules/pos/components/ServiceBooking.vue'
 import type { Appointment, AppointmentLine, StaffRef } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 const open = defineModel<boolean>('open', { required: true })
 /**
@@ -34,7 +35,7 @@ const error = ref('')
 const picker = ref(false)
 const staff = ref<StaffRef[]>([])
 
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 const lines = computed(() => props.visit.lines ?? [])
 const line = computed(() => lines.value.find((l) => l.id === chosenLine.value) ?? null)
 const others = computed(() => branches.value.filter((b) => b.id !== props.visit.branch_id && b.is_active !== false))

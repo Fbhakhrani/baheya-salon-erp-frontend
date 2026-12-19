@@ -17,10 +17,11 @@ import { offersApi, type DealInput } from '@/modules/offers/api'
 import OffersTabs from '@/modules/offers/components/OffersTabs.vue'
 import { servicesApi } from '@/modules/services/api'
 import type { Branch, Deal, Service, ServiceCategory } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** A deal: a discount, a combo price or buy X get Y, with its dates, days and branches. */
 const props = defineProps<{ id?: string }>()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const router = useRouter()
 const session = useSession()
 const toast = useToast()
@@ -95,7 +96,7 @@ onMounted(async () => {
   }
 })
 
-const local = (item: { name_en: string; name_ar: string | null }) => (locale.value === 'ar' && item.name_ar) || item.name_en
+const local = useLocalName()
 const toggle = (list: string[], value: string, on: boolean) => (on ? [...new Set([...list, value])] : list.filter((v) => v !== value))
 const comboNormal = computed(() =>
   form.items.reduce((s, i) => s + Number(services.value.find((x) => x.id === i.service_id)?.price ?? 0) * i.quantity, 0),
