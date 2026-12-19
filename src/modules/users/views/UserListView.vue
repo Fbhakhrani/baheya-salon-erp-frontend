@@ -71,47 +71,49 @@ function setPage(p: number, size: number): void {
         </div>
         <ListPager v-if="page" :meta="page.meta" @change="setPage" />
       </div>
-      <table class="w-full text-sm" :class="loading ? 'opacity-70' : ''">
-        <thead class="border-b border-line bg-surface-muted/60 text-xs text-muted">
-          <tr>
-            <th class="px-4 py-2.5 text-start font-medium">{{ t('users.name') }}</th>
-            <th class="px-4 py-2.5 text-start font-medium">{{ t('users.roles_col') }}</th>
-            <th class="hidden px-4 py-2.5 text-start font-medium md:table-cell">{{ t('users.last_login') }}</th>
-            <th class="px-4 py-2.5 text-start font-medium">{{ t('common.status') }}</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-line">
-          <tr
-            v-for="u in page?.data ?? []"
-            :key="u.id"
-            class="cursor-pointer hover:bg-surface-muted/40"
-            @click="router.push({ name: 'users.edit', params: { id: u.id } })"
-          >
-            <td class="px-4 py-3">
-              <p class="font-medium text-ink">{{ u.name }}</p>
-              <p class="text-xs text-muted" dir="ltr">
-                {{ u.email }}<template v-if="u.phone"> · {{ format.phone(u.phone) }}</template>
-              </p>
-            </td>
-            <td class="px-4 py-3">
-              <AppBadge v-if="u.is_owner" tone="brand" class="me-1">{{ t('users.owner') }}</AppBadge>
-              <span v-for="(r, i) in u.roles" :key="i" class="me-1 mb-1 inline-block rounded bg-surface-muted px-2 py-0.5 text-xs">{{
-                roleText(r)
-              }}</span>
-              <span v-if="!u.is_owner && !u.roles.length" class="text-xs text-muted">{{ t('users.no_roles') }}</span>
-            </td>
-            <td class="hidden px-4 py-3 text-xs text-muted md:table-cell">
-              {{ u.last_login_at ? format.relative(u.last_login_at) : t('users.never') }}
-            </td>
-            <td class="px-4 py-3">
-              <AppBadge :tone="u.is_active ? 'success' : 'neutral'">{{ u.is_active ? t('users.active') : t('users.inactive') }}</AppBadge>
-            </td>
-          </tr>
-          <tr v-if="page && !page.data.length">
-            <td colspan="4" class="px-4 py-12 text-center text-sm text-muted">{{ t('common.no_results') }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm" :class="loading ? 'opacity-70' : ''">
+          <thead class="border-b border-line bg-surface-muted/60 text-xs text-muted">
+            <tr>
+              <th class="px-4 py-2.5 text-start font-medium">{{ t('users.name') }}</th>
+              <th class="px-4 py-2.5 text-start font-medium">{{ t('users.roles_col') }}</th>
+              <th class="hidden px-4 py-2.5 text-start font-medium md:table-cell">{{ t('users.last_login') }}</th>
+              <th class="px-4 py-2.5 text-start font-medium">{{ t('common.status') }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            <tr
+              v-for="u in page?.data ?? []"
+              :key="u.id"
+              class="cursor-pointer hover:bg-surface-muted/40"
+              @click="router.push({ name: 'users.edit', params: { id: u.id } })"
+            >
+              <td class="px-4 py-3">
+                <p class="font-medium text-ink">{{ u.name }}</p>
+                <p class="text-xs text-muted" dir="ltr">
+                  {{ u.email }}<template v-if="u.phone"> · {{ format.phone(u.phone) }}</template>
+                </p>
+              </td>
+              <td class="px-4 py-3">
+                <AppBadge v-if="u.is_owner" tone="brand" class="me-1">{{ t('users.owner') }}</AppBadge>
+                <span v-for="(r, i) in u.roles" :key="i" class="me-1 mb-1 inline-block rounded bg-surface-muted px-2 py-0.5 text-xs">{{
+                  roleText(r)
+                }}</span>
+                <span v-if="!u.is_owner && !u.roles.length" class="text-xs text-muted">{{ t('users.no_roles') }}</span>
+              </td>
+              <td class="hidden px-4 py-3 text-xs text-muted md:table-cell">
+                {{ u.last_login_at ? format.relative(u.last_login_at) : t('users.never') }}
+              </td>
+              <td class="px-4 py-3">
+                <AppBadge :tone="u.is_active ? 'success' : 'neutral'">{{ u.is_active ? t('users.active') : t('users.inactive') }}</AppBadge>
+              </td>
+            </tr>
+            <tr v-if="page && !page.data.length">
+              <td colspan="4" class="px-4 py-12 text-center text-sm text-muted">{{ t('common.no_results') }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </AppCard>
   </div>
 </template>

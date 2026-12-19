@@ -173,7 +173,7 @@ const statuses: ZatcaDocumentStatus[] = ['reported', 'warning', 'pending', 'reje
     </PageHeader>
 
     <PageLoader v-if="!status" />
-    <div v-else class="grid gap-6">
+    <div v-else class="grid grid-cols-[minmax(0,1fr)] gap-6">
       <div
         v-if="status.environment !== 'production'"
         class="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-ink"

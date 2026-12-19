@@ -305,7 +305,7 @@ function printReceipt(): void {
 
     <div class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
       <!-- Catalogue -->
-      <section class="flex min-h-[32rem] flex-col rounded-(--radius-card) bg-surface shadow-(--shadow-card)">
+      <section class="flex min-h-[32rem] min-w-0 flex-col rounded-(--radius-card) bg-surface shadow-(--shadow-card)">
         <nav v-tab-bar class="tab-bar gap-1 tab-bar-line px-3 pt-2" :aria-label="t('pos.catalog')">
           <button
             v-for="item in catalogTabs"
@@ -354,7 +354,7 @@ function printReceipt(): void {
 
       <!-- Cart -->
       <section
-        class="flex flex-col rounded-(--radius-card) bg-surface shadow-(--shadow-card) xl:sticky xl:top-4 xl:max-h-[calc(100vh-8rem)]"
+        class="flex min-w-0 flex-col rounded-(--radius-card) bg-surface shadow-(--shadow-card) xl:sticky xl:top-4 xl:max-h-[calc(100vh-8rem)]"
         :aria-label="t('pos.cart')"
       >
         <div class="border-b border-line p-4">

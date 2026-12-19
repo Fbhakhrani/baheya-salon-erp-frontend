@@ -88,7 +88,7 @@ const tone: Record<string, 'warning' | 'success' | 'danger' | 'neutral' | 'info'
             >
           </button>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex flex-wrap items-center gap-3">
           <select v-model="route" class="h-10 rounded-lg border border-line bg-surface px-3 text-sm" :aria-label="t('refunds.route')">
             <option value="">{{ t('refunds.routes.all') }}</option>
             <option value="branch">{{ t('refunds.routes.branch') }}</option>

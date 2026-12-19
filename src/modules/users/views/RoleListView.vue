@@ -33,33 +33,35 @@ const local = (r: AppRole) => (locale.value === 'ar' && r.name_ar) || r.name_en
     </PageHeader>
     <UsersTabs />
     <AppCard :padded="false">
-      <table class="w-full text-sm">
-        <thead class="border-b border-line bg-surface-muted/60 text-xs text-muted">
-          <tr>
-            <th class="px-4 py-2.5 text-start font-medium">{{ t('users.role') }}</th>
-            <th class="px-4 py-2.5 text-end font-medium">{{ t('users.permissions_count') }}</th>
-            <th class="px-4 py-2.5 text-end font-medium">{{ t('users.users_count') }}</th>
-            <th class="px-4 py-2.5" />
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-line">
-          <tr
-            v-for="r in roles ?? []"
-            :key="r.id"
-            class="hover:bg-surface-muted/40"
-            :class="canManage ? 'cursor-pointer' : ''"
-            @click="canManage && router.push({ name: 'roles.edit', params: { id: r.id } })"
-          >
-            <td class="px-4 py-3 font-medium text-ink">{{ local(r) }}</td>
-            <td class="px-4 py-3 text-end tabular-nums">{{ r.permissions.length }}</td>
-            <td class="px-4 py-3 text-end tabular-nums">{{ r.users_count ?? 0 }}</td>
-            <td class="px-4 py-3 text-end">
-              <AppBadge v-if="r.is_system" tone="neutral">{{ t('users.standard') }}</AppBadge>
-              <AppBadge v-else tone="info">{{ t('users.custom') }}</AppBadge>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="border-b border-line bg-surface-muted/60 text-xs text-muted">
+            <tr>
+              <th class="px-4 py-2.5 text-start font-medium">{{ t('users.role') }}</th>
+              <th class="px-4 py-2.5 text-end font-medium">{{ t('users.permissions_count') }}</th>
+              <th class="px-4 py-2.5 text-end font-medium">{{ t('users.users_count') }}</th>
+              <th class="px-4 py-2.5" />
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            <tr
+              v-for="r in roles ?? []"
+              :key="r.id"
+              class="hover:bg-surface-muted/40"
+              :class="canManage ? 'cursor-pointer' : ''"
+              @click="canManage && router.push({ name: 'roles.edit', params: { id: r.id } })"
+            >
+              <td class="px-4 py-3 font-medium text-ink">{{ local(r) }}</td>
+              <td class="px-4 py-3 text-end tabular-nums">{{ r.permissions.length }}</td>
+              <td class="px-4 py-3 text-end tabular-nums">{{ r.users_count ?? 0 }}</td>
+              <td class="px-4 py-3 text-end">
+                <AppBadge v-if="r.is_system" tone="neutral">{{ t('users.standard') }}</AppBadge>
+                <AppBadge v-else tone="info">{{ t('users.custom') }}</AppBadge>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </AppCard>
   </div>
 </template>
