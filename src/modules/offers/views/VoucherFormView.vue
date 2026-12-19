@@ -251,7 +251,7 @@ async function remove(): Promise<void> {
           <AppSelect
             v-model="form.applies_to"
             class="mb-4 max-w-xs"
-            :options="(['all', 'services', 'products'] as const).map((v) => ({ value: v, label: t(`offers.applies.${v}`) }))"
+            :options="(['all', 'services', 'products'] as const).map((v) => ({ value: v, label: t(`offers.applies_option.${v}`) }))"
           />
           <AppCheckbox
             v-model="form.with_offers"

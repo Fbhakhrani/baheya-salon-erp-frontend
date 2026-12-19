@@ -4,7 +4,7 @@ import { computed, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '@/composables/useFormat'
 import { clock } from '@/modules/bookings/time'
-import type { Invoice } from '@/types/api'
+import type { Invoice, InvoiceLine } from '@/types/api'
 
 /**
  * A simplified tax invoice (or credit note) as printed at the till: seller, VAT number, lines,
@@ -42,6 +42,10 @@ const giftCovered = computed(() =>
   (props.invoice.lines ?? []).filter((l) => l.gift_card_item_id || l.client_package_item_id).reduce((s, l) => s + Number(l.discount), 0),
 )
 const voucherDiscount = computed(() => Number(props.invoice.voucher_discount ?? 0))
+/** The line's own discount (offer, bundle, package or manual), without the voucher's share. */
+const ownDiscount = (line: InvoiceLine): number => Number(line.discount) - Number(line.voucher_discount ?? 0)
+const ownLabel = (line: InvoiceLine): string => line.discount_label ?? t('pos.discount')
+
 const discountOnly = computed(() => Number(props.invoice.discount) - giftCovered.value - voucherDiscount.value)
 </script>
 
@@ -105,12 +109,14 @@ const discountOnly = computed(() => Number(props.invoice.discount) - giftCovered
             <span v-if="line.gift_card_item_id" class="block text-[11px] text-muted"
               >{{ t('gift.paid_by_card') }} −{{ money(line.discount) }}</span
             >
-            <span v-else-if="line.discount_label && Number(line.discount) !== 0" class="block text-[11px] text-muted"
-              >{{ line.discount_label }} −{{ money(line.discount) }}</span
-            >
-            <span v-else-if="Number(line.discount) !== 0" class="block text-[11px] text-muted"
-              >{{ t('pos.discount') }} −{{ money(line.discount) }}</span
-            >
+            <template v-else>
+              <span v-if="ownDiscount(line) !== 0" class="block text-[11px] text-muted"
+                >{{ ownLabel(line) }} −{{ money(ownDiscount(line)) }}</span
+              >
+              <span v-if="Number(line.voucher_discount ?? 0) !== 0" class="block text-[11px] text-muted"
+                >{{ t('pos.voucher', { code: invoice.voucher?.code ?? '' }) }} −{{ money(line.voucher_discount ?? 0) }}</span
+              >
+            </template>
           </td>
           <td class="py-1 text-center">{{ qty(line.quantity) }}</td>
           <td class="py-1 text-end">{{ money(line.total) }}</td>

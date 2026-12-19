@@ -574,6 +574,8 @@ export interface InvoiceLine {
   unit_price: string
   gross: string
   discount: string
+  /** The voucher's share of the discount. */
+  voucher_discount?: string
   vat_rate: string
   net: string
   vat: string

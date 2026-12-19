@@ -21,12 +21,13 @@ import {
   XCircle,
   type LucideIcon,
 } from 'lucide-vue-next'
+import { useDebounceFn } from '@vueuse/core'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
-import { validationErrors } from '@/app/http'
+import { validationErrors, writes } from '@/app/http'
 import ActivityForm from './ActivityForm.vue'
 import MentionBox from './MentionBox.vue'
 import {
@@ -95,6 +96,8 @@ async function load(): Promise<void> {
 }
 
 watch(() => [props.type, props.id], load, { immediate: true })
+// The record was saved on the page: show the change in its history.
+watch(writes, useDebounceFn(load, 400))
 
 const items = computed(() =>
   (feed.value?.items ?? []).filter((i) => {

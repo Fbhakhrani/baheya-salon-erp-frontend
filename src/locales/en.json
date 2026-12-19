@@ -62,7 +62,8 @@
     "remove": "Remove",
     "searching": "Searching…",
     "client": "Client",
-    "invoice": "Invoice"
+    "invoice": "Invoice",
+    "reload_for_language": "Reload the page after saving to see records in the new language."
   },
   "clients": {
     "title": "Clients",
@@ -1299,7 +1300,12 @@
     "merged_line": "Already in the package: its quantity went up by one.",
     "in_bundle": "Part of {name}",
     "choose_time": "Choose day & time",
-    "remove_bundle": "Remove the whole bundle"
+    "remove_bundle": "Remove the whole bundle",
+    "applies_option": {
+      "services": "Services",
+      "products": "Products",
+      "all": "Everything"
+    }
   },
   "zatca": {
     "title": "E-invoicing (ZATCA)",

@@ -245,7 +245,7 @@ async function remove(): Promise<void> {
               <AppSelect
                 v-model="form.discount_applies"
                 :label="t('offers.member_on')"
-                :options="(['services', 'products', 'all'] as const).map((v) => ({ value: v, label: t(`offers.applies.${v}`) }))"
+                :options="(['services', 'products', 'all'] as const).map((v) => ({ value: v, label: t(`offers.applies_option.${v}`) }))"
               />
             </template>
             <ColorInput v-model="form.color" :label="t('offers.colour')" />

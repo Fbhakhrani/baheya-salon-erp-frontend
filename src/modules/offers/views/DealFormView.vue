@@ -262,7 +262,7 @@ async function remove(): Promise<void> {
           <AppSelect
             v-model="form.applies_to"
             class="mb-4 max-w-xs"
-            :options="(['services', 'products', 'all'] as const).map((v) => ({ value: v, label: t(`offers.applies.${v}`) }))"
+            :options="(['services', 'products', 'all'] as const).map((v) => ({ value: v, label: t(`offers.applies_option.${v}`) }))"
           />
           <p class="mb-3 text-xs text-muted">{{ t('offers.targets_hint') }}</p>
           <div v-if="targetsServices" class="grid gap-4 md:grid-cols-2">

@@ -1,4 +1,5 @@
 import axios, { AxiosError } from 'axios'
+import { ref } from 'vue'
 import { currentLocale } from '@/app/i18n'
 
 /**
@@ -37,8 +38,18 @@ export function setUnauthorizedHandler(handler: UnauthorizedHandler): void {
   onUnauthorized = handler
 }
 
+/**
+ * Counts saved changes (any successful write outside the chatter itself), so a record's
+ * history can refresh after the page around it is saved.
+ */
+export const writes = ref(0)
+
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = response.config.method?.toLowerCase() ?? 'get'
+    if (!['get', 'head', 'options'].includes(method) && !response.config.url?.startsWith('/chatter')) writes.value++
+    return response
+  },
   (error: AxiosError) => {
     if (error.response?.status === 401) onUnauthorized()
     if (error.response?.status === 419) csrfReady = null

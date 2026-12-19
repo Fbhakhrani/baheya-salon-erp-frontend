@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { chatterApi, type Person } from './api'
 
@@ -14,6 +14,9 @@ const found = ref<Person[]>([])
 const active = ref(0)
 let start = -1
 let timer: ReturnType<typeof setTimeout> | undefined
+
+// Opening the note box puts the cursor in it.
+onMounted(() => box.value?.focus())
 
 function onInput(): void {
   const el = box.value

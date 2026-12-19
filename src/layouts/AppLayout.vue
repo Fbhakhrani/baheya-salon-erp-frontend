@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { useMediaQuery, useStorage } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import { useToast } from '@/composables/useToast'
 import SideNav from '@/layouts/SideNav.vue'
 import TopBar from '@/layouts/TopBar.vue'
 import ChatterDrawer from '@/modules/chatter/ChatterDrawer.vue'
@@ -26,8 +28,27 @@ function toggleNav(): void {
 
 watch(
   () => route.fullPath,
-  () => (mobileOpen.value = false),
+  () => {
+    mobileOpen.value = false
+    typed.value = false
+  },
 )
+
+/*
+ * Names and descriptions written by the server (journal memos, statuses, messages) come in the
+ * language of the request, so the page is loaded again after a language switch, unless the user
+ * has typed into it: then a note asks them to reload once their work is saved.
+ */
+const { t, locale } = useI18n()
+const toast = useToast()
+const typed = ref(false)
+const pageKey = ref(0)
+// The page is built again when the record in the address changes (one invoice to another from the
+// search box), not only when another kind of page opens: pages load their record when they open.
+watch(locale, () => {
+  if (typed.value) toast.info(t('common.reload_for_language'))
+  else pageKey.value++
+})
 
 /** Record pages show their chatter (history, notes, activities): beside the page on wide screens, else below. */
 const chatter = computed(() => {
@@ -67,10 +88,10 @@ watch(
         class="z-40 w-64 shrink-0"
         :class="isDesktop ? 'sticky top-16 h-[calc(100dvh-4rem)]' : 'fixed inset-y-0 start-0 bg-surface shadow-xl'"
       />
-      <main class="min-w-0 flex-1 px-4 py-6 sm:px-8">
+      <main class="min-w-0 flex-1 px-4 py-6 sm:px-8" @input="typed = true" @change="typed = true">
         <div :class="chatterBeside || previewBeside ? 'flex items-start gap-6' : ''">
           <div class="min-w-0 flex-1">
-            <RouterView />
+            <RouterView :key="`${route.path}#${pageKey}`" />
             <div v-if="chatter && !chatterBeside" id="chatter" class="mt-8 scroll-mt-20 print:hidden">
               <RecordChatter
                 :id="chatter.id"
