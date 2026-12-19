@@ -7,7 +7,7 @@ import os
 import subprocess
 import sys
 
-FLOWS = ['setup', 'branches', 'till', 'desk', 'calendar_day', 'chatter', 'reports', 'money_forms', 'purchasing']
+FLOWS = ['setup', 'branches', 'till', 'desk', 'calendar_day', 'chatter', 'reports', 'money_forms', 'accounting_reports', 'purchasing']
 here = os.path.dirname(os.path.abspath(__file__))
 
 for name in sys.argv[1:] or FLOWS:
