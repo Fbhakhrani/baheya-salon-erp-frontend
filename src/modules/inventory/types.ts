@@ -1,0 +1,107 @@
+// The inventory records the API sends.
+
+export type StockUnit = 'g' | 'ml' | 'piece'
+
+export interface ProductCategory {
+  id: string
+  name_en: string
+  name_ar: string | null
+  sort_order: number
+  products_count?: number
+}
+
+export interface WarehouseRef {
+  id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+}
+
+export interface Warehouse extends WarehouseRef {
+  branch_id: string | null
+  is_active: boolean
+  is_central: boolean
+  /** Branch-scoped users can only use their branches' warehouses. */
+  can_use: boolean
+}
+
+export interface Product {
+  id: string
+  code: string
+  barcode: string | null
+  category_id: string | null
+  category?: { id: string; name_en: string; name_ar: string | null } | null
+  name_en: string
+  name_ar: string | null
+  unit: StockUnit
+  purchase_unit_en: string | null
+  purchase_unit_ar: string | null
+  purchase_factor: string
+  /** consumable: used up when issued; custody: held by an employee until returned. */
+  kind: 'consumable' | 'custody'
+  used_in_services: boolean
+  sold_to_clients: boolean
+  sale_price: string | null
+  reorder_level: string | null
+  is_active: boolean
+  on_hand: string | null
+  low_stock: boolean
+  /** Only for people who see costs. */
+  average_cost?: string
+  stock_value?: string
+  stock?: { warehouse: WarehouseRef; quantity: string }[]
+}
+
+export type StockDocumentType = 'receipt' | 'adjustment' | 'transfer' | 'return'
+
+export interface StockDocument {
+  id: string
+  code: string
+  type: StockDocumentType
+  warehouse?: WarehouseRef
+  to_warehouse?: WarehouseRef | null
+  supplier: string | null
+  supplier_id?: string | null
+  vat_rate?: string | null
+  reference: string | null
+  document_date: string
+  notes: string | null
+  user?: string | null
+  lines_count?: number
+  /** Purchasing documents tied to it (for people who see purchasing). */
+  links?: {
+    order: { id: string; code: string } | null
+    return_of: { id: string; code: string } | null
+    returns: { id: string; code: string }[]
+    bill: { id: string; code: string; kind: 'bill' | 'debit_note'; total: string; paid: string } | null
+    landed_costs: { id: string; code: string; amount: string }[]
+  }
+  lines?: {
+    product: Pick<Product, 'id' | 'code' | 'name_en' | 'name_ar' | 'unit' | 'purchase_unit_en' | 'purchase_unit_ar'>
+    quantity: string
+    in_purchase_units: boolean
+    stock_quantity: string
+    unit_cost: string | null
+  }[]
+  created_at: string
+}
+
+export interface StockMove {
+  id: string
+  kind: 'receipt' | 'adjustment' | 'transfer_in' | 'transfer_out' | 'consumption' | 'sale'
+  quantity: string
+  balance_after: string
+  unit_cost?: string
+  value?: string
+  reference: string | null
+  source_id: string | null
+  warehouse?: { id: string; name_en: string; name_ar: string | null }
+  user?: string | null
+  created_at: string
+}
+
+export interface RecipeLine {
+  product: Pick<Product, 'id' | 'code' | 'name_en' | 'name_ar' | 'unit'>
+  quantity: string
+  cost: string | null
+}
