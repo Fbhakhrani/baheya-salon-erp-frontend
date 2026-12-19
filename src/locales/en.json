@@ -59,7 +59,10 @@
     "not_set": "Not set",
     "done": "Done",
     "loading": "Loading…",
-    "remove": "Remove"
+    "remove": "Remove",
+    "searching": "Searching…",
+    "client": "Client",
+    "invoice": "Invoice"
   },
   "clients": {
     "title": "Clients",

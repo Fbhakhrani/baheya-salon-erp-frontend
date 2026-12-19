@@ -48,6 +48,13 @@
     @apply bg-canvas text-ink antialiased;
   }
 
+  /* Keep a field the browser jumps to (e.g. a required one left empty) clear of the sticky header. */
+  input,
+  select,
+  textarea {
+    scroll-margin-top: 6rem;
+  }
+
   html[lang='ar'] body {
     font-family: var(--font-arabic);
   }

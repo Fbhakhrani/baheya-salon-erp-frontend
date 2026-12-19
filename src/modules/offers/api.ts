@@ -1,5 +1,5 @@
 import { http } from '@/app/http'
-import type { Deal, Package, Paginated, PosProduct, Voucher } from '@/types/api'
+import type { Deal, Package, PosProduct, Voucher } from '@/types/api'
 
 export type PackageInput = Omit<Package, 'id' | 'code' | 'created_at' | 'items'> & {
   items: { service_id: string | null; product_id: string | null; quantity: number }[]
@@ -42,9 +42,7 @@ export const offersApi = {
     await http.delete(`/vouchers/${id}`)
   },
   async products(): Promise<Pick<PosProduct, 'id' | 'code' | 'name_en' | 'name_ar'>[]> {
-    const { data } = await http.get<Paginated<PosProduct>>('/products', {
-      params: { per_page: 200, sort: 'name_en', q: JSON.stringify({ filters: ['active'] }) },
-    })
+    const { data } = await http.get<{ data: Pick<PosProduct, 'id' | 'code' | 'name_en' | 'name_ar'>[] }>('/product-options')
     return data.data
   },
 }

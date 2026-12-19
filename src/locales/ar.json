@@ -59,7 +59,10 @@
     "not_set": "غير محدد",
     "done": "تم",
     "loading": "جارٍ التحميل…",
-    "remove": "إزالة"
+    "remove": "إزالة",
+    "searching": "جارٍ البحث…",
+    "client": "عميل",
+    "invoice": "فاتورة"
   },
   "clients": {
     "title": "العملاء",

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onClickOutside } from '@vueuse/core'
-import { ChevronRight, LogOut, Menu, RotateCw, Search } from 'lucide-vue-next'
+import { ChevronRight, LogOut, Menu, RotateCw } from 'lucide-vue-next'
 import { computed, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import BrandMark from '@/layouts/BrandMark.vue'
 import LanguageSwitch from '@/layouts/LanguageSwitch.vue'
+import QuickSearch from '@/layouts/QuickSearch.vue'
 import { navigation } from '@/layouts/navigation'
 import { useSession } from '@/modules/auth/session'
 import NotificationBell from '@/modules/chatter/NotificationBell.vue'
@@ -78,15 +79,7 @@ async function signOut(): Promise<void> {
         <RotateCw class="size-4" />
         {{ t('common.reload') }}
       </button>
-      <label class="relative hidden lg:block">
-        <Search class="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-subtle" />
-        <input
-          type="search"
-          :placeholder="t('common.search_everything')"
-          class="h-9 w-64 rounded-lg border border-line bg-surface-muted ps-9 pe-14 text-sm focus:border-primary focus:outline-none"
-        />
-        <kbd class="absolute end-2 top-1/2 -translate-y-1/2 rounded bg-line px-1.5 py-0.5 text-[10px] text-muted">Ctrl K</kbd>
-      </label>
+      <QuickSearch />
       <LanguageSwitch />
       <NotificationBell />
 
