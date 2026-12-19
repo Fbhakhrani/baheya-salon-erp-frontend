@@ -200,6 +200,12 @@ const routes: RouteRecordRaw[] = [
         meta: { permission: 'sales.sell', title: 'shifts.title', section: 'nav.pos' },
       },
       {
+        path: 'pos/cash-outs',
+        name: 'cash-outs',
+        component: () => import('@/modules/pos/shifts/CashOutsView.vue'),
+        meta: { permission: 'sales.cash_out_approve', title: 'shifts.cash_outs', section: 'nav.pos' },
+      },
+      {
         path: 'pos/shifts/:id',
         name: 'shift',
         component: () => import('@/modules/pos/shifts/ShiftView.vue'),

@@ -112,7 +112,12 @@ const when = (iso: string | null): string =>
         </div>
         <ul v-if="shift.movements?.length" class="mt-4 space-y-1 border-t border-line pt-3 text-xs text-ink-soft">
           <li v-for="m in shift.movements" :key="m.id" class="flex justify-between gap-3">
-            <span>{{ m.kind === 'in' ? t('shifts.cash_in') : t('shifts.cash_out') }} · {{ m.reason }}</span>
+            <span :class="m.status === 'rejected' ? 'line-through' : ''"
+              >{{ m.kind === 'in' ? t('shifts.cash_in') : t('shifts.cash_out') }} · {{ m.reason }}
+              <AppBadge v-if="m.status !== 'approved'" :tone="m.status === 'pending' ? 'warning' : 'danger'">{{
+                t(`shifts.movement_${m.status}`)
+              }}</AppBadge></span
+            >
             <span class="tabular-nums">{{ m.kind === 'out' ? '−' : '' }}{{ m.amount }}</span>
           </li>
         </ul>

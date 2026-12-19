@@ -66,7 +66,8 @@
     "reload_for_language": "Reload the page after saving to see records in the new language.",
     "ok": "OK",
     "add_note": "Add a note",
-    "are_you_sure": "Please confirm"
+    "are_you_sure": "Please confirm",
+    "all": "All"
   },
   "clients": {
     "title": "Clients",
@@ -1308,7 +1309,8 @@
       "services": "Services",
       "products": "Products",
       "all": "Everything"
-    }
+    },
+    "voucher_plain_only": "A voucher takes only items with no offer, package, bundle or discount of their own."
   },
   "zatca": {
     "title": "E-invoicing (ZATCA)",
@@ -1454,7 +1456,21 @@
       "pending": "To review",
       "approved": "Approved",
       "flagged": "Flagged"
-    }
+    },
+    "cash_out_sent": "Sent for approval: take the cash out once a branch manager or Accounts approves.",
+    "movement_pending": "Waiting for approval",
+    "movement_rejected": "Rejected",
+    "movement_approved": "Approved",
+    "cash_outs": "Cash-out requests",
+    "cash_outs_hint": "Cash a cashier wants to take out of the till. It counts only once approved.",
+    "reject": "Reject",
+    "reject_note": "Why is it rejected? (optional)",
+    "rejected_toast": "Rejected",
+    "when": "Asked",
+    "decided_by": "Decided by",
+    "none_pending": "Nothing waiting for approval.",
+    "pending_count": "{n} waiting",
+    "approve_confirm": "Approve {name} taking {amount} out of the till?"
   },
   "reports": {
     "title": "Reports",
@@ -3033,7 +3049,8 @@
       "accounting_close": "Set the lock date and post the history",
       "inventory_custody": "Settle custody: returns, write-offs and salary charges",
       "sales_refund_request": "Ask for refunds: a manager approves them before the money goes back",
-      "sales_refund_accounts": "Accounts team: refund card, Tabby, Tamara, Amazon, STC Pay and bank payments"
+      "sales_refund_accounts": "Accounts team: refund card, Tabby, Tamara, Amazon, STC Pay and bank payments",
+      "sales_cash_out_approve": "Approve cash a cashier takes out of the till (branch manager, Accounts)"
     }
   },
   "custody": {

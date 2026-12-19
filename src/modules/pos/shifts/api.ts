@@ -43,8 +43,25 @@ export interface CashMovement {
   kind: 'in' | 'out'
   amount: string
   reason: string
+  /** Cash a cashier takes out waits for a branch manager's or the Accounts team's approval. */
+  status: 'pending' | 'approved' | 'rejected'
+  decision_note: string | null
   user: string | null
   created_at: string | null
+}
+
+/** A cash-out request, as an approver sees it. */
+export interface CashOutRequest {
+  id: string
+  amount: string
+  reason: string
+  status: 'pending' | 'approved' | 'rejected'
+  decision_note: string | null
+  created_at: string | null
+  decided_at: string | null
+  cashier: string | null
+  decided_by: string | null
+  shift: { id: string; code: string; status: 'open' | 'closed'; branch: { id: string; name_en: string; name_ar: string | null } }
 }
 
 export interface CashShift {
@@ -89,6 +106,13 @@ export const shiftsApi = {
   },
   async move(id: string, kind: 'in' | 'out', amount: number, reason: string): Promise<void> {
     await http.post(`/pos/shifts/${id}/movements`, { kind, amount, reason })
+  },
+  async cashOuts(params: { status?: string; page?: number }): Promise<Page<CashOutRequest>> {
+    const { data } = await http.get<Page<CashOutRequest>>('/cash-outs', { params })
+    return data
+  },
+  async decideCashOut(id: string, approve: boolean, note: string | null): Promise<void> {
+    await http.post(`/cash-outs/${id}/decide`, { approve, note })
   },
   /** Closes the register: cash (or its notes and coins) and every other way of paying, each counted. */
   async close(id: string, payload: ClosePayload): Promise<CashShift> {

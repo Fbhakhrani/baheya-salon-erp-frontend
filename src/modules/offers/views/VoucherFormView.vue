@@ -253,12 +253,7 @@ async function remove(): Promise<void> {
             class="mb-4 max-w-xs"
             :options="(['all', 'services', 'products'] as const).map((v) => ({ value: v, label: t(`offers.applies_option.${v}`) }))"
           />
-          <AppCheckbox
-            v-model="form.with_offers"
-            class="mb-4"
-            :label="t('offers.with_offers')"
-            :description="t('offers.with_offers_hint')"
-          />
+          <p class="mb-2 text-xs text-muted">{{ t('offers.voucher_plain_only') }}</p>
           <p class="mb-3 text-xs text-muted">{{ t('offers.targets_hint') }}</p>
           <div v-if="targetsServices" class="grid gap-4 md:grid-cols-2">
             <fieldset class="max-h-72 overflow-y-auto">

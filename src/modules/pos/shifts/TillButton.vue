@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppBadge from '@/components/ui/AppBadge.vue'
+import { useSession } from '@/modules/auth/session'
 import { Wallet } from 'lucide-vue-next'
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -22,6 +24,7 @@ const toast = useToast()
 
 const shift = ref<CashShift | null>(null)
 const open = ref(false)
+const session = useSession()
 const mode = ref<'view' | 'in' | 'out' | 'close' | 'done'>('view')
 const closer = ref<{ payload: () => ClosePayload; ready: boolean } | null>(null)
 const closeErrors = ref<Record<string, string>>({})
@@ -78,9 +81,14 @@ function start(): Promise<void> {
 
 function move(): Promise<void> {
   const kind = mode.value === 'in' ? 'in' : 'out'
-  return run(async () => {
-    if (shift.value) await shiftsApi.move(shift.value.id, kind, Number(amount.value), reason.value)
-  }, t('shifts.recorded'))
+  // A cashier's cash-out waits for a branch manager or Accounts; theirs counts at once.
+  const waits = kind === 'out' && !session.can('sales.cash_out_approve')
+  return run(
+    async () => {
+      if (shift.value) await shiftsApi.move(shift.value.id, kind, Number(amount.value), reason.value)
+    },
+    waits ? t('shifts.cash_out_sent') : t('shifts.recorded'),
+  )
 }
 
 function finish(): void {
@@ -137,7 +145,12 @@ async function close(): Promise<void> {
       <ShiftSummary :shift="shift" />
       <ul v-if="shift.movements?.length" class="mt-4 space-y-1 text-xs text-ink-soft">
         <li v-for="m in shift.movements" :key="m.id" class="flex justify-between gap-3">
-          <span>{{ m.kind === 'in' ? t('shifts.cash_in') : t('shifts.cash_out') }} · {{ m.reason }}</span>
+          <span :class="m.status === 'rejected' ? 'line-through' : ''"
+            >{{ m.kind === 'in' ? t('shifts.cash_in') : t('shifts.cash_out') }} · {{ m.reason }}
+            <AppBadge v-if="m.status !== 'approved'" :tone="m.status === 'pending' ? 'warning' : 'danger'">{{
+              t(`shifts.movement_${m.status}`)
+            }}</AppBadge></span
+          >
           <span class="tabular-nums">{{ m.kind === 'out' ? '−' : '' }}{{ m.amount }}</span>
         </li>
       </ul>

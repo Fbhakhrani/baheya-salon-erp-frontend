@@ -649,6 +649,9 @@ function lineRow(key: number): { gross: number; discount: number; total: number;
   return local ? { gross: local.gross, discount: local.discount, total: local.total, label: null, source: null } : undefined
 }
 
+/** A line on a deal, membership, bundle, package or voucher takes no other discount. */
+const onOffer = (key: number): boolean => ['deal', 'membership', 'bundle', 'package', 'voucher'].includes(lineRow(key)?.source ?? '')
+
 const totals = computed(() => {
   const q = quoted.value
   if (!q) return { ...cart.totals.value, offers: 0, voucher: 0 }
@@ -981,6 +984,7 @@ function printReceipt(): void {
         </AppButton>
         <AppButton v-if="cart.state.lines.length" :icon="Plus" @click="newSale">{{ t('pos.drafts.new_sale') }}</AppButton>
         <TillButton :branch-id="branchId" />
+        <AppButton v-if="session.can('sales.cash_out_approve')" :to="{ name: 'cash-outs' }">{{ t('shifts.cash_outs') }}</AppButton>
         <template v-if="session.can('sales.view')">
           <AppButton :to="{ name: 'shifts' }">{{ t('shifts.title') }}</AppButton>
           <AppButton :to="{ name: 'gift-cards' }">{{ t('gift.title') }}</AppButton>
@@ -1315,7 +1319,8 @@ function printReceipt(): void {
                     ['service', 'product'].includes(line.kind) &&
                     !line.giftCardItemId &&
                     !line.clientPackageItemId &&
-                    !line.bundleKey
+                    !line.bundleKey &&
+                    !onOffer(line.key)
                   "
                   class="flex items-center gap-1 text-xs text-muted"
                 >
