@@ -1,44 +1,28 @@
 <script setup lang="ts">
 import { FilePlus2 } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { errorMessage } from '@/app/http'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppSpinner from '@/components/ui/AppSpinner.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
-import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { useBooks } from '@/modules/accounting/shared'
-import { purchasingApi, type LandedCost, type Paged } from '../api'
+import { purchasingApi } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
+import { usePagedList } from '../usePagedList'
 
 /** Freight, customs and clearing added to the cost of received goods. */
 const { t } = useI18n()
 const format = useFormat()
-const toast = useToast()
 const session = useSession()
 const router = useRouter()
 const { local, amount } = useBooks()
 
-const page = ref<Paged<LandedCost> | null>(null)
-const loading = ref(false)
-const perPage = ref(50)
-
-async function load(pageNo = 1): Promise<void> {
-  loading.value = true
-  try {
-    page.value = await purchasingApi.landedCosts({ page: pageNo, per_page: perPage.value })
-  } catch (error) {
-    toast.error(errorMessage(error, t('common.something_wrong')))
-  } finally {
-    loading.value = false
-  }
-}
-onMounted(() => load())
+const { page, loading, changePage } = usePagedList(purchasingApi.landedCosts, reactive({}))
 </script>
 
 <template>
@@ -54,7 +38,7 @@ onMounted(() => load())
 
     <AppCard :padded="false">
       <div class="flex items-center justify-end border-b border-line px-4 py-2">
-        <ListPager v-if="page && page.total" :meta="page" @change="(p, n) => ((perPage = n), load(p))" />
+        <ListPager v-if="page && page.total" :meta="page" @change="changePage" />
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">

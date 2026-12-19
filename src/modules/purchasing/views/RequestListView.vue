@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { FilePlus2 } from 'lucide-vue-next'
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { errorMessage } from '@/app/http'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
@@ -11,43 +10,31 @@ import AppSpinner from '@/components/ui/AppSpinner.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
-import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { useBooks } from '@/modules/accounting/shared'
-import { purchasingApi, type Paged, type PaymentRequest } from '../api'
+import { purchasingApi } from '../api'
+import FilterPills from '../components/FilterPills.vue'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
 import { requestTone } from '../shared'
+import { usePagedList } from '../usePagedList'
 
 /** Requests to pay suppliers: waiting for approval, approved and waiting to be paid, and done. */
 const { t } = useI18n()
 const format = useFormat()
-const toast = useToast()
 const session = useSession()
 const route = useRoute()
 const router = useRouter()
 const { local, amount } = useBooks()
 
 const filters = reactive({ status: String(route.query.status ?? '') })
-const page = ref<Paged<PaymentRequest> | null>(null)
-const loading = ref(false)
-const perPage = ref(50)
-const statuses = ['pending', 'approved', 'paid', 'rejected', 'cancelled']
-
-async function load(pageNo = 1): Promise<void> {
-  loading.value = true
-  try {
-    page.value = await purchasingApi.requests({ ...filters, page: pageNo, per_page: perPage.value })
-  } catch (error) {
-    toast.error(errorMessage(error, t('common.something_wrong')))
-  } finally {
-    loading.value = false
-  }
-}
-watch(filters, () => {
-  void router.replace({ query: Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) })
-  void load()
-})
-onMounted(() => load())
+const { page, loading, changePage } = usePagedList(purchasingApi.requests, filters)
+const statuses = computed(() => [
+  { value: '', label: t('common.all') },
+  ...(['pending', 'approved', 'paid', 'rejected', 'cancelled'] as const).map((s) => ({
+    value: s,
+    label: t(`purchasing.requests.status.${s}`),
+  })),
+])
 </script>
 
 <template>
@@ -62,23 +49,12 @@ onMounted(() => load())
     <PurchasingTabs />
 
     <AppCard class="mb-4">
-      <div class="inline-flex flex-wrap rounded-lg border border-line p-0.5 text-sm">
-        <button
-          v-for="s in ['', ...statuses]"
-          :key="s"
-          type="button"
-          class="rounded-md px-3 py-1.5"
-          :class="filters.status === s ? 'bg-primary text-white' : 'text-ink-soft hover:bg-surface-muted'"
-          @click="filters.status = s"
-        >
-          {{ s ? t(`purchasing.requests.status.${s}`) : t('common.all') }}
-        </button>
-      </div>
+      <FilterPills v-model="filters.status" :options="statuses" />
     </AppCard>
 
     <AppCard :padded="false">
       <div class="flex items-center justify-end border-b border-line px-4 py-2">
-        <ListPager v-if="page && page.total" :meta="page" @change="(p, n) => ((perPage = n), load(p))" />
+        <ListPager v-if="page && page.total" :meta="page" @change="changePage" />
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">

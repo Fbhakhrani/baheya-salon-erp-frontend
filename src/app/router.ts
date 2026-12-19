@@ -494,7 +494,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'purchasing/payments/new',
         name: 'purchasing.payment.create',
-        component: () => import('@/modules/purchasing/views/PaymentView.vue'),
+        component: () => import('@/modules/purchasing/views/PaymentFormView.vue'),
         meta: { permission: 'purchasing.pay', title: 'purchasing.payments.new', section: 'nav.purchasing' },
       },
       {
@@ -513,7 +513,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'purchasing/payment-requests/new',
         name: 'purchasing.request.create',
-        component: () => import('@/modules/purchasing/views/RequestView.vue'),
+        component: () => import('@/modules/purchasing/views/RequestFormView.vue'),
         meta: { permission: 'purchasing.request', title: 'purchasing.requests.new', section: 'nav.purchasing' },
       },
       {
@@ -532,7 +532,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'purchasing/landed-costs/new',
         name: 'purchasing.landed.create',
-        component: () => import('@/modules/purchasing/views/LandedCostView.vue'),
+        component: () => import('@/modules/purchasing/views/LandedCostFormView.vue'),
         meta: { permission: 'purchasing.pay', title: 'purchasing.landed.new', section: 'nav.purchasing' },
       },
       {

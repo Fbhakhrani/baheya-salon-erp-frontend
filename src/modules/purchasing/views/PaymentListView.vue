@@ -1,26 +1,24 @@
 <script setup lang="ts">
 import { Banknote, Search } from 'lucide-vue-next'
-import { onMounted, reactive, ref, watch } from 'vue'
+import { onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { errorMessage } from '@/app/http'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppSpinner from '@/components/ui/AppSpinner.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
-import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { useBooks } from '@/modules/accounting/shared'
-import { purchasingApi, type Paged, type SupplierPayment } from '../api'
+import { purchasingApi } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
 import { useSuppliers } from '../shared'
+import { usePagedList } from '../usePagedList'
 
 /** Payments to suppliers, each settling one or more bills. */
 const { t } = useI18n()
 const format = useFormat()
-const toast = useToast()
 const session = useSession()
 const route = useRoute()
 const router = useRouter()
@@ -33,28 +31,8 @@ const filters = reactive({
   to: String(route.query.to ?? ''),
   q: String(route.query.q ?? ''),
 })
-const page = ref<Paged<SupplierPayment> | null>(null)
-const loading = ref(false)
-const perPage = ref(50)
-
-async function load(pageNo = 1): Promise<void> {
-  loading.value = true
-  try {
-    page.value = await purchasingApi.payments({ ...filters, page: pageNo, per_page: perPage.value })
-  } catch (error) {
-    toast.error(errorMessage(error, t('common.something_wrong')))
-  } finally {
-    loading.value = false
-  }
-}
-watch(filters, () => {
-  void router.replace({ query: Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) })
-  void load()
-})
-onMounted(() => {
-  void load()
-  void loadSuppliers()
-})
+const { page, loading, changePage } = usePagedList(purchasingApi.payments, filters)
+onMounted(loadSuppliers)
 </script>
 
 <template>
@@ -100,7 +78,7 @@ onMounted(() => {
 
     <AppCard :padded="false">
       <div class="flex items-center justify-end border-b border-line px-4 py-2">
-        <ListPager v-if="page && page.total" :meta="page" @change="(p, n) => ((perPage = n), load(p))" />
+        <ListPager v-if="page && page.total" :meta="page" @change="changePage" />
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">

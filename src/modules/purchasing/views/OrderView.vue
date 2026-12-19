@@ -21,7 +21,9 @@ import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
 import type { Warehouse } from '@/types/api'
 import { purchasingApi, type OrderDetail, type OrderLine } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
-import { formErrors, orderTone, useSuppliers } from '../shared'
+import SupplierSelect from '../components/SupplierSelect.vue'
+import TotalsRows from '../components/TotalsRows.vue'
+import { formErrors, orderTone } from '../shared'
 
 /** A purchase order: drafted and changed until approved, then received against. */
 const props = defineProps<{ id?: string }>()
@@ -32,7 +34,6 @@ const toast = useToast()
 const format = useFormat()
 const session = useSession()
 const { local, amount } = useBooks()
-const { suppliers, load: loadSuppliers } = useSuppliers()
 
 type LineProduct = OrderLine['product']
 interface Line {
@@ -78,7 +79,6 @@ function fill(o: OrderDetail): void {
 }
 
 onMounted(async () => {
-  void loadSuppliers()
   warehouses.value = await inventoryApi.warehouses().catch(() => [])
   if (props.id) {
     try {
@@ -185,15 +185,7 @@ async function act(action: 'approve' | 'close'): Promise<void> {
     <div class="space-y-6">
       <AppCard>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <AppSelect
-            v-model="header.supplier_id"
-            :label="t('purchasing.supplier')"
-            :placeholder="t('purchasing.choose_supplier')"
-            :options="suppliers.map((s) => ({ value: s.id, label: local(s.name_en, s.name_ar) }))"
-            :error="errors.supplier_id"
-            :disabled="!canEdit"
-            required
-          />
+          <SupplierSelect v-model="header.supplier_id" :error="errors.supplier_id" :disabled="!canEdit" />
           <AppSelect
             v-model="header.warehouse_id"
             :label="t('purchasing.deliver_to')"
@@ -318,20 +310,7 @@ async function act(action: 'approve' | 'close'): Promise<void> {
                 <td colspan="9" class="px-5 py-6 text-center text-muted">{{ t('purchasing.orders.no_lines') }}</td>
               </tr>
             </tbody>
-            <tfoot v-if="lines.length" class="text-sm">
-              <tr>
-                <td colspan="4" class="px-5 pt-3 text-end text-muted">{{ t('inventory.total_before_vat') }}</td>
-                <td class="px-3 pt-3 text-end tabular-nums">{{ amount(subtotal) }}</td>
-              </tr>
-              <tr>
-                <td colspan="4" class="px-5 py-1 text-end text-muted">{{ t('purchasing.vat') }}</td>
-                <td class="px-3 py-1 text-end tabular-nums">{{ amount(vat) }}</td>
-              </tr>
-              <tr>
-                <td colspan="4" class="px-5 pb-3 text-end font-semibold">{{ t('purchasing.total') }}</td>
-                <td class="px-3 pb-3 text-end font-semibold tabular-nums">{{ amount(subtotal + vat) }}</td>
-              </tr>
-            </tfoot>
+            <TotalsRows v-if="lines.length" :span="4" :subtotal="subtotal" :vat="vat" :total-label="t('purchasing.total')" />
           </table>
         </div>
         <div v-if="canEdit" class="p-4">

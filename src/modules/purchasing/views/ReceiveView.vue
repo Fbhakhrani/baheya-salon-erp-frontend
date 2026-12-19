@@ -14,9 +14,11 @@ import { today, useBooks } from '@/modules/accounting/shared'
 import { inventoryApi } from '@/modules/inventory/api'
 import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
 import type { Warehouse } from '@/types/api'
-import { purchasingApi, type OrderDetail, type OrderLine, type PurchaseOrder } from '../api'
+import { purchasingApi, type OrderDetail, type OrderLine, type PurchaseOrder, type SupplierOption } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
-import { formErrors, useSuppliers } from '../shared'
+import SupplierSelect from '../components/SupplierSelect.vue'
+import TotalsRows from '../components/TotalsRows.vue'
+import { formErrors } from '../shared'
 
 /**
  * Goods in from a supplier, against an approved order or without one. Posting it puts the goods in
@@ -27,7 +29,6 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const { local, amount } = useBooks()
-const { suppliers, load: loadSuppliers, byId } = useSuppliers()
 
 type LineProduct = OrderLine['product']
 interface Line {
@@ -61,11 +62,10 @@ const usable = computed(() => warehouses.value.filter((w) => w.can_use && w.is_a
 const packName = (p: LineProduct) => local(p.purchase_unit_en, p.purchase_unit_ar) || t('inventory.pack')
 const lineAmount = (l: Line) => Number(l.quantity || 0) * Number(l.unitCost || 0)
 const subtotal = computed(() => lines.value.reduce((s, l) => s + lineAmount(l), 0))
-const vat = computed(() => Math.round(subtotal.value * header.vat_rate) / 100)
-const dueHint = computed(() => {
-  const days = header.supplier_id ? byId.value.get(header.supplier_id)?.payment_days : null
-  return days ? t('purchasing.receive.due_hint', { days }) : ''
-})
+const supplier = ref<SupplierOption | null>(null)
+const dueHint = computed(() =>
+  supplier.value?.payment_days ? t('purchasing.receive.due_hint', { days: supplier.value.payment_days }) : '',
+)
 
 async function useOrder(id: string): Promise<void> {
   if (!id) {
@@ -98,7 +98,6 @@ async function loadOrders(): Promise<void> {
 }
 
 onMounted(async () => {
-  void loadSuppliers()
   warehouses.value = await inventoryApi.warehouses().catch(() => [])
   header.warehouse_id = usable.value[0]?.id ?? ''
   const fromOrder = String(route.query.order ?? '')
@@ -180,14 +179,7 @@ async function submit(): Promise<void> {
     <div class="space-y-6">
       <AppCard>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <AppSelect
-            v-model="header.supplier_id"
-            :label="t('purchasing.supplier')"
-            :placeholder="t('purchasing.choose_supplier')"
-            :options="suppliers.map((s) => ({ value: s.id, label: local(s.name_en, s.name_ar) }))"
-            :error="errors.supplier_id"
-            required
-          />
+          <SupplierSelect v-model="header.supplier_id" :error="errors.supplier_id" @supplier="(s) => (supplier = s)" />
           <AppSelect
             v-model="header.purchase_order_id"
             :label="t('purchasing.receive.from_order')"
@@ -305,20 +297,13 @@ async function submit(): Promise<void> {
                 </td>
               </tr>
             </tbody>
-            <tfoot v-if="lines.length" class="text-sm">
-              <tr>
-                <td :colspan="order ? 4 : 3" class="px-5 pt-3 text-end text-muted">{{ t('inventory.total_before_vat') }}</td>
-                <td class="px-3 pt-3 text-end tabular-nums">{{ amount(subtotal) }}</td>
-              </tr>
-              <tr>
-                <td :colspan="order ? 4 : 3" class="px-5 py-1 text-end text-muted">{{ t('purchasing.vat') }}</td>
-                <td class="px-3 py-1 text-end tabular-nums">{{ amount(vat) }}</td>
-              </tr>
-              <tr>
-                <td :colspan="order ? 4 : 3" class="px-5 pb-3 text-end font-semibold">{{ t('purchasing.receive.bill_total') }}</td>
-                <td class="px-3 pb-3 text-end font-semibold tabular-nums">{{ amount(subtotal + vat) }}</td>
-              </tr>
-            </tfoot>
+            <TotalsRows
+              v-if="lines.length"
+              :span="order ? 4 : 3"
+              :subtotal="subtotal"
+              :rate="header.vat_rate"
+              :total-label="t('purchasing.receive.bill_total')"
+            />
           </table>
         </div>
         <div v-if="!order" class="p-4">

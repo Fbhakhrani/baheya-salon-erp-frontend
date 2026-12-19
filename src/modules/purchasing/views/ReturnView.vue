@@ -17,7 +17,9 @@ import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
 import type { Product, Warehouse } from '@/types/api'
 import { purchasingApi, type ReceiptOption } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
-import { formErrors, useSuppliers } from '../shared'
+import SupplierSelect from '../components/SupplierSelect.vue'
+import TotalsRows from '../components/TotalsRows.vue'
+import { formErrors } from '../shared'
 
 /**
  * Goods sent back to a supplier. Stock goes down and a debit note lowers what is owed to them; when
@@ -29,7 +31,6 @@ const router = useRouter()
 const toast = useToast()
 const format = useFormat()
 const { local, amount } = useBooks()
-const { suppliers, load: loadSuppliers } = useSuppliers()
 
 interface Line {
   productId: string
@@ -61,7 +62,6 @@ const usable = computed(() => warehouses.value.filter((w) => w.can_use && w.is_a
 const receipt = computed(() => receipts.value.find((r) => r.id === header.return_of_id) ?? null)
 const lineAmount = (l: Line) => Number(l.quantity || 0) * Number(l.unitCost || 0)
 const subtotal = computed(() => lines.value.reduce((s, l) => s + lineAmount(l), 0))
-const vat = computed(() => Math.round(subtotal.value * header.vat_rate) / 100)
 
 async function loadReceipts(): Promise<void> {
   receipts.value = header.supplier_id ? await purchasingApi.receipts({ supplier_id: header.supplier_id }).catch(() => []) : []
@@ -88,7 +88,6 @@ function fromReceipt(r: ReceiptOption | null): void {
 }
 
 onMounted(async () => {
-  void loadSuppliers()
   warehouses.value = await inventoryApi.warehouses().catch(() => [])
   header.warehouse_id = usable.value[0]?.id ?? ''
   if (route.query.supplier) header.supplier_id = String(route.query.supplier)
@@ -160,14 +159,7 @@ async function submit(): Promise<void> {
     <div class="space-y-6">
       <AppCard>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <AppSelect
-            v-model="header.supplier_id"
-            :label="t('purchasing.supplier')"
-            :placeholder="t('purchasing.choose_supplier')"
-            :options="suppliers.map((s) => ({ value: s.id, label: local(s.name_en, s.name_ar) }))"
-            :error="errors.supplier_id"
-            required
-          />
+          <SupplierSelect v-model="header.supplier_id" :error="errors.supplier_id" />
           <AppSelect
             v-model="header.return_of_id"
             :label="t('purchasing.return.of_receipt')"
@@ -269,20 +261,13 @@ async function submit(): Promise<void> {
                 </td>
               </tr>
             </tbody>
-            <tfoot v-if="lines.length" class="text-sm">
-              <tr>
-                <td :colspan="receipt ? 4 : 3" class="px-5 pt-3 text-end text-muted">{{ t('inventory.total_before_vat') }}</td>
-                <td class="px-3 pt-3 text-end tabular-nums">{{ amount(subtotal) }}</td>
-              </tr>
-              <tr>
-                <td :colspan="receipt ? 4 : 3" class="px-5 py-1 text-end text-muted">{{ t('purchasing.vat') }}</td>
-                <td class="px-3 py-1 text-end tabular-nums">{{ amount(vat) }}</td>
-              </tr>
-              <tr>
-                <td :colspan="receipt ? 4 : 3" class="px-5 pb-3 text-end font-semibold">{{ t('purchasing.return.note_total') }}</td>
-                <td class="px-3 pb-3 text-end font-semibold tabular-nums">{{ amount(subtotal + vat) }}</td>
-              </tr>
-            </tfoot>
+            <TotalsRows
+              v-if="lines.length"
+              :span="receipt ? 4 : 3"
+              :subtotal="subtotal"
+              :rate="header.vat_rate"
+              :total-label="t('purchasing.return.note_total')"
+            />
           </table>
         </div>
         <div v-if="!receipt" class="p-4">

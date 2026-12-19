@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { FilePlus2, Search } from 'lucide-vue-next'
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { errorMessage } from '@/app/http'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
@@ -11,17 +10,17 @@ import AppSpinner from '@/components/ui/AppSpinner.vue'
 import ListPager from '@/components/ui/ListPager.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
-import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { useBooks } from '@/modules/accounting/shared'
-import { purchasingApi, type Paged, type PurchaseOrder } from '../api'
+import { purchasingApi } from '../api'
+import FilterPills from '../components/FilterPills.vue'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
 import { orderTone, useSuppliers } from '../shared'
+import { usePagedList } from '../usePagedList'
 
 /** Purchase orders: drafts to approve, what is still to come, and what has arrived. */
 const { t } = useI18n()
 const format = useFormat()
-const toast = useToast()
 const session = useSession()
 const route = useRoute()
 const router = useRouter()
@@ -33,35 +32,19 @@ const filters = reactive({
   supplier_id: String(route.query.supplier_id ?? ''),
   q: String(route.query.q ?? ''),
 })
-const page = ref<Paged<PurchaseOrder> | null>(null)
-const loading = ref(false)
-const perPage = ref(50)
-const statuses = [
-  { key: 'open', value: 'draft,approved,partial' },
-  { key: 'draft', value: 'draft' },
-  { key: 'approved', value: 'approved,partial' },
-  { key: 'received', value: 'received,closed' },
-  { key: 'cancelled', value: 'cancelled' },
-]
+const { page, loading, changePage } = usePagedList(purchasingApi.orders, filters)
+onMounted(loadSuppliers)
 
-async function load(pageNo = 1): Promise<void> {
-  loading.value = true
-  try {
-    page.value = await purchasingApi.orders({ ...filters, page: pageNo, per_page: perPage.value })
-  } catch (error) {
-    toast.error(errorMessage(error, t('common.something_wrong')))
-  } finally {
-    loading.value = false
-  }
-}
-watch(filters, () => {
-  void router.replace({ query: Object.fromEntries(Object.entries(filters).filter(([, v]) => v)) })
-  void load()
-})
-onMounted(() => {
-  void load()
-  void loadSuppliers()
-})
+const statuses = computed(() =>
+  [
+    { key: 'all', value: '' },
+    { key: 'open', value: 'draft,approved,partial' },
+    { key: 'draft', value: 'draft' },
+    { key: 'approved', value: 'approved,partial' },
+    { key: 'received', value: 'received,closed' },
+    { key: 'cancelled', value: 'cancelled' },
+  ].map((s) => ({ value: s.value, label: t(`purchasing.orders.filter.${s.key}`) })),
+)
 </script>
 
 <template>
@@ -77,18 +60,7 @@ onMounted(() => {
 
     <AppCard class="mb-4">
       <div class="flex flex-wrap items-end gap-3 text-sm">
-        <div class="inline-flex flex-wrap rounded-lg border border-line p-0.5">
-          <button
-            v-for="s in [{ key: 'all', value: '' }, ...statuses]"
-            :key="s.key"
-            type="button"
-            class="rounded-md px-3 py-1.5"
-            :class="filters.status === s.value ? 'bg-primary text-white' : 'text-ink-soft hover:bg-surface-muted'"
-            @click="filters.status = s.value"
-          >
-            {{ t(`purchasing.orders.filter.${s.key}`) }}
-          </button>
-        </div>
+        <FilterPills v-model="filters.status" :options="statuses" />
         <label class="grid gap-1">
           <span class="text-xs text-ink-soft">{{ t('purchasing.supplier') }}</span>
           <select v-model="filters.supplier_id" class="h-10 rounded-lg border border-line bg-surface px-3">
@@ -111,7 +83,7 @@ onMounted(() => {
 
     <AppCard :padded="false">
       <div class="flex items-center justify-end border-b border-line px-4 py-2">
-        <ListPager v-if="page && page.total" :meta="page" @change="(p, n) => ((perPage = n), load(p))" />
+        <ListPager v-if="page && page.total" :meta="page" @change="changePage" />
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
