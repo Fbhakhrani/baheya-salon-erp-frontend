@@ -58,56 +58,58 @@ async function update(warehouse: Warehouse, changes: Partial<Warehouse>): Promis
     <InventoryTabs />
     <AppCard :padded="false">
       <div v-if="!warehouses" class="grid h-40 place-items-center"><AppSpinner class="size-6 text-muted" /></div>
-      <table v-else class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-line text-xs text-muted">
-            <th class="w-24 px-5 py-3 text-start font-semibold">{{ t('inventory.code') }}</th>
-            <th class="px-3 py-3 text-start font-semibold">{{ t('services.name_en') }}</th>
-            <th class="px-3 py-3 text-start font-semibold">{{ t('services.name_ar') }}</th>
-            <th class="px-3 py-3 text-start font-semibold">{{ t('inventory.kind') }}</th>
-            <th class="px-5 py-3 text-start font-semibold">{{ t('common.active') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="warehouse in warehouses" :key="warehouse.id" class="border-b border-line">
-            <td class="px-5 py-2 font-mono text-xs">{{ warehouse.code }}</td>
-            <td class="px-3 py-2">
-              <input
-                :value="warehouse.name_en"
-                :disabled="!canEdit || !warehouse.is_central"
-                class="h-9 w-full rounded-lg border border-transparent px-2 enabled:hover:border-line"
-                :aria-label="t('services.name_en')"
-                @change="update(warehouse, { name_en: ($event.target as HTMLInputElement).value })"
-              />
-            </td>
-            <td class="px-3 py-2">
-              <input
-                :value="warehouse.name_ar"
-                dir="rtl"
-                :disabled="!canEdit || !warehouse.is_central"
-                class="h-9 w-full rounded-lg border border-transparent px-2 enabled:hover:border-line"
-                :aria-label="t('services.name_ar')"
-                @change="update(warehouse, { name_ar: ($event.target as HTMLInputElement).value || null })"
-              />
-            </td>
-            <td class="px-3 py-2">
-              <AppBadge :tone="warehouse.is_central ? 'info' : 'neutral'">{{
-                warehouse.is_central ? t('inventory.central_store') : t('inventory.branch_warehouse')
-              }}</AppBadge>
-            </td>
-            <td class="px-5 py-2">
-              <input
-                type="checkbox"
-                class="size-4 accent-primary"
-                :checked="warehouse.is_active"
-                :disabled="!canEdit"
-                :aria-label="t('common.active')"
-                @change="update(warehouse, { is_active: ($event.target as HTMLInputElement).checked })"
-              />
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-line text-xs text-muted">
+              <th class="w-24 px-5 py-3 text-start font-semibold">{{ t('inventory.code') }}</th>
+              <th class="px-3 py-3 text-start font-semibold">{{ t('services.name_en') }}</th>
+              <th class="px-3 py-3 text-start font-semibold">{{ t('services.name_ar') }}</th>
+              <th class="px-3 py-3 text-start font-semibold">{{ t('inventory.kind') }}</th>
+              <th class="px-5 py-3 text-start font-semibold">{{ t('common.active') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="warehouse in warehouses" :key="warehouse.id" class="border-b border-line">
+              <td class="px-5 py-2 font-mono text-xs">{{ warehouse.code }}</td>
+              <td class="px-3 py-2">
+                <input
+                  :value="warehouse.name_en"
+                  :disabled="!canEdit || !warehouse.is_central"
+                  class="h-9 w-full rounded-lg border border-transparent px-2 enabled:hover:border-line"
+                  :aria-label="t('services.name_en')"
+                  @change="update(warehouse, { name_en: ($event.target as HTMLInputElement).value })"
+                />
+              </td>
+              <td class="px-3 py-2">
+                <input
+                  :value="warehouse.name_ar"
+                  dir="rtl"
+                  :disabled="!canEdit || !warehouse.is_central"
+                  class="h-9 w-full rounded-lg border border-transparent px-2 enabled:hover:border-line"
+                  :aria-label="t('services.name_ar')"
+                  @change="update(warehouse, { name_ar: ($event.target as HTMLInputElement).value || null })"
+                />
+              </td>
+              <td class="px-3 py-2">
+                <AppBadge :tone="warehouse.is_central ? 'info' : 'neutral'">{{
+                  warehouse.is_central ? t('inventory.central_store') : t('inventory.branch_warehouse')
+                }}</AppBadge>
+              </td>
+              <td class="px-5 py-2">
+                <input
+                  type="checkbox"
+                  class="size-4 accent-primary"
+                  :checked="warehouse.is_active"
+                  :disabled="!canEdit"
+                  :aria-label="t('common.active')"
+                  @change="update(warehouse, { is_active: ($event.target as HTMLInputElement).checked })"
+                />
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <form v-if="canEdit && warehouses" class="flex flex-wrap items-center gap-2 p-4" @submit.prevent="add">
         <input
           v-model="draft.code"

@@ -121,7 +121,7 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
     <InventoryTabs />
 
     <PageLoader v-if="loading" />
-    <fieldset v-else :disabled="!canEdit" class="grid gap-6 xl:grid-cols-3">
+    <fieldset v-else :disabled="!canEdit" class="grid gap-6 xl:grid-cols-3 [&>*]:min-w-0">
       <div class="space-y-6 xl:col-span-2">
         <AppCard :title="t('inventory.details')">
           <div class="grid gap-4 sm:grid-cols-2">

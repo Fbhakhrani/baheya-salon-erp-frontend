@@ -38,10 +38,10 @@ const statusTone = { pending: 'warning', approved: 'success', rejected: 'danger'
 </script>
 
 <template>
-  <div v-if="custody" class="grid gap-5">
+  <div v-if="custody" class="grid gap-5 [&>*]:min-w-0">
     <AppCard :title="t('custody.holding')" :padded="false">
       <template #actions>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <AppButton v-if="session.can('inventory.issue')" size="sm" :icon="PackagePlus" @click="issueOpen = true">{{
             t('custody.issue')
           }}</AppButton>

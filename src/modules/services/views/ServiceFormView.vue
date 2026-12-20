@@ -154,7 +154,7 @@ const defaultRate = computed(() =>
     </PageHeader>
 
     <PageLoader v-if="loading" />
-    <fieldset v-else :disabled="!canEdit" class="grid gap-6 xl:grid-cols-3">
+    <fieldset v-else :disabled="!canEdit" class="grid gap-6 xl:grid-cols-3 [&>*]:min-w-0">
       <div class="space-y-6 xl:col-span-2">
         <AppCard :title="t('services.details')">
           <div class="grid gap-4 sm:grid-cols-2">
@@ -231,29 +231,31 @@ const defaultRate = computed(() =>
 
         <AppCard v-if="earnings" :title="t('services.who_can_do_it')" :padded="false">
           <p v-if="!earnings.length" class="p-5 text-sm text-muted">{{ t('services.nobody_yet') }}</p>
-          <table v-else class="w-full text-sm">
-            <thead>
-              <tr class="border-b border-line text-xs text-muted">
-                <th class="px-5 py-2.5 text-start font-semibold">{{ t('staff.name') }}</th>
-                <th class="px-5 py-2.5 text-start font-semibold">{{ t('commission.title') }}</th>
-                <th class="px-5 py-2.5 text-end font-semibold">{{ t('commission.earns') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="line in earnings" :key="line.staff?.id" class="border-b border-line last:border-0">
-                <td class="px-5 py-2.5">
-                  <RouterLink :to="{ name: 'staff.edit', params: { id: line.staff?.id } }" class="font-medium hover:underline">{{
-                    line.staff ? name(line.staff) : ''
-                  }}</RouterLink>
-                </td>
-                <td class="px-5 py-2.5">
-                  <CommissionBadge :rate="line.commission" />
-                  <span v-if="line.overridden" class="ms-2 text-xs text-muted">{{ t('commission.overrides_service') }}</span>
-                </td>
-                <td class="px-5 py-2.5 text-end font-medium" dir="ltr">{{ format.money(line.amount) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <div v-else class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-line text-xs text-muted">
+                  <th class="px-5 py-2.5 text-start font-semibold">{{ t('staff.name') }}</th>
+                  <th class="px-5 py-2.5 text-start font-semibold">{{ t('commission.title') }}</th>
+                  <th class="px-5 py-2.5 text-end font-semibold">{{ t('commission.earns') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="line in earnings" :key="line.staff?.id" class="border-b border-line last:border-0">
+                  <td class="px-5 py-2.5">
+                    <RouterLink :to="{ name: 'staff.edit', params: { id: line.staff?.id } }" class="font-medium hover:underline">{{
+                      line.staff ? name(line.staff) : ''
+                    }}</RouterLink>
+                  </td>
+                  <td class="px-5 py-2.5">
+                    <CommissionBadge :rate="line.commission" />
+                    <span v-if="line.overridden" class="ms-2 text-xs text-muted">{{ t('commission.overrides_service') }}</span>
+                  </td>
+                  <td class="px-5 py-2.5 text-end font-medium" dir="ltr">{{ format.money(line.amount) }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p v-if="earnings.length" class="border-t border-line px-5 py-2.5 text-xs text-muted">
             {{ t('commission.before_vat', { price: format.money(earnings[0]!.net_price) }) }}
           </p>

@@ -190,7 +190,7 @@ const title = computed(() => (props.id ? (branch.value ? local(branch.value) : t
     </PageHeader>
 
     <PageLoader v-if="loading" />
-    <form v-else class="grid gap-6 lg:grid-cols-3" @submit.prevent="save">
+    <form v-else class="grid gap-6 lg:grid-cols-3 [&>*]:min-w-0" @submit.prevent="save">
       <div class="space-y-6 lg:col-span-2">
         <!-- Details -->
         <AppCard :title="t('branches.sections.details')">

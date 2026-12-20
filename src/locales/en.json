@@ -696,7 +696,8 @@
       "transfer_in": "Transfer in",
       "transfer_out": "Transfer out",
       "consumption": "Used on service",
-      "sale": "Sold"
+      "sale": "Sold",
+      "supplier_return": "Returned to supplier"
     },
     "units": {
       "g": "g",

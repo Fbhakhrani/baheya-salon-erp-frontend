@@ -68,64 +68,66 @@ async function remove(category: ProductCategory): Promise<void> {
     <InventoryTabs />
     <AppCard :padded="false">
       <div v-if="!categories" class="grid h-40 place-items-center"><AppSpinner class="size-6 text-muted" /></div>
-      <table v-else class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-line text-xs text-muted">
-            <th class="w-24 px-5 py-3 text-start font-semibold">{{ t('categories.order') }}</th>
-            <th class="px-3 py-3 text-start font-semibold">{{ t('categories.name_en') }}</th>
-            <th class="px-3 py-3 text-start font-semibold">{{ t('categories.name_ar') }}</th>
-            <th class="px-3 py-3 text-start font-semibold">{{ t('inventory.products') }}</th>
-            <th class="w-12" />
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="category in categories" :key="category.id" class="border-b border-line">
-            <td class="px-5 py-2">
-              <input
-                :value="category.sort_order"
-                type="number"
-                min="0"
-                dir="ltr"
-                :disabled="!canEdit"
-                class="h-9 w-16 rounded-lg border border-line px-2"
-                :aria-label="t('categories.order')"
-                @change="update(category, { sort_order: Number(($event.target as HTMLInputElement).value) })"
-              />
-            </td>
-            <td class="px-3 py-2">
-              <input
-                :value="category.name_en"
-                :disabled="!canEdit"
-                class="h-9 w-full rounded-lg border border-transparent px-2 enabled:hover:border-line"
-                :aria-label="t('categories.name_en')"
-                @change="update(category, { name_en: ($event.target as HTMLInputElement).value })"
-              />
-            </td>
-            <td class="px-3 py-2">
-              <input
-                :value="category.name_ar"
-                dir="rtl"
-                :disabled="!canEdit"
-                class="h-9 w-full rounded-lg border border-transparent px-2 enabled:hover:border-line"
-                :aria-label="t('categories.name_ar')"
-                @change="update(category, { name_ar: ($event.target as HTMLInputElement).value || null })"
-              />
-            </td>
-            <td class="px-3 py-2 text-muted">{{ category.products_count ?? 0 }}</td>
-            <td class="px-2 py-2">
-              <button
-                v-if="canEdit"
-                type="button"
-                class="grid size-8 place-items-center rounded-lg text-subtle hover:bg-danger-soft hover:text-danger"
-                :aria-label="t('common.delete')"
-                @click="remove(category)"
-              >
-                <Trash2 class="size-4" />
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead>
+            <tr class="border-b border-line text-xs text-muted">
+              <th class="w-24 px-5 py-3 text-start font-semibold">{{ t('categories.order') }}</th>
+              <th class="px-3 py-3 text-start font-semibold">{{ t('categories.name_en') }}</th>
+              <th class="px-3 py-3 text-start font-semibold">{{ t('categories.name_ar') }}</th>
+              <th class="px-3 py-3 text-start font-semibold">{{ t('inventory.products') }}</th>
+              <th class="w-12" />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="category in categories" :key="category.id" class="border-b border-line">
+              <td class="px-5 py-2">
+                <input
+                  :value="category.sort_order"
+                  type="number"
+                  min="0"
+                  dir="ltr"
+                  :disabled="!canEdit"
+                  class="h-9 w-16 rounded-lg border border-line px-2"
+                  :aria-label="t('categories.order')"
+                  @change="update(category, { sort_order: Number(($event.target as HTMLInputElement).value) })"
+                />
+              </td>
+              <td class="px-3 py-2">
+                <input
+                  :value="category.name_en"
+                  :disabled="!canEdit"
+                  class="h-9 w-full rounded-lg border border-transparent px-2 enabled:hover:border-line"
+                  :aria-label="t('categories.name_en')"
+                  @change="update(category, { name_en: ($event.target as HTMLInputElement).value })"
+                />
+              </td>
+              <td class="px-3 py-2">
+                <input
+                  :value="category.name_ar"
+                  dir="rtl"
+                  :disabled="!canEdit"
+                  class="h-9 w-full rounded-lg border border-transparent px-2 enabled:hover:border-line"
+                  :aria-label="t('categories.name_ar')"
+                  @change="update(category, { name_ar: ($event.target as HTMLInputElement).value || null })"
+                />
+              </td>
+              <td class="px-3 py-2 text-muted">{{ category.products_count ?? 0 }}</td>
+              <td class="px-2 py-2">
+                <button
+                  v-if="canEdit"
+                  type="button"
+                  class="grid size-8 place-items-center rounded-lg text-subtle hover:bg-danger-soft hover:text-danger"
+                  :aria-label="t('common.delete')"
+                  @click="remove(category)"
+                >
+                  <Trash2 class="size-4" />
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <form v-if="canEdit && categories" class="flex flex-wrap items-center gap-2 p-4" @submit.prevent="add">
         <input
           v-model="draft.name_en"

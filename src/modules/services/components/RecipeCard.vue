@@ -72,60 +72,62 @@ const name = (p: { name_en: string; name_ar: string | null }) => (locale.value =
     </template>
 
     <p v-if="!lines.length" class="px-5 pt-4 text-sm text-muted">{{ t('recipe.empty') }}</p>
-    <table v-else class="w-full text-sm">
-      <thead>
-        <tr class="border-b border-line text-xs text-muted">
-          <th class="px-5 py-2.5 text-start font-semibold">{{ t('inventory.product') }}</th>
-          <th class="px-3 py-2.5 text-start font-semibold">{{ t('recipe.per_service') }}</th>
-          <th v-if="totalCost !== null" class="px-3 py-2.5 text-end font-semibold">{{ t('recipe.cost') }}</th>
-          <th v-if="canEdit" class="w-10" />
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(line, index) in lines" :key="line.product.id" class="border-b border-line">
-          <td class="px-5 py-2">
-            <RouterLink :to="{ name: 'inventory.products.edit', params: { id: line.product.id } }" class="hover:underline">{{
-              name(line.product)
-            }}</RouterLink>
-          </td>
-          <td class="px-3 py-2">
-            <span class="flex items-center gap-2">
-              <input
-                v-model="line.quantity"
-                type="number"
-                min="0"
-                step="0.001"
-                dir="ltr"
-                :disabled="!canEdit"
-                class="h-9 w-24 rounded-lg border border-line px-2"
-                :aria-label="t('inventory.quantity')"
-              />
-              <span class="text-xs text-muted">{{ t(`inventory.units.${line.product.unit}`) }}</span>
-            </span>
-          </td>
-          <td v-if="totalCost !== null" class="px-3 py-2 text-end text-muted" dir="ltr">
-            {{ line.cost === null ? '—' : format.money(line.cost) }}
-          </td>
-          <td v-if="canEdit" class="px-2 py-2">
-            <button
-              type="button"
-              class="grid size-8 place-items-center rounded-lg text-subtle hover:bg-danger-soft hover:text-danger"
-              :aria-label="t('common.delete')"
-              @click="lines.splice(index, 1)"
-            >
-              <Trash2 class="size-4" />
-            </button>
-          </td>
-        </tr>
-      </tbody>
-      <tfoot v-if="totalCost !== null">
-        <tr>
-          <td :colspan="2" class="px-5 py-2.5 text-end text-sm text-muted">{{ t('recipe.materials_cost') }}</td>
-          <td class="px-3 py-2.5 text-end font-semibold" dir="ltr">{{ dirty ? '…' : format.money(totalCost) }}</td>
-          <td v-if="canEdit" />
-        </tr>
-      </tfoot>
-    </table>
+    <div v-else class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-line text-xs text-muted">
+            <th class="px-5 py-2.5 text-start font-semibold">{{ t('inventory.product') }}</th>
+            <th class="px-3 py-2.5 text-start font-semibold">{{ t('recipe.per_service') }}</th>
+            <th v-if="totalCost !== null" class="px-3 py-2.5 text-end font-semibold">{{ t('recipe.cost') }}</th>
+            <th v-if="canEdit" class="w-10" />
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(line, index) in lines" :key="line.product.id" class="border-b border-line">
+            <td class="px-5 py-2">
+              <RouterLink :to="{ name: 'inventory.products.edit', params: { id: line.product.id } }" class="hover:underline">{{
+                name(line.product)
+              }}</RouterLink>
+            </td>
+            <td class="px-3 py-2">
+              <span class="flex items-center gap-2">
+                <input
+                  v-model="line.quantity"
+                  type="number"
+                  min="0"
+                  step="0.001"
+                  dir="ltr"
+                  :disabled="!canEdit"
+                  class="h-9 w-24 rounded-lg border border-line px-2"
+                  :aria-label="t('inventory.quantity')"
+                />
+                <span class="text-xs text-muted">{{ t(`inventory.units.${line.product.unit}`) }}</span>
+              </span>
+            </td>
+            <td v-if="totalCost !== null" class="px-3 py-2 text-end text-muted" dir="ltr">
+              {{ line.cost === null ? '—' : format.money(line.cost) }}
+            </td>
+            <td v-if="canEdit" class="px-2 py-2">
+              <button
+                type="button"
+                class="grid size-8 place-items-center rounded-lg text-subtle hover:bg-danger-soft hover:text-danger"
+                :aria-label="t('common.delete')"
+                @click="lines.splice(index, 1)"
+              >
+                <Trash2 class="size-4" />
+              </button>
+            </td>
+          </tr>
+        </tbody>
+        <tfoot v-if="totalCost !== null">
+          <tr>
+            <td :colspan="2" class="px-5 py-2.5 text-end text-sm text-muted">{{ t('recipe.materials_cost') }}</td>
+            <td class="px-3 py-2.5 text-end font-semibold" dir="ltr">{{ dirty ? '…' : format.money(totalCost) }}</td>
+            <td v-if="canEdit" />
+          </tr>
+        </tfoot>
+      </table>
+    </div>
 
     <div v-if="canEdit" class="p-4">
       <ProductPicker :filters="['active', 'used_in_services']" :exclude="lines.map((l) => l.product.id)" @pick="add" />

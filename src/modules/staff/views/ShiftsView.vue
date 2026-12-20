@@ -109,53 +109,55 @@ const hoursLabel = (s: StaffShift) => t('staff_shifts.length', { hours: Math.rou
         <p class="max-w-md text-sm text-muted">{{ t('staff_shifts.empty') }}</p>
         <AppButton v-if="canManage" variant="primary" :icon="Plus" @click="edit(null)">{{ t('staff_shifts.new') }}</AppButton>
       </div>
-      <table v-else class="w-full text-sm">
-        <thead class="border-b border-line text-start text-xs text-muted">
-          <tr>
-            <th class="px-4 py-2.5 text-start font-medium">{{ t('staff_shifts.shift') }}</th>
-            <th class="px-4 py-2.5 text-start font-medium">{{ t('staff_shifts.times') }}</th>
-            <th class="hidden px-4 py-2.5 text-start font-medium md:table-cell">{{ t('staff_shifts.hours') }}</th>
-            <th class="px-4 py-2.5 text-start font-medium">{{ t('staff_shifts.staff') }}</th>
-            <th class="px-4 py-2.5" />
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-line">
-          <tr v-for="s in found" :key="s.id" class="hover:bg-surface-muted/60">
-            <td class="px-4 py-3">
-              <span class="flex items-center gap-2">
-                <span class="size-2.5 shrink-0 rounded-full" :style="{ background: s.color ?? 'var(--color-line-strong)' }" />
-                <span class="font-medium text-ink">{{ shiftName(s, locale) }}</span>
-                <AppBadge v-if="!s.is_active">{{ t('common.inactive') }}</AppBadge>
-              </span>
-              <span class="ms-4.5 font-mono text-xs text-muted">{{ s.code }}</span>
-            </td>
-            <td class="px-4 py-3 whitespace-nowrap" dir="ltr">{{ shiftTimes(s, t) }}</td>
-            <td class="hidden px-4 py-3 text-muted md:table-cell">{{ hoursLabel(s) }}</td>
-            <td class="px-4 py-3">
-              <span class="inline-flex items-center gap-1.5" :class="s.staff_count ? 'text-ink' : 'text-subtle'"
-                ><Users class="size-3.5" /> {{ s.staff_count ?? 0 }}</span
-              >
-            </td>
-            <td class="px-4 py-3">
-              <div v-if="canManage" class="flex justify-end gap-1.5">
-                <AppButton size="sm" :icon="Users" @click="assign(s)">{{ t('staff_shifts.assign') }}</AppButton>
-                <AppButton size="sm" variant="ghost" :icon="Pencil" :aria-label="t('common.edit')" @click="edit(s)" />
-                <AppButton
-                  v-if="!s.staff_count"
-                  size="sm"
-                  variant="ghost"
-                  :icon="Trash2"
-                  :aria-label="t('common.delete')"
-                  @click="remove(s)"
-                />
-              </div>
-            </td>
-          </tr>
-          <tr v-if="!found.length">
-            <td colspan="5" class="px-4 py-10 text-center text-sm text-muted">{{ t('common.no_results') }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="border-b border-line text-start text-xs text-muted">
+            <tr>
+              <th class="px-4 py-2.5 text-start font-medium">{{ t('staff_shifts.shift') }}</th>
+              <th class="px-4 py-2.5 text-start font-medium">{{ t('staff_shifts.times') }}</th>
+              <th class="hidden px-4 py-2.5 text-start font-medium md:table-cell">{{ t('staff_shifts.hours') }}</th>
+              <th class="px-4 py-2.5 text-start font-medium">{{ t('staff_shifts.staff') }}</th>
+              <th class="px-4 py-2.5" />
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            <tr v-for="s in found" :key="s.id" class="hover:bg-surface-muted/60">
+              <td class="px-4 py-3">
+                <span class="flex items-center gap-2">
+                  <span class="size-2.5 shrink-0 rounded-full" :style="{ background: s.color ?? 'var(--color-line-strong)' }" />
+                  <span class="font-medium text-ink">{{ shiftName(s, locale) }}</span>
+                  <AppBadge v-if="!s.is_active">{{ t('common.inactive') }}</AppBadge>
+                </span>
+                <span class="ms-4.5 font-mono text-xs text-muted">{{ s.code }}</span>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap" dir="ltr">{{ shiftTimes(s, t) }}</td>
+              <td class="hidden px-4 py-3 text-muted md:table-cell">{{ hoursLabel(s) }}</td>
+              <td class="px-4 py-3">
+                <span class="inline-flex items-center gap-1.5" :class="s.staff_count ? 'text-ink' : 'text-subtle'"
+                  ><Users class="size-3.5" /> {{ s.staff_count ?? 0 }}</span
+                >
+              </td>
+              <td class="px-4 py-3">
+                <div v-if="canManage" class="flex justify-end gap-1.5">
+                  <AppButton size="sm" :icon="Users" @click="assign(s)">{{ t('staff_shifts.assign') }}</AppButton>
+                  <AppButton size="sm" variant="ghost" :icon="Pencil" :aria-label="t('common.edit')" @click="edit(s)" />
+                  <AppButton
+                    v-if="!s.staff_count"
+                    size="sm"
+                    variant="ghost"
+                    :icon="Trash2"
+                    :aria-label="t('common.delete')"
+                    @click="remove(s)"
+                  />
+                </div>
+              </td>
+            </tr>
+            <tr v-if="!found.length">
+              <td colspan="5" class="px-4 py-10 text-center text-sm text-muted">{{ t('common.no_results') }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </AppCard>
 
     <ShiftDialog v-model:open="editOpen" :shift="editing" @saved="load" />

@@ -241,7 +241,7 @@ const accountName = (id: string | null) => {
     <AccountingTabs />
 
     <PageLoader v-if="!loaded" />
-    <div v-else class="grid gap-4">
+    <div v-else class="grid gap-4 [&>*]:min-w-0">
       <AppCard>
         <div v-if="bill" class="mb-4 flex flex-wrap items-center gap-3">
           <BillStatus :bill="bill" />

@@ -696,7 +696,8 @@
       "transfer_in": "تحويل وارد",
       "transfer_out": "تحويل صادر",
       "consumption": "استخدام في خدمة",
-      "sale": "بيع"
+      "sale": "بيع",
+      "supplier_return": "مرتجع للمورد"
     },
     "units": {
       "g": "جم",

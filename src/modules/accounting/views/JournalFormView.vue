@@ -108,7 +108,7 @@ async function save(): Promise<void> {
     <PageHeader :title="t('accounting.journals.new')" />
     <AccountingTabs />
 
-    <form class="grid gap-4" @submit.prevent="save">
+    <form class="grid gap-4 [&>*]:min-w-0" @submit.prevent="save">
       <AppCard>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <AppInput v-model="form.date" type="date" :label="t('accounting.date')" :error="errors.date" required />
