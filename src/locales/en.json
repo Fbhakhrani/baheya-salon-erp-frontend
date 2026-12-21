@@ -2553,6 +2553,7 @@
       "overview": "Overview",
       "journals": "Journal entries",
       "bills": "Bills",
+      "transfers": "Transfers",
       "suppliers": "Suppliers",
       "accounts": "Chart of accounts",
       "reports": "Financial reports",
@@ -2586,7 +2587,8 @@
       "expense_claim": "Expense claim",
       "expense_payment": "Expense payment",
       "landed_cost": "Landed cost",
-      "supplier_payment": "Supplier payment"
+      "supplier_payment": "Supplier payment",
+      "money_transfer": "Money moved"
     },
     "cash_keys": {
       "cash": "Cash in tills",
@@ -2797,6 +2799,33 @@
       "catch_up_hint": "Posts every sale, refund, payroll, loan, stock operation and material issue that is not in the books yet, and re-posts any that changed. It runs in the background and can take several minutes for years of sales. It is safe to run again.",
       "catch_up_confirm": "Post the history to the books now?",
       "catch_up_queued": "Posting has started in the background. Refresh the overview in a few minutes."
+    },
+    "transfers": {
+      "new": "Move money",
+      "hint": "Record money moving between the salon's own accounts: card takings the bank has paid in, a Tabby or Tamara payout, cash taken to the bank, or petty cash topped up. Any fee the bank or provider kept goes to Bank fees.",
+      "code": "Number",
+      "from": "From",
+      "to": "To",
+      "from_to": "From → to",
+      "amount_moved": "Amount moved",
+      "fee": "Fee kept back",
+      "fee_hint": "What the bank or provider deducted, if anything",
+      "received": "Arrived",
+      "reference": "Reference",
+      "reference_hint": "Bank statement or settlement reference",
+      "notes": "Notes",
+      "holds": "Holds {amount} now",
+      "record": "Record transfer",
+      "recorded": "Transfer {code} recorded",
+      "status": "Status",
+      "posted": "Posted",
+      "cancelled": "Cancelled",
+      "cancel": "Cancel",
+      "cancel_confirm": "Cancel transfer {code}? Its journal entry is removed from the books.",
+      "cancelled_done": "Transfer {code} cancelled",
+      "from_date": "From date",
+      "to_date": "To date",
+      "empty": "No transfers yet."
     }
   },
   "staff_schedule": {

@@ -279,6 +279,50 @@ export interface VatReturn {
 type Query = Record<string, string | number | boolean | null | undefined>
 const clean = (query: Query) => Object.fromEntries(Object.entries(query).filter(([, v]) => v !== '' && v !== null && v !== undefined))
 
+/** Money moved between the salon's own tills, card terminals and bank accounts. */
+export interface MoneyAccount {
+  id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+  key: string | null
+  balance: string
+}
+
+interface AccountRef {
+  id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+}
+
+export interface MoneyTransfer {
+  id: string
+  code: string
+  date: string
+  from_account: AccountRef
+  to_account: AccountRef
+  amount: string
+  fee: string
+  received: string
+  branch: Named | null
+  reference: string | null
+  notes: string | null
+  status: 'posted' | 'cancelled'
+  created_at: string
+}
+
+export interface MoneyTransferInput {
+  date: string
+  from_account_id: string
+  to_account_id: string
+  amount: string
+  fee: string
+  branch_id: string | null
+  reference: string | null
+  notes: string | null
+}
+
 export const accountingApi = {
   overview: () => http.get<Overview>('/accounting/overview').then((r) => r.data),
   settings: () => http.get<{ lock_date: string | null; start_date: string | null }>('/accounting/settings').then((r) => r.data),
@@ -318,6 +362,11 @@ export const accountingApi = {
   payBill: (id: string, data: { date: string; account_id: string; amount: number; reference?: string | null }) =>
     http.post<BillDetail>(`/accounting/bills/${id}/payments`, data).then((r) => r.data),
   unpayBill: (id: string, payment: string) => http.delete<BillDetail>(`/accounting/bills/${id}/payments/${payment}`).then((r) => r.data),
+
+  transfers: (query: Query) => http.get<Paged<MoneyTransfer>>('/accounting/transfers', { params: clean(query) }).then((r) => r.data),
+  moneyAccounts: () => http.get<{ data: MoneyAccount[] }>('/accounting/transfers/accounts').then((r) => r.data.data),
+  createTransfer: (data: MoneyTransferInput) => http.post<MoneyTransfer>('/accounting/transfers', data).then((r) => r.data),
+  cancelTransfer: (id: string) => http.post<MoneyTransfer>(`/accounting/transfers/${id}/cancel`).then((r) => r.data),
 
   trialBalance: (query: Query) => http.get<TrialBalance>('/accounting/reports/trial-balance', { params: clean(query) }).then((r) => r.data),
   ledger: (query: Query) => http.get<LedgerReport>('/accounting/reports/ledger', { params: clean(query) }).then((r) => r.data),

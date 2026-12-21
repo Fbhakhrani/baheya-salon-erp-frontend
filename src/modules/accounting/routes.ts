@@ -47,6 +47,12 @@ export const accountingRoutes: RouteRecordRaw[] = [
     meta: { chatter: 'bill', permission: 'accounting.view', title: 'accounting.bills.bill', section: 'nav.accounting' },
   },
   {
+    path: 'accounting/transfers',
+    name: 'accounting.transfers',
+    component: () => import('@/modules/accounting/views/TransfersView.vue'),
+    meta: { permission: 'accounting.view', title: 'accounting.tabs.transfers', section: 'nav.accounting' },
+  },
+  {
     path: 'accounting/suppliers',
     name: 'accounting.suppliers',
     component: () => import('@/modules/accounting/views/SuppliersView.vue'),
