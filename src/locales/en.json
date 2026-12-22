@@ -2588,7 +2588,8 @@
       "expense_payment": "Expense payment",
       "landed_cost": "Landed cost",
       "supplier_payment": "Supplier payment",
-      "money_transfer": "Money moved"
+      "money_transfer": "Money moved",
+      "compensation": "Client compensation"
     },
     "cash_keys": {
       "cash": "Cash in tills",

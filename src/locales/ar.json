@@ -2588,7 +2588,8 @@
       "expense_payment": "صرف مصروفات",
       "landed_cost": "تكلفة إضافية",
       "supplier_payment": "دفعة مورد",
-      "money_transfer": "تحويل أموال"
+      "money_transfer": "تحويل أموال",
+      "compensation": "تعويض عميلة"
     },
     "cash_keys": {
       "cash": "النقد في الصناديق",
