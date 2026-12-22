@@ -61,7 +61,12 @@ const local = useLocalName()
     <p v-if="error" class="mt-1 text-xs text-danger" role="alert">{{ error }}</p>
 
     <ul v-if="cards.length" class="mt-2 flex flex-col gap-2">
-      <li v-for="card in cards" :key="card.id" class="rounded-lg border border-brand/30 bg-brand-soft/40 px-3 py-2 text-sm">
+      <li
+        v-for="card in cards"
+        :key="card.id"
+        class="rounded-lg border border-success/40 bg-success-soft px-3 py-2 text-sm"
+        data-test="gift-card-found"
+      >
         <div class="flex items-center justify-between gap-2">
           <span class="font-mono text-xs font-semibold">{{ card.code }}</span>
           <span v-if="card.type === 'value'" class="text-xs">{{ t('gift.left', { amount: format.money(card.balance ?? 0) }) }}</span>
@@ -80,7 +85,7 @@ const local = useLocalName()
             <span>{{ local(item.service) }} · {{ t('gift.sessions_left', { n: item.remaining - (usedItems[item.id] ?? 0) }) }}</span>
             <button
               type="button"
-              class="rounded border border-line bg-surface px-2 py-0.5 hover:border-primary disabled:opacity-40"
+              class="rounded border border-success/40 bg-surface px-2 py-0.5 font-medium text-success hover:border-success disabled:opacity-40"
               :disabled="item.remaining - (usedItems[item.id] ?? 0) <= 0"
               @click="emit('useItem', card, item)"
             >
