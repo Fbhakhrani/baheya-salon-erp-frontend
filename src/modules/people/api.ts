@@ -246,7 +246,12 @@ export const attendanceApi = {
           branch_id: string
           branch: Named | null
           is_active: boolean
+          /** The branch's internet addresses the device may send from, comma separated. */
+          allowed_ips: string | null
           last_seen_at: string | null
+          /** The last address a push was refused from (to add it). */
+          last_refused_ip: string | null
+          last_refused_at: string | null
         }[]
       >
     >('/attendance/devices')

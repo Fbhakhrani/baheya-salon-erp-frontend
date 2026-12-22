@@ -25,7 +25,8 @@ const branches = ref<Branch[]>([])
 const devices = ref<Awaited<ReturnType<typeof attendanceApi.devices>>>([])
 const locations = ref<Awaited<ReturnType<typeof attendanceApi.locations>>>([])
 const deviceOpen = ref(false)
-const device = reactive({ id: '', name: '', serial_number: '', branch_id: '', is_active: true })
+const device = reactive({ id: '', name: '', serial_number: '', branch_id: '', is_active: true, allowed_ips: '' })
+const refusedIp = ref<string | null>(null)
 function editDevice(row?: (typeof devices.value)[number]): void {
   Object.assign(device, {
     id: row?.id ?? '',
@@ -33,12 +34,15 @@ function editDevice(row?: (typeof devices.value)[number]): void {
     serial_number: row?.serial_number ?? '',
     branch_id: row?.branch_id ?? branches.value[0]?.id ?? '',
     is_active: row?.is_active ?? true,
+    allowed_ips: row?.allowed_ips ?? '',
   })
+  refusedIp.value = row?.last_refused_ip ?? null
   errors.value = {}
   deviceOpen.value = true
 }
 const saveDevice = () => {
   const { id, ...values } = device
+  values.allowed_ips = values.allowed_ips.trim()
   return save(
     () => attendanceApi.saveDevice(values, id || undefined),
     () => (deviceOpen.value = false),
@@ -92,6 +96,10 @@ onMounted(load)
                 >{{ name(row.branch) }} ·
                 {{ row.last_seen_at ? t('hr.last_seen', { date: format.date(row.last_seen_at) }) : t('hr.never_seen') }}</span
               >
+              <span v-if="!row.allowed_ips" class="block text-xs text-warning">{{ t('hr.device_no_ips') }}</span>
+              <span v-if="row.last_refused_ip" class="block text-xs text-danger" dir="auto">{{
+                t('hr.device_refused', { ip: row.last_refused_ip })
+              }}</span>
             </span>
             <span class="inline-flex gap-1">
               <AppButton size="sm" variant="ghost" @click="editDevice(row)">{{ t('common.edit') }}</AppButton>
@@ -138,6 +146,24 @@ onMounted(load)
         />
         <AppSelect v-model="device.branch_id" :label="t('hr.branch')" :options="branches.map((b) => ({ value: b.id, label: name(b) }))" />
         <div class="pt-6"><AppCheckbox v-model="device.is_active" :label="t('common.active')" /></div>
+        <div class="sm:col-span-2">
+          <AppInput
+            v-model="device.allowed_ips"
+            :label="t('hr.device_ips')"
+            :hint="t('hr.device_ips_hint')"
+            :error="errors.allowed_ips"
+            dir="ltr"
+            data-test="device-ips"
+          />
+          <button
+            v-if="refusedIp && !device.allowed_ips.includes(refusedIp)"
+            type="button"
+            class="mt-1 text-xs text-primary hover:underline"
+            @click="device.allowed_ips = [device.allowed_ips.trim(), refusedIp].filter(Boolean).join(', ')"
+          >
+            {{ t('hr.device_add_refused', { ip: refusedIp }) }}
+          </button>
+        </div>
       </div>
       <template #footer>
         <AppButton @click="deviceOpen = false">{{ t('common.cancel') }}</AppButton>

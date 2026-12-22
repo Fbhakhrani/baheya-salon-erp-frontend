@@ -129,8 +129,8 @@ export const chatterApi = {
   async cancel(id: string): Promise<void> {
     await http.delete(`/chatter/activities/${id}`)
   },
-  async users(q = ''): Promise<(Person & { email: string })[]> {
-    return (await http.get<{ data: (Person & { email: string })[] }>('/chatter/users', { params: { q } })).data.data
+  async users(q = ''): Promise<Person[]> {
+    return (await http.get<{ data: Person[] }>('/chatter/users', { params: { q } })).data.data
   },
   async activities(params: {
     scope?: string

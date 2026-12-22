@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { KeyRound, Plus, Trash2 } from 'lucide-vue-next'
+import { KeyRound, Plus, ShieldCheck, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -35,6 +35,9 @@ const saving = ref(false)
 const errors = ref<Record<string, string>>({})
 const changePassword = ref(!props.id)
 const canManage = computed(() => session.can('users.manage'))
+/** Only the owner turns two-step sign-in on or off, or resets a lost phone. */
+const isOwner = computed(() => session.user?.is_owner === true)
+const resetting = ref(false)
 const form = reactive<{
   name: string
   email: string
@@ -42,6 +45,7 @@ const form = reactive<{
   locale: 'ar' | 'en'
   password: string
   is_active: boolean
+  two_factor_required: boolean
   roles: { role_id: string; branch_id: string | null }[]
 }>({
   name: '',
@@ -50,6 +54,7 @@ const form = reactive<{
   locale: 'ar',
   password: '',
   is_active: true,
+  two_factor_required: false,
   roles: [],
 })
 
@@ -63,6 +68,7 @@ onMounted(async () => {
       phone: user.value.phone ?? '',
       locale: user.value.locale,
       is_active: user.value.is_active,
+      two_factor_required: user.value.two_factor_required,
       roles: user.value.roles.map((r) => ({ role_id: r.role_id, branch_id: r.branch_id })),
     })
   } else {
@@ -89,6 +95,7 @@ async function save(): Promise<void> {
       phone: form.phone || null,
       locale: form.locale,
       ...(props.id ? { is_active: form.is_active } : {}),
+      ...(isOwner.value ? { two_factor_required: form.two_factor_required } : {}),
       ...(changePassword.value && form.password ? { password: form.password } : {}),
       roles: form.roles.filter((r) => r.role_id),
     }
@@ -97,10 +104,27 @@ async function save(): Promise<void> {
     await router.push({ name: 'users' })
   } catch (e) {
     const invalid = validationErrors(e)
-    if (invalid) errors.value = Object.fromEntries(Object.entries(invalid.errors).map(([k, v]) => [k, v[0] ?? '']))
-    else toast.error(errorMessage(e, t('common.something_wrong')))
+    if (invalid) {
+      errors.value = Object.fromEntries(
+        Object.entries(invalid.errors).map(([k, v]) => [k.replace(/^roles\.\d+\..*$/, 'roles'), v[0] ?? '']),
+      )
+      if (errors.value.user) toast.error(errors.value.user)
+    } else toast.error(errorMessage(e, t('common.something_wrong')))
   } finally {
     saving.value = false
+  }
+}
+
+async function resetTwoFactor(): Promise<void> {
+  if (!props.id) return
+  resetting.value = true
+  try {
+    user.value = await usersApi.resetTwoFactor(props.id)
+    toast.success(t('two_factor.reset_done'))
+  } catch (e) {
+    toast.error(errorMessage(e, t('common.something_wrong')))
+  } finally {
+    resetting.value = false
   }
 }
 </script>
@@ -203,6 +227,37 @@ async function save(): Promise<void> {
             :required="!id"
             :error="errors.password"
           />
+        </AppCard>
+        <AppCard :title="t('two_factor.title')" data-test="user-two-factor">
+          <div class="flex flex-col gap-3">
+            <AppCheckbox
+              v-model="form.two_factor_required"
+              :label="t('two_factor.require')"
+              :description="t('two_factor.require_hint')"
+              :disabled="!isOwner"
+              data-test="two-factor-required"
+            />
+            <p v-if="!isOwner" class="text-xs text-muted">{{ t('two_factor.owner_only') }}</p>
+            <p v-if="errors.two_factor_required" class="text-xs text-danger">{{ errors.two_factor_required }}</p>
+            <template v-if="user?.two_factor_required">
+              <AppBadge :tone="user.two_factor_linked ? 'success' : 'warning'" class="self-start" data-test="two-factor-status">
+                <ShieldCheck class="size-3.5" />
+                {{ user.two_factor_linked ? t('two_factor.linked') : t('two_factor.waiting') }}
+              </AppBadge>
+              <p v-if="user.two_factor_linked" class="text-xs text-muted">
+                {{ t('two_factor.recovery_left', { n: user.two_factor_recovery_left ?? 0 }) }}
+              </p>
+              <AppButton
+                v-if="isOwner && user.two_factor_linked"
+                variant="secondary"
+                :loading="resetting"
+                data-test="two-factor-reset"
+                @click="resetTwoFactor"
+              >
+                {{ t('two_factor.reset') }}
+              </AppButton>
+            </template>
+          </div>
         </AppCard>
       </div>
     </div>

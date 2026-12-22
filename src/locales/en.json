@@ -2451,7 +2451,12 @@
       "avg_manager": "Manager rating",
       "avg_pay": "Pay rating"
     },
-    "any": "Any"
+    "any": "Any",
+    "device_ips": "Allowed internet addresses",
+    "device_ips_hint": "The branch's public internet address(es), comma separated. Punches from anywhere else are refused.",
+    "device_no_ips": "No allowed address yet: punches are refused.",
+    "device_refused": "Refused a push from {ip}",
+    "device_add_refused": "Add {ip} (the address it last tried from)"
   },
   "issues": {
     "tab": "Issue materials",
@@ -3694,5 +3699,31 @@
   "walk_ins": {
     "queue": "Queue",
     "all": "All walk-ins"
+  },
+  "two_factor": {
+    "title": "Two-step sign-in",
+    "require": "Require Google Authenticator",
+    "require_hint": "After the password, a 6-digit code from the Google Authenticator app on their phone. They link the app at their next sign-in.",
+    "owner_only": "Only the owner can change this.",
+    "linked": "App linked",
+    "waiting": "Links the app at next sign-in",
+    "recovery_left": "{n} recovery codes left",
+    "reset": "Reset (lost phone)",
+    "reset_done": "Two-step sign-in reset. They link the app again at their next sign-in.",
+    "setup_title": "Link Google Authenticator",
+    "setup_text": "Open Google Authenticator on your phone, tap +, then scan this QR code. Enter the 6-digit code it shows.",
+    "code_title": "Enter your code",
+    "code_text": "Open Google Authenticator on your phone and enter the 6-digit code for this account.",
+    "qr_alt": "QR code to scan with Google Authenticator",
+    "manual": "Can't scan? Enter this key in the app:",
+    "code": "Code",
+    "code_hint": "Lost your phone? Enter one of your recovery codes instead.",
+    "verify": "Verify",
+    "back": "Back to sign in",
+    "recovery_title": "Keep your recovery codes",
+    "recovery_text": "If you lose your phone, each of these codes signs you in once. Keep them somewhere safe; they are not shown again.",
+    "copy": "Copy codes",
+    "copied": "Codes copied",
+    "saved_them": "I have saved them, continue"
   }
 }

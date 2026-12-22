@@ -129,12 +129,18 @@ async function load(f: ChatterFile | null): Promise<void> {
       const { default: readXlsxFile } = await import('read-excel-file/browser')
       sheets.value = (await readXlsxFile(blob)).map((s) => ({ sheet: s.sheet, data: s.data.slice(0, 2000) }))
     } else if (k === 'word') {
-      const { renderAsync } = await import('docx-preview')
+      const [{ renderAsync }, { default: DOMPurify }] = await Promise.all([import('docx-preview'), import('dompurify')])
+      // Rendered off the page, then cleaned: an uploaded file must not run anything here.
+      const draft = document.createElement('div')
+      await renderAsync(blob, draft, undefined, { inWrapper: true, ignoreLastRenderedPageBreak: true, useBase64URL: true })
       loading.value = false
       await nextTick()
       if (word.value) {
-        word.value.innerHTML = ''
-        await renderAsync(blob, word.value, undefined, { inWrapper: true, ignoreLastRenderedPageBreak: true })
+        word.value.innerHTML = DOMPurify.sanitize(draft.innerHTML, {
+          ADD_TAGS: ['style'],
+          FORCE_BODY: true,
+          FORBID_TAGS: ['form', 'input', 'button'],
+        })
         fit()
       }
     }

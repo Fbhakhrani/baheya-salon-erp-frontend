@@ -20,6 +20,11 @@ export interface AppUser {
   is_owner: boolean
   is_active: boolean
   last_login_at: string | null
+  /** The owner requires a code from Google Authenticator at sign-in. */
+  two_factor_required: boolean
+  /** The user has linked the app (at their first sign-in after it was required). */
+  two_factor_linked: boolean
+  two_factor_recovery_left: number | null
   roles: RoleAssignment[]
 }
 
@@ -40,6 +45,7 @@ export type UserInput = {
   locale: 'ar' | 'en'
   password?: string
   is_active?: boolean
+  two_factor_required?: boolean
   roles: { role_id: string; branch_id: string | null }[]
 }
 
@@ -54,6 +60,11 @@ export const usersApi = {
   },
   async save(id: string | null, input: Partial<UserInput>): Promise<AppUser> {
     const { data } = id ? await http.patch<AppUser>(`/users/${id}`, input) : await http.post<AppUser>('/users', input)
+    return data
+  },
+  /** Forgets a user's linked authenticator app (a lost phone). Owner only. */
+  async resetTwoFactor(id: string): Promise<AppUser> {
+    const { data } = await http.post<AppUser>(`/users/${id}/two-factor/reset`)
     return data
   },
   async roles(): Promise<AppRole[]> {
