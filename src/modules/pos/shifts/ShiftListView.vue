@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import { text, total } from '@/app/money'
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { onMounted, ref, watch } from 'vue'
@@ -29,13 +30,20 @@ const loading = ref(false)
 async function load(): Promise<void> {
   loading.value = true
   try {
-    result.value = await shiftsApi.list({ page: page.value, status: status.value || undefined, review: review.value || undefined })
+    result.value = await shiftsApi.list({
+      page: page.value,
+      status: status.value || undefined,
+      review: review.value || undefined,
+      sort: sort.value || undefined,
+    })
   } finally {
     loading.value = false
   }
 }
 onMounted(load)
-watch([status, review], () => {
+/** The order chosen by a column heading: newest opened first until one is. */
+const sort = ref('')
+watch([status, review, sort], () => {
   page.value = 1
   void load()
 })
@@ -69,14 +77,24 @@ const tone = (d: string | null): 'success' | 'warning' | 'danger' =>
         <table class="w-full text-sm">
           <thead class="border-b border-line text-start text-xs text-ink-soft">
             <tr>
-              <th class="px-4 py-3 text-start font-medium">{{ t('shifts.code') }}</th>
+              <th class="px-4 py-3 text-start font-medium"><SortButton v-model:sort="sort" by="code" :label="t('shifts.code')" /></th>
               <th class="px-4 py-3 text-start font-medium">{{ t('shifts.cashier') }}</th>
               <th class="hidden px-4 py-3 text-start font-medium md:table-cell">{{ t('bookings.branch') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('shifts.opened_at') }}</th>
-              <th class="hidden px-4 py-3 text-end font-medium lg:table-cell">{{ t('shifts.expected_cash') }}</th>
-              <th class="hidden px-4 py-3 text-end font-medium lg:table-cell">{{ t('shifts.counted_cash') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('shifts.difference') }}</th>
-              <th class="hidden px-4 py-3 text-end font-medium sm:table-cell">{{ t('shifts.review') }}</th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="sort" by="opened_at" :label="t('shifts.opened_at')" />
+              </th>
+              <th class="hidden px-4 py-3 text-end font-medium lg:table-cell">
+                <SortButton v-model:sort="sort" by="expected_cash" :label="t('shifts.expected_cash')" />
+              </th>
+              <th class="hidden px-4 py-3 text-end font-medium lg:table-cell">
+                <SortButton v-model:sort="sort" by="counted_cash" :label="t('shifts.counted_cash')" />
+              </th>
+              <th class="px-4 py-3 text-end font-medium">
+                <SortButton v-model:sort="sort" by="difference" :label="t('shifts.difference')" />
+              </th>
+              <th class="hidden px-4 py-3 text-end font-medium sm:table-cell">
+                <SortButton v-model:sort="sort" by="review_status" :label="t('shifts.review')" />
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">

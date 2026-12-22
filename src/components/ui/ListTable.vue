@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T extends { id: string }">
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-vue-next'
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle } from 'lucide-vue-next'
 import { computed, getCurrentInstance } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { GroupNode, ListRow } from '@/composables/useListView'
@@ -51,8 +51,9 @@ function toggleSort(column: Column): void {
 function sortIcon(column: Column) {
   if (props.sort === column.key) return ArrowUp
   if (props.sort === `-${column.key}`) return ArrowDown
-  return null
+  return ArrowUpDown
 }
+const sorted = (column: Column) => props.sort === column.key || props.sort === `-${column.key}`
 
 const indent = (depth: number) => ({ paddingInlineStart: `${1 + depth * 1.5}rem` })
 </script>
@@ -70,9 +71,19 @@ const indent = (depth: number) => ({ paddingInlineStart: `${1 + depth * 1.5}rem`
             :class="[column.align === 'end' ? 'text-end' : 'text-start', column.class]"
             :aria-sort="sort === column.key ? 'ascending' : sort === `-${column.key}` ? 'descending' : undefined"
           >
-            <button v-if="column.sortable" type="button" class="inline-flex items-center gap-1 hover:text-ink" @click="toggleSort(column)">
+            <button
+              v-if="column.sortable"
+              type="button"
+              class="group inline-flex items-center gap-1 hover:text-ink"
+              :class="sorted(column) ? 'text-ink' : ''"
+              @click="toggleSort(column)"
+            >
               {{ column.label }}
-              <component :is="sortIcon(column)" v-if="sortIcon(column)" class="size-3.5" />
+              <component
+                :is="sortIcon(column)"
+                class="size-3.5"
+                :class="sorted(column) ? '' : 'opacity-0 group-hover:opacity-50 group-focus-visible:opacity-50'"
+              />
             </button>
             <template v-else>{{ column.label }}</template>
           </th>

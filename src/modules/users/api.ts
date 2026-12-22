@@ -44,7 +44,7 @@ export type UserInput = {
 }
 
 export const usersApi = {
-  async list(params: { search?: string; page?: number; per_page?: number }): Promise<Paginated<AppUser>> {
+  async list(params: { search?: string; sort?: string; page?: number; per_page?: number }): Promise<Paginated<AppUser>> {
     const { data } = await http.get<Paginated<AppUser>>('/users', { params })
     return data
   },

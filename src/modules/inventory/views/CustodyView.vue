@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { Building2, Check, Search, X } from 'lucide-vue-next'
 import { watchDebounced } from '@vueuse/core'
@@ -32,6 +33,7 @@ const { branches, load: loadBranches } = useBookingBranch()
 
 const view = ref<'held' | 'charges'>(route.query.view === 'charges' ? 'charges' : 'held')
 const filters = reactive({
+  sort: '',
   status: 'held',
   branch_id: '',
   q: '',
@@ -61,6 +63,7 @@ async function load(): Promise<void> {
       leaving: filters.leaving || undefined,
       page: filters.page,
       per_page: filters.per_page,
+      sort: filters.sort || undefined,
     })
   } finally {
     loading.value = false
@@ -75,7 +78,7 @@ function reload(): void {
 }
 
 watch(
-  () => [filters.status, filters.branch_id, filters.leaving],
+  () => [filters.status, filters.branch_id, filters.leaving, filters.sort],
   () => {
     filters.page = 1
     void load()
@@ -260,11 +263,21 @@ const monthLabel = (m: string | null) =>
           <table class="w-full text-sm">
             <thead class="border-b border-line bg-surface-muted text-xs text-muted">
               <tr>
-                <th class="px-4 py-3 text-start font-medium">{{ t('custody.employee') }}</th>
-                <th class="px-4 py-3 text-start font-medium">{{ t('custody.item') }}</th>
-                <th class="hidden px-4 py-3 text-start font-medium md:table-cell">{{ t('custody.issued') }}</th>
-                <th class="px-4 py-3 text-end font-medium">{{ t('custody.held') }}</th>
-                <th class="hidden px-4 py-3 text-end font-medium sm:table-cell">{{ t('custody.value') }}</th>
+                <th class="px-4 py-3 text-start font-medium">
+                  <SortButton v-model:sort="filters.sort" by="employee" :label="t('custody.employee')" />
+                </th>
+                <th class="px-4 py-3 text-start font-medium">
+                  <SortButton v-model:sort="filters.sort" by="item" :label="t('custody.item')" />
+                </th>
+                <th class="hidden px-4 py-3 text-start font-medium md:table-cell">
+                  <SortButton v-model:sort="filters.sort" by="issued" :label="t('custody.issued')" />
+                </th>
+                <th class="px-4 py-3 text-end font-medium">
+                  <SortButton v-model:sort="filters.sort" by="held" :label="t('custody.held')" />
+                </th>
+                <th class="hidden px-4 py-3 text-end font-medium sm:table-cell">
+                  <SortButton v-model:sort="filters.sort" by="value" :label="t('custody.value')" />
+                </th>
                 <th class="px-4 py-3" />
               </tr>
             </thead>

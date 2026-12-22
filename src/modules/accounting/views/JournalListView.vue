@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import { NotebookPen, Search } from 'lucide-vue-next'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -27,6 +28,7 @@ const router = useRouter()
 const { local, amount } = useBooks()
 
 const filters = reactive({
+  sort: '',
   from: String(route.query.from ?? monthStart()),
   to: String(route.query.to ?? today()),
   kind: String(route.query.kind ?? ''),
@@ -136,13 +138,27 @@ const sources = [
         <table class="w-full text-sm">
           <thead class="border-b border-line text-xs text-ink-soft">
             <tr>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.date') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.journals.code') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.journals.source') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.journals.reference') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.journals.memo') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.branch') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('accounting.amount') }}</th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="date" :label="t('accounting.date')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="code" :label="t('accounting.journals.code')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="source" :label="t('accounting.journals.source')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="reference" :label="t('accounting.journals.reference')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="memo" :label="t('accounting.journals.memo')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="branch" :label="t('accounting.branch')" />
+              </th>
+              <th class="px-4 py-3 text-end font-medium">
+                <SortButton v-model:sort="filters.sort" by="amount" :label="t('accounting.amount')" />
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">

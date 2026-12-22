@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
+import { useSort } from '@/composables/useSort'
 import { Plus } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -16,6 +18,11 @@ const { t, locale } = useI18n()
 const router = useRouter()
 const session = useSession()
 const roles = ref<AppRole[] | null>(null)
+/** The table's order, by a column heading. */
+const { sort, sorted: shown } = useSort(
+  computed(() => roles.value ?? []),
+  { name: (r) => local(r), permissions: (r) => r.permissions.length },
+)
 const canManage = computed(() => session.can('roles.manage'))
 
 onMounted(async () => {
@@ -37,15 +44,19 @@ const local = (r: AppRole) => (locale.value === 'ar' && r.name_ar) || r.name_en
         <table class="w-full text-sm">
           <thead class="border-b border-line bg-surface-muted/60 text-xs text-muted">
             <tr>
-              <th class="px-4 py-2.5 text-start font-medium">{{ t('users.role') }}</th>
-              <th class="px-4 py-2.5 text-end font-medium">{{ t('users.permissions_count') }}</th>
-              <th class="px-4 py-2.5 text-end font-medium">{{ t('users.users_count') }}</th>
+              <th class="px-4 py-2.5 text-start font-medium"><SortButton v-model:sort="sort" by="name" :label="t('users.role')" /></th>
+              <th class="px-4 py-2.5 text-end font-medium">
+                <SortButton v-model:sort="sort" by="permissions" :label="t('users.permissions_count')" />
+              </th>
+              <th class="px-4 py-2.5 text-end font-medium">
+                <SortButton v-model:sort="sort" by="users_count" :label="t('users.users_count')" />
+              </th>
               <th class="px-4 py-2.5" />
             </tr>
           </thead>
           <tbody class="divide-y divide-line">
             <tr
-              v-for="r in roles ?? []"
+              v-for="r in shown"
               :key="r.id"
               class="hover:bg-surface-muted/40"
               :class="canManage ? 'cursor-pointer' : ''"

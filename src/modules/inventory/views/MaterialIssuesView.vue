@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
+import { useSort } from '@/composables/useSort'
 import { Building2, PackageCheck, Search } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -43,6 +45,11 @@ const desk = reactive<{ date: string; branch_id: string; status: 'pending' | 'is
   q: '',
 })
 const services = ref<IssueService[]>([])
+/** The services table's order, by a column heading. */
+const { sort, sorted: shownServices } = useSort(services, {
+  service: (s) => local(s.name_en, s.name_ar),
+  staff: (s) => local(s.staff_en, s.staff_ar),
+})
 const counts = ref<Record<'all' | 'pending' | 'issued', number>>({ all: 0, pending: 0, issued: 0 })
 const loadingDesk = ref(false)
 
@@ -85,6 +92,8 @@ const usageFilters = reactive<{ from: string; to: string; branch_id: string; gro
   group: 'staff',
 })
 const usage = ref<{ data: UsageRow[]; totals: UsageTotals } | null>(null)
+const usageRows = computed(() => usage.value?.data ?? [])
+const { sort: usageSort, sorted: shownUsage } = useSort(usageRows, { name: (r) => local(r.name_en, r.name_ar) })
 const loadingUsage = ref(false)
 
 async function loadUsage(): Promise<void> {
@@ -193,18 +202,24 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
           <table class="w-full text-sm">
             <thead class="border-b border-line text-xs text-ink-soft">
               <tr>
-                <th class="px-4 py-3 text-start font-medium">{{ t('issues.step') }}</th>
-                <th class="px-4 py-3 text-start font-medium">{{ t('issues.time') }}</th>
-                <th class="px-4 py-3 text-start font-medium">{{ t('issues.invoice') }}</th>
-                <th class="px-4 py-3 text-start font-medium">{{ t('issues.service') }}</th>
-                <th class="px-4 py-3 text-start font-medium">{{ t('issues.staff') }}</th>
-                <th class="px-4 py-3 text-start font-medium">{{ t('issues.client') }}</th>
-                <th class="px-4 py-3 text-end font-medium">{{ t('issues.issued_value') }}</th>
+                <th class="px-4 py-3 text-start font-medium"><SortButton v-model:sort="sort" by="step" :label="t('issues.step')" /></th>
+                <th class="px-4 py-3 text-start font-medium">
+                  <SortButton v-model:sort="sort" by="issued_at" :label="t('issues.time')" />
+                </th>
+                <th class="px-4 py-3 text-start font-medium"><SortButton v-model:sort="sort" by="code" :label="t('issues.invoice')" /></th>
+                <th class="px-4 py-3 text-start font-medium">
+                  <SortButton v-model:sort="sort" by="service" :label="t('issues.service')" />
+                </th>
+                <th class="px-4 py-3 text-start font-medium"><SortButton v-model:sort="sort" by="staff" :label="t('issues.staff')" /></th>
+                <th class="px-4 py-3 text-start font-medium"><SortButton v-model:sort="sort" by="client" :label="t('issues.client')" /></th>
+                <th class="px-4 py-3 text-end font-medium">
+                  <SortButton v-model:sort="sort" by="issued_value" :label="t('issues.issued_value')" />
+                </th>
                 <th class="px-4 py-3" />
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="s in services" :key="s.invoice_line_id" class="hover:bg-surface-muted/60">
+              <tr v-for="s in shownServices" :key="s.invoice_line_id" class="hover:bg-surface-muted/60">
                 <td class="px-4 py-2.5 whitespace-nowrap">
                   <span v-if="s.step" class="rounded px-1.5 py-0.5 text-xs font-medium" :class="stepTone[s.step] ?? 'bg-surface-muted'">
                     <template v-if="s.queue_number">#{{ s.queue_number }} · </template>{{ t(`bookings.statuses.${s.step}`) }}
@@ -288,19 +303,33 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
           <table class="w-full text-sm">
             <thead class="border-b border-line text-xs text-ink-soft">
               <tr>
-                <th class="px-4 py-3 text-start font-medium">{{ t(`issues.by.${usageFilters.group}`) }}</th>
-                <th class="px-4 py-3 text-end font-medium">{{ t('issues.services') }}</th>
+                <th class="px-4 py-3 text-start font-medium">
+                  <SortButton v-model:sort="usageSort" by="name" :label="t(`issues.by.${usageFilters.group}`)" />
+                </th>
+                <th class="px-4 py-3 text-end font-medium">
+                  <SortButton v-model:sort="usageSort" by="services" :label="t('issues.services')" />
+                </th>
                 <template v-if="usageFilters.group === 'product'">
-                  <th class="px-4 py-3 text-end font-medium">{{ t('issues.quantity') }}</th>
-                  <th class="px-4 py-3 text-end font-medium">{{ t('issues.standard_quantity') }}</th>
+                  <th class="px-4 py-3 text-end font-medium">
+                    <SortButton v-model:sort="usageSort" by="quantity" :label="t('issues.quantity')" />
+                  </th>
+                  <th class="px-4 py-3 text-end font-medium">
+                    <SortButton v-model:sort="usageSort" by="standard_quantity" :label="t('issues.standard_quantity')" />
+                  </th>
                 </template>
-                <th class="px-4 py-3 text-end font-medium">{{ t('issues.value') }}</th>
-                <th class="px-4 py-3 text-end font-medium">{{ t('issues.standard_value') }}</th>
-                <th class="px-4 py-3 text-end font-medium">{{ t('issues.difference') }}</th>
+                <th class="px-4 py-3 text-end font-medium">
+                  <SortButton v-model:sort="usageSort" by="value" :label="t('issues.value')" />
+                </th>
+                <th class="px-4 py-3 text-end font-medium">
+                  <SortButton v-model:sort="usageSort" by="standard_value" :label="t('issues.standard_value')" />
+                </th>
+                <th class="px-4 py-3 text-end font-medium">
+                  <SortButton v-model:sort="usageSort" by="difference" :label="t('issues.difference')" />
+                </th>
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="(r, i) in usage?.data ?? []" :key="r.key ?? i">
+              <tr v-for="(r, i) in shownUsage" :key="r.key ?? i">
                 <td class="px-4 py-2.5">
                   {{ local(r.name_en, r.name_ar) || (usageFilters.group === 'service' ? t('issues.internal_use') : '—') }}
                 </td>

@@ -123,7 +123,7 @@ export const shiftsApi = {
     const { data } = await http.post<CashShift>(`/shifts/${id}/review`, { decision, note })
     return data
   },
-  async list(params: { page?: number; branch_id?: string; status?: string; review?: string }): Promise<Page<CashShift>> {
+  async list(params: { page?: number; branch_id?: string; status?: string; review?: string; sort?: string }): Promise<Page<CashShift>> {
     const { data } = await http.get<Page<CashShift>>('/shifts', { params })
     return data
   },

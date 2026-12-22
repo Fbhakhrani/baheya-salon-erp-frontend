@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import { FilePlus2, Search } from 'lucide-vue-next'
 import { onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -27,6 +28,7 @@ const router = useRouter()
 const { local, amount } = useBooks()
 
 const filters = reactive({
+  sort: '',
   status: String(route.query.status ?? ''),
   supplier_id: String(route.query.supplier_id ?? ''),
   from: String(route.query.from ?? ''),
@@ -120,14 +122,30 @@ const overdue = (b: Bill) =>
         <table class="w-full text-sm">
           <thead class="border-b border-line text-xs text-ink-soft">
             <tr>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.bills.code') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.bills.supplier') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.bills.number') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.bills.bill_date') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.bills.due_date') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('accounting.total') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('accounting.bills.to_pay') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('common.status') }}</th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="code" :label="t('accounting.bills.code')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="supplier" :label="t('accounting.bills.supplier')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="number" :label="t('accounting.bills.number')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="bill_date" :label="t('accounting.bills.bill_date')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="due_date" :label="t('accounting.bills.due_date')" />
+              </th>
+              <th class="px-4 py-3 text-end font-medium">
+                <SortButton v-model:sort="filters.sort" by="total" :label="t('accounting.total')" />
+              </th>
+              <th class="px-4 py-3 text-end font-medium">
+                <SortButton v-model:sort="filters.sort" by="to_pay" :label="t('accounting.bills.to_pay')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="status" :label="t('common.status')" />
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">

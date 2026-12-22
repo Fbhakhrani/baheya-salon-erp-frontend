@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import { watchDebounced } from '@vueuse/core'
 import { Plus, Search } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import AppBadge from '@/components/ui/AppBadge.vue'
@@ -25,17 +26,25 @@ const page = ref<Paginated<AppUser> | null>(null)
 const search = ref('')
 const loading = ref(false)
 const perPage = ref(30)
+/** The order chosen by a column heading: by name until one is. */
+const sort = ref('')
 
 async function load(p = 1): Promise<void> {
   loading.value = true
   try {
-    page.value = await usersApi.list({ search: search.value.trim() || undefined, page: p, per_page: perPage.value })
+    page.value = await usersApi.list({
+      search: search.value.trim() || undefined,
+      sort: sort.value || undefined,
+      page: p,
+      per_page: perPage.value,
+    })
   } finally {
     loading.value = false
   }
 }
 onMounted(() => void load())
 watchDebounced(search, () => void load(), { debounce: 300 })
+watch(sort, () => void load())
 
 const roleText = (r: AppUser['roles'][number]) => {
   const role = (locale.value === 'ar' && r.role_name_ar) || r.role_name_en || ''
@@ -75,10 +84,12 @@ function setPage(p: number, size: number): void {
         <table class="w-full text-sm" :class="loading ? 'opacity-70' : ''">
           <thead class="border-b border-line bg-surface-muted/60 text-xs text-muted">
             <tr>
-              <th class="px-4 py-2.5 text-start font-medium">{{ t('users.name') }}</th>
+              <th class="px-4 py-2.5 text-start font-medium"><SortButton v-model:sort="sort" by="name" :label="t('users.name')" /></th>
               <th class="px-4 py-2.5 text-start font-medium">{{ t('users.roles_col') }}</th>
-              <th class="hidden px-4 py-2.5 text-start font-medium md:table-cell">{{ t('users.last_login') }}</th>
-              <th class="px-4 py-2.5 text-start font-medium">{{ t('common.status') }}</th>
+              <th class="hidden px-4 py-2.5 text-start font-medium md:table-cell">
+                <SortButton v-model:sort="sort" by="last_login" :label="t('users.last_login')" />
+              </th>
+              <th class="px-4 py-2.5 text-start font-medium"><SortButton v-model:sort="sort" by="status" :label="t('common.status')" /></th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">

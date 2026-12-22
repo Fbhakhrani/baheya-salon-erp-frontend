@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import { FilePlus2 } from 'lucide-vue-next'
 import { reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -22,7 +23,8 @@ const session = useSession()
 const router = useRouter()
 const { local, amount } = useBooks()
 
-const { page, loading, changePage } = usePagedList(purchasingApi.landedCosts, reactive({}))
+const filters = reactive({ sort: '' })
+const { page, loading, changePage } = usePagedList(purchasingApi.landedCosts, filters)
 </script>
 
 <template>
@@ -44,12 +46,22 @@ const { page, loading, changePage } = usePagedList(purchasingApi.landedCosts, re
         <table class="w-full text-sm">
           <thead class="border-b border-line text-xs text-ink-soft">
             <tr>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.code') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.date') }}</th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="code" :label="t('purchasing.code')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="date" :label="t('purchasing.date')" />
+              </th>
               <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.landed.receipt') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.landed.description') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.landed.charged_by') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('purchasing.landed.before_vat') }}</th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="description" :label="t('purchasing.landed.description')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="charged_by" :label="t('purchasing.landed.charged_by')" />
+              </th>
+              <th class="px-4 py-3 text-end font-medium">
+                <SortButton v-model:sort="filters.sort" by="before_vat" :label="t('purchasing.landed.before_vat')" />
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">

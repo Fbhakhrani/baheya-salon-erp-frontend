@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
+import { useSort } from '@/composables/useSort'
 import { ask } from '@/composables/useAsk'
 import { Plus, Trash2 } from 'lucide-vue-next'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage } from '@/app/http'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -21,6 +23,11 @@ const session = useSession()
 const canEdit = session.can('inventory.manage')
 
 const categories = ref<ProductCategory[] | null>(null)
+/** The table's order, by a column heading. */
+const { sort, sorted: shown } = useSort(
+  computed(() => categories.value ?? []),
+  {},
+)
 const draft = reactive({ name_en: '', name_ar: '' })
 
 onMounted(async () => {
@@ -72,15 +79,23 @@ async function remove(category: ProductCategory): Promise<void> {
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-line text-xs text-muted">
-              <th class="w-24 px-5 py-3 text-start font-semibold">{{ t('categories.order') }}</th>
-              <th class="px-3 py-3 text-start font-semibold">{{ t('categories.name_en') }}</th>
-              <th class="px-3 py-3 text-start font-semibold">{{ t('categories.name_ar') }}</th>
-              <th class="px-3 py-3 text-start font-semibold">{{ t('inventory.products') }}</th>
+              <th class="w-24 px-5 py-3 text-start font-semibold">
+                <SortButton v-model:sort="sort" by="sort_order" :label="t('categories.order')" />
+              </th>
+              <th class="px-3 py-3 text-start font-semibold">
+                <SortButton v-model:sort="sort" by="name_en" :label="t('categories.name_en')" />
+              </th>
+              <th class="px-3 py-3 text-start font-semibold">
+                <SortButton v-model:sort="sort" by="name_ar" :label="t('categories.name_ar')" />
+              </th>
+              <th class="px-3 py-3 text-start font-semibold">
+                <SortButton v-model:sort="sort" by="products_count" :label="t('inventory.products')" />
+              </th>
               <th class="w-12" />
             </tr>
           </thead>
           <tbody>
-            <tr v-for="category in categories" :key="category.id" class="border-b border-line">
+            <tr v-for="category in shown" :key="category.id" class="border-b border-line">
               <td class="px-5 py-2">
                 <input
                   :value="category.sort_order"

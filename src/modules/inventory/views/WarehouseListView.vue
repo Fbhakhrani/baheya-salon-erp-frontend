@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
+import { useSort } from '@/composables/useSort'
 import { Plus } from 'lucide-vue-next'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage, validationErrors } from '@/app/http'
 import AppBadge from '@/components/ui/AppBadge.vue'
@@ -21,6 +23,11 @@ const session = useSession()
 const canEdit = session.can('inventory.manage')
 
 const warehouses = ref<Warehouse[] | null>(null)
+/** The table's order, by a column heading. */
+const { sort, sorted: shown } = useSort(
+  computed(() => warehouses.value ?? []),
+  {},
+)
 const draft = reactive({ code: '', name_en: '', name_ar: '' })
 const error = ref('')
 const adding = ref(false)
@@ -62,15 +69,25 @@ async function update(warehouse: Warehouse, changes: Partial<Warehouse>): Promis
         <table class="w-full text-sm">
           <thead>
             <tr class="border-b border-line text-xs text-muted">
-              <th class="w-24 px-5 py-3 text-start font-semibold">{{ t('inventory.code') }}</th>
-              <th class="px-3 py-3 text-start font-semibold">{{ t('services.name_en') }}</th>
-              <th class="px-3 py-3 text-start font-semibold">{{ t('services.name_ar') }}</th>
-              <th class="px-3 py-3 text-start font-semibold">{{ t('inventory.kind') }}</th>
-              <th class="px-5 py-3 text-start font-semibold">{{ t('common.active') }}</th>
+              <th class="w-24 px-5 py-3 text-start font-semibold">
+                <SortButton v-model:sort="sort" by="code" :label="t('inventory.code')" />
+              </th>
+              <th class="px-3 py-3 text-start font-semibold">
+                <SortButton v-model:sort="sort" by="name_en" :label="t('services.name_en')" />
+              </th>
+              <th class="px-3 py-3 text-start font-semibold">
+                <SortButton v-model:sort="sort" by="name_ar" :label="t('services.name_ar')" />
+              </th>
+              <th class="px-3 py-3 text-start font-semibold">
+                <SortButton v-model:sort="sort" by="is_central" :label="t('inventory.kind')" />
+              </th>
+              <th class="px-5 py-3 text-start font-semibold">
+                <SortButton v-model:sort="sort" by="is_active" :label="t('common.active')" />
+              </th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="warehouse in warehouses" :key="warehouse.id" class="border-b border-line">
+            <tr v-for="warehouse in shown" :key="warehouse.id" class="border-b border-line">
               <td class="px-5 py-2 font-mono text-xs">{{ warehouse.code }}</td>
               <td class="px-3 py-2">
                 <input

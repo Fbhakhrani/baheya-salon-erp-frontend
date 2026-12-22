@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
+import { useSort } from '@/composables/useSort'
 import { Check, X } from 'lucide-vue-next'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -17,6 +19,8 @@ const format = useFormat()
 const toast = useToast()
 const status = ref<'pending' | 'approved' | 'rejected' | ''>('pending')
 const rows = ref<CashOutRequest[]>([])
+/** The table's order, by a column heading. */
+const { sort, sorted: shown } = useSort(rows, { till: (r) => r.shift?.code })
 const loading = ref(false)
 const busy = ref<string | null>(null)
 
@@ -73,11 +77,11 @@ const branch = (row: CashOutRequest): string => (locale.value === 'ar' && row.sh
       <table class="w-full text-sm">
         <thead class="border-b border-line text-start text-xs text-muted">
           <tr>
-            <th class="px-4 py-3 text-start font-medium">{{ t('shifts.when') }}</th>
-            <th class="px-4 py-3 text-start font-medium">{{ t('shifts.cashier') }}</th>
-            <th class="px-4 py-3 text-start font-medium">{{ t('shifts.till') }}</th>
-            <th class="px-4 py-3 text-start font-medium">{{ t('shifts.reason') }}</th>
-            <th class="px-4 py-3 text-end font-medium">{{ t('shifts.amount') }}</th>
+            <th class="px-4 py-3 text-start font-medium"><SortButton v-model:sort="sort" by="created_at" :label="t('shifts.when')" /></th>
+            <th class="px-4 py-3 text-start font-medium"><SortButton v-model:sort="sort" by="cashier" :label="t('shifts.cashier')" /></th>
+            <th class="px-4 py-3 text-start font-medium"><SortButton v-model:sort="sort" by="till" :label="t('shifts.till')" /></th>
+            <th class="px-4 py-3 text-start font-medium"><SortButton v-model:sort="sort" by="reason" :label="t('shifts.reason')" /></th>
+            <th class="px-4 py-3 text-end font-medium"><SortButton v-model:sort="sort" by="amount" :label="t('shifts.amount')" /></th>
             <th class="px-4 py-3 text-start font-medium" />
           </tr>
         </thead>
@@ -85,7 +89,7 @@ const branch = (row: CashOutRequest): string => (locale.value === 'ar' && row.sh
           <tr v-if="!loading && !rows.length">
             <td colspan="6" class="px-4 py-10 text-center text-muted">{{ t('shifts.none_pending') }}</td>
           </tr>
-          <tr v-for="row in rows" :key="row.id" class="border-b border-line last:border-0">
+          <tr v-for="row in shown" :key="row.id" class="border-b border-line last:border-0">
             <td class="px-4 py-3 whitespace-nowrap">{{ row.created_at ? format.relative(row.created_at) : '' }}</td>
             <td class="px-4 py-3">{{ row.cashier }}</td>
             <td class="px-4 py-3">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { Plus, ReceiptText, Search } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -27,7 +28,7 @@ const session = useSession()
 const { local, amount } = useBooks()
 const canManage = computed(() => session.can('accounting.manage'))
 
-const filters = reactive({ q: '', all: false })
+const filters = reactive({ q: '', all: false, sort: '' })
 const page = ref<Paged<Supplier> | null>(null)
 const loading = ref(false)
 const perPage = ref(50)
@@ -36,7 +37,13 @@ const accounts = ref<Account[]>([])
 async function load(pageNo = 1): Promise<void> {
   loading.value = true
   try {
-    page.value = await accountingApi.suppliers({ q: filters.q, all: filters.all ? 1 : undefined, page: pageNo, per_page: perPage.value })
+    page.value = await accountingApi.suppliers({
+      q: filters.q,
+      all: filters.all ? 1 : undefined,
+      sort: filters.sort || undefined,
+      page: pageNo,
+      per_page: perPage.value,
+    })
   } catch (error) {
     toast.error(errorMessage(error, t('common.something_wrong')))
   } finally {
@@ -144,10 +151,18 @@ async function save(): Promise<void> {
         <table class="w-full text-sm">
           <thead class="border-b border-line text-xs text-ink-soft">
             <tr>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.suppliers.code') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.suppliers.name') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.suppliers.vat_number') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('accounting.suppliers.mobile') }}</th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="code" :label="t('accounting.suppliers.code')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="name" :label="t('accounting.suppliers.name')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="vat_number" :label="t('accounting.suppliers.vat_number')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="mobile" :label="t('accounting.suppliers.mobile')" />
+              </th>
               <th class="px-4 py-3 text-end font-medium">{{ t('accounting.suppliers.owed') }}</th>
               <th class="px-4 py-3" />
             </tr>

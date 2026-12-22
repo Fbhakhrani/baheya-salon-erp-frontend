@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import { Banknote, Search } from 'lucide-vue-next'
 import { onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -26,6 +27,7 @@ const { local, amount } = useBooks()
 const { suppliers, load: loadSuppliers } = useSuppliers()
 
 const filters = reactive({
+  sort: '',
   supplier_id: String(route.query.supplier_id ?? ''),
   from: String(route.query.from ?? ''),
   to: String(route.query.to ?? ''),
@@ -84,13 +86,27 @@ onMounted(loadSuppliers)
         <table class="w-full text-sm">
           <thead class="border-b border-line text-xs text-ink-soft">
             <tr>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.code') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.supplier') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.date') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.payments.paid_from') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.reference') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('purchasing.amount') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('purchasing.payments.advance') }}</th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="code" :label="t('purchasing.code')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="supplier" :label="t('purchasing.supplier')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="date" :label="t('purchasing.date')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="paid_from" :label="t('purchasing.payments.paid_from')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="reference" :label="t('purchasing.reference')" />
+              </th>
+              <th class="px-4 py-3 text-end font-medium">
+                <SortButton v-model:sort="filters.sort" by="amount" :label="t('purchasing.amount')" />
+              </th>
+              <th class="px-4 py-3 text-end font-medium">
+                <SortButton v-model:sort="filters.sort" by="advance" :label="t('purchasing.payments.advance')" />
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import { FilePlus2, Search } from 'lucide-vue-next'
 import { computed, onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -28,6 +29,7 @@ const { local, amount } = useBooks()
 const { suppliers, load: loadSuppliers } = useSuppliers()
 
 const filters = reactive({
+  sort: '',
   status: String(route.query.status ?? ''),
   supplier_id: String(route.query.supplier_id ?? ''),
   q: String(route.query.q ?? ''),
@@ -89,13 +91,27 @@ const statuses = computed(() =>
         <table class="w-full text-sm">
           <thead class="border-b border-line text-xs text-ink-soft">
             <tr>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.code') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.supplier') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.warehouse') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.orders.order_date') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.orders.expected_on') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('purchasing.total') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('common.status') }}</th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="code" :label="t('purchasing.code')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="supplier" :label="t('purchasing.supplier')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="warehouse" :label="t('purchasing.warehouse')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="order_date" :label="t('purchasing.orders.order_date')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="expected_on" :label="t('purchasing.orders.expected_on')" />
+              </th>
+              <th class="px-4 py-3 text-end font-medium">
+                <SortButton v-model:sort="filters.sort" by="total" :label="t('purchasing.total')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="status" :label="t('common.status')" />
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">

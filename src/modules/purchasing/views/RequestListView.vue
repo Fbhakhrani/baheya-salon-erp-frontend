@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SortButton from '@/components/ui/SortButton.vue'
 import { FilePlus2 } from 'lucide-vue-next'
 import { computed, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -26,7 +27,7 @@ const route = useRoute()
 const router = useRouter()
 const { local, amount } = useBooks()
 
-const filters = reactive({ status: String(route.query.status ?? '') })
+const filters = reactive({ status: String(route.query.status ?? ''), sort: '' })
 const { page, loading, changePage } = usePagedList(purchasingApi.requests, filters)
 const statuses = computed(() => [
   { value: '', label: t('common.all') },
@@ -60,12 +61,24 @@ const statuses = computed(() => [
         <table class="w-full text-sm">
           <thead class="border-b border-line text-xs text-ink-soft">
             <tr>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.code') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.supplier') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.requests.requested_by') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('purchasing.requests.needed_by') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('purchasing.amount') }}</th>
-              <th class="px-4 py-3 text-start font-medium">{{ t('common.status') }}</th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="code" :label="t('purchasing.code')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="supplier" :label="t('purchasing.supplier')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="requested_by" :label="t('purchasing.requests.requested_by')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="needed_by" :label="t('purchasing.requests.needed_by')" />
+              </th>
+              <th class="px-4 py-3 text-end font-medium">
+                <SortButton v-model:sort="filters.sort" by="amount" :label="t('purchasing.amount')" />
+              </th>
+              <th class="px-4 py-3 text-start font-medium">
+                <SortButton v-model:sort="filters.sort" by="status" :label="t('common.status')" />
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">
