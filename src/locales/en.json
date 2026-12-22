@@ -3725,5 +3725,48 @@
     "copy": "Copy codes",
     "copied": "Codes copied",
     "saved_them": "I have saved them, continue"
+  },
+  "gateways": {
+    "title": "Online payments",
+    "intro": "Each branch's keys for app payments. Secret keys are stored encrypted and only their last characters are shown.",
+    "no_branches": "No branches yet.",
+    "provider": {
+      "tabby": "Tabby",
+      "aps": "Card payments (Amazon Payment Services)"
+    },
+    "status": {
+      "not_set": "Not set",
+      "off": "Off",
+      "on_test": "On · test",
+      "on_live": "On · live"
+    },
+    "field": {
+      "public_key": "Public key",
+      "secret_key": "Secret key",
+      "merchant_code": "Merchant code",
+      "merchant_identifier": "Merchant identifier",
+      "access_code": "Access code",
+      "sha_request": "SHA request phrase",
+      "sha_response": "SHA response phrase",
+      "sha_type": "SHA type"
+    },
+    "from_server": "Keys come from the server setup. Save them here to manage them yourself.",
+    "changed": "Keys changed {when} by {who}",
+    "add": "Add keys",
+    "edit": "Edit",
+    "test": "Test connection",
+    "remove": "Remove keys",
+    "keep_saved": "Saved {hint} · leave empty to keep",
+    "tabby_hint": "From the Tabby merchant dashboard for this branch. Test keys start with pk_test_ / sk_test_; the page shows test or live from the keys.",
+    "aps_hint": "From the Amazon Payment Services back office: Integration settings and Security settings.",
+    "active": "Take this payment method at this branch",
+    "active_hint": "Off: the app does not offer it for this branch. The keys stay saved.",
+    "test_mode": "Test mode",
+    "test_mode_hint_aps": "On: payments go to the APS sandbox. Turn off only with live keys.",
+    "password": "Your password",
+    "password_hint": "Needed to change payment keys.",
+    "password_needed": "Enter your password to remove the keys.",
+    "saved": "Payment keys saved",
+    "removed": "Keys removed"
   }
 }

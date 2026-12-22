@@ -181,6 +181,12 @@ async function save(): Promise<void> {
   <form novalidate @submit.prevent="save">
     <PageHeader :title="t('settings.title')">
       <template #actions>
+        <RouterLink
+          v-if="session.user?.is_owner"
+          :to="{ name: 'payment_gateways' }"
+          class="text-sm font-medium text-primary hover:underline"
+          >{{ t('gateways.title') }}</RouterLink
+        >
         <AppButton type="submit" variant="primary" :loading="saving" :disabled="!loaded">{{ t('common.save') }}</AppButton>
       </template>
     </PageHeader>
