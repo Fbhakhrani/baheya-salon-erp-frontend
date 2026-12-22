@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Gift, Wallet } from 'lucide-vue-next'
+import { Check, Copy, Gift, Wallet } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage, validationErrors } from '@/app/http'
@@ -36,9 +36,14 @@ const amount = ref('')
 const reason = ref('')
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
+/** Once done: what she was given, shown until the supervisor closes it (the voucher code to hand over). */
+const result = ref<CompensationResult | null>(null)
+const copied = ref(false)
 
 watch(open, (now) => {
   if (!now) return
+  result.value = null
+  copied.value = false
   chosen.value = lines.value.map((l) => l.id)
   kind.value = 'voucher'
   amount.value = ''
@@ -56,6 +61,16 @@ const canSave = computed(
     (kind.value === 'voucher' || (hasClient.value && Number(amount.value) > 0 && Number(amount.value) <= paid.value + 0.0001)),
 )
 
+async function copy(): Promise<void> {
+  if (!result.value?.voucher) return
+  try {
+    await navigator.clipboard.writeText(result.value.voucher.code)
+    copied.value = true
+  } catch {
+    copied.value = false
+  }
+}
+
 function toggle(id: string): void {
   chosen.value = chosen.value.includes(id) ? chosen.value.filter((x) => x !== id) : [...chosen.value, id]
 }
@@ -65,20 +80,16 @@ async function save(): Promise<void> {
   saving.value = true
   errors.value = {}
   try {
-    const result = await bookingsApi.compensate(props.visit.id, {
+    const made = await bookingsApi.compensate(props.visit.id, {
       lines: chosen.value,
       kind: kind.value,
       amount: kind.value === 'wallet' ? String(amount.value).trim() : null,
       reason: reason.value.trim(),
     })
-    toast.success(
-      result.kind === 'voucher'
-        ? t('desk.compensate.done_voucher', { code: result.voucher?.code ?? '' })
-        : t('desk.compensate.done_wallet', { amount: money(result.amount) }),
-    )
-    if (result.deducted_from_payroll > 0) toast.info(t('desk.compensate.payroll_note'))
-    open.value = false
-    emit('done', result)
+    // Stays open on the result: the voucher code is what the client needs to come back with.
+    if (made.kind === 'wallet') toast.success(t('desk.compensate.done_wallet', { amount: money(made.amount) }))
+    result.value = made
+    emit('done', made)
   } catch (e) {
     const v = validationErrors(e)
     if (v) {
@@ -95,7 +106,34 @@ async function save(): Promise<void> {
 
 <template>
   <AppDialog v-model:open="open" :title="t('desk.compensate.title')" size="md">
-    <div v-if="visit" class="grid gap-5 text-sm" data-test="compensate-dialog">
+    <div v-if="result" class="grid gap-4 text-sm" data-test="compensate-result">
+      <template v-if="result.voucher">
+        <p class="text-ink-soft">{{ t('desk.compensate.result_voucher') }}</p>
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-primary bg-primary-soft px-4 py-3">
+          <div>
+            <div class="text-xs text-muted">{{ t('desk.compensate.voucher_code') }}</div>
+            <div class="font-mono text-xl font-semibold tracking-wide text-ink select-all" dir="ltr" data-test="compensate-voucher-code">
+              {{ result.voucher.code }}
+            </div>
+          </div>
+          <AppButton size="sm" :icon="copied ? Check : Copy" @click="copy">{{
+            copied ? t('desk.compensate.copied') : t('desk.compensate.copy')
+          }}</AppButton>
+        </div>
+        <p class="text-xs text-muted">
+          {{
+            result.voucher.expires_on
+              ? t('desk.compensate.result_how_until', { code: result.code, date: result.voucher.expires_on })
+              : t('desk.compensate.result_how', { code: result.code })
+          }}
+        </p>
+      </template>
+      <p v-else class="text-ink-soft">{{ t('desk.compensate.result_wallet', { amount: money(result.amount), code: result.code }) }}</p>
+      <p v-if="result.deducted_from_payroll > 0" class="rounded-lg bg-warning-soft px-3 py-2 text-xs text-ink-soft">
+        {{ t('desk.compensate.payroll_note') }}
+      </p>
+    </div>
+    <div v-else-if="visit" class="grid gap-5 text-sm" data-test="compensate-dialog">
       <p class="text-ink-soft">{{ t('desk.compensate.hint') }}</p>
 
       <fieldset class="grid gap-2">
@@ -179,7 +217,10 @@ async function save(): Promise<void> {
 
       <p class="rounded-lg bg-warning-soft px-3 py-2 text-xs text-ink-soft">{{ t('desk.compensate.commission_note') }}</p>
     </div>
-    <template #footer>
+    <template v-if="result" #footer>
+      <AppButton variant="primary" data-test="compensate-close" @click="open = false">{{ t('common.done') }}</AppButton>
+    </template>
+    <template v-else #footer>
       <AppButton @click="open = false">{{ t('common.back') }}</AppButton>
       <AppButton variant="primary" :disabled="!canSave" :loading="saving" data-test="compensate-save" @click="save">
         {{ t('desk.compensate.save') }}

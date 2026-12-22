@@ -1128,7 +1128,7 @@
     "vat_services": "VAT is charged now, with the services' prices.",
     "add_to_cart": "Add gift card · {amount}",
     "for": "For {name}",
-    "enter_code": "Gift card code",
+    "enter_code": "Gift card or compensation code",
     "use": "Use",
     "not_found": "No gift card with this code.",
     "left": "{amount} left",
@@ -2986,11 +2986,16 @@
       "reason_placeholder": "e.g. uneven colour, chipped polish",
       "commission_note": "The beautician who did these services will not earn commission on them. If it was already paid in an approved payroll, it is deducted from her next payroll.",
       "save": "Compensate",
-      "done_voucher": "Voucher {code} issued for the same services",
       "done_wallet": "{amount} added to her wallet",
       "payroll_note": "The commission was already paid: it will come off the beautician's next payroll.",
       "badge": "Compensated {code}",
-      "badge_voucher": "Voucher {code}"
+      "result_voucher": "Voucher issued. Give the client this code; she shows it at the till when she comes back.",
+      "voucher_code": "Voucher code",
+      "copy": "Copy",
+      "copied": "Copied",
+      "result_how": "At the till: add the same service and enter this code (or {code}) under Redeem gift card.",
+      "result_how_until": "At the till: add the same service and enter this code (or {code}) under Redeem gift card. Valid until {date}.",
+      "result_wallet": "{amount} added to her wallet ({code}). She can pay with her wallet at the till."
     }
   },
   "users": {

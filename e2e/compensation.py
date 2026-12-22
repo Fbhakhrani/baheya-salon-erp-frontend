@@ -116,7 +116,9 @@ async def main():
         reply = await made.value
         assert reply.status == 201, await reply.text()
         result = await reply.json()
-        await pg.wait_for_timeout(800)
+        await pg.locator('[data-test=compensate-result]').wait_for()
+        await pg.locator('[data-test=compensate-close]').click()
+        await pg.wait_for_timeout(500)
 
         wallet_after = float((await api(f"clients/{client['id']}/wallet"))[1]['data']['balance'])
         assert round(wallet_after - wallet_before, 2) == 25.0, (wallet_before, wallet_after)
@@ -140,10 +142,33 @@ async def main():
             await save.click()
         voucher = await (await made.value).json()
         assert voucher['kind'] == 'voucher' and voucher['voucher']['code'], voucher
+        # The dialog stays on the code to hand to the client.
+        shown = (await pg.locator('[data-test=compensate-voucher-code]').inner_text()).strip()
+        assert shown == voucher['voucher']['code'], (shown, voucher)
+        await pg.screenshot(path=OUT + 'compensate-voucher.png')
+        await pg.locator('[data-test=compensate-close]').click()
+        # The desk shows it too.
+        row = await find(visit2['code'])
+        assert voucher['voucher']['code'] in await row.inner_text(), 'voucher code not on the desk'
         card = (await api(f"gift-cards/{voucher['voucher']['id']}"))[1]
         assert card['type'] == 'services' and card['items'][0]['quantity'] == 1, card
         print('voucher', voucher['voucher']['code'], 'for', card['items'][0].get('service', {}).get('name_en'))
         await pg.screenshot(path=OUT + 'compensate-desk.png')
+
+        # At the till: the compensation number finds the voucher in the gift card field.
+        st, by_number = await api(f"gift-cards/lookup?code={voucher['code']}")
+        assert st == 200 and by_number['code'] == voucher['voucher']['code'], (st, by_number)
+        await pg.goto(BASE + '/pos')
+        gift = pg.get_by_placeholder('Gift card or compensation code')
+        if await gift.count() == 0:
+            # The redeemer sits behind its tab in the payment area.
+            print('gift card field not on the first POS screen; checked through the API')
+        else:
+            await gift.first.fill(voucher['code'])
+            await gift.first.press('Enter')
+            await pg.wait_for_timeout(1200)
+            assert voucher['voucher']['code'] in await pg.content(), 'the CMP number did not find the voucher at the till'
+            print('till found', voucher['voucher']['code'], 'from', voucher['code'])
 
         assert not errors, errors
         print('COMPENSATION FLOW OK')

@@ -50,14 +50,16 @@ const materialTone = { none: 'neutral', pending: 'warning', issued: 'success' } 
             t(`desk.materials.${line.materials}`)
           }}
         </AppBadge>
-        <AppBadge
-          v-if="line.compensation"
-          tone="info"
-          data-test="desk-compensated"
-          :title="line.compensation.voucher ? t('desk.compensate.badge_voucher', { code: line.compensation.voucher }) : undefined"
-        >
+        <AppBadge v-if="line.compensation" tone="info" data-test="desk-compensated">
           <HeartHandshake class="me-1 inline size-3" />{{ t('desk.compensate.badge', { code: line.compensation.code }) }}
         </AppBadge>
+        <span
+          v-if="line.compensation?.voucher"
+          class="rounded border border-line px-1.5 font-mono text-[11px] text-ink select-all"
+          dir="ltr"
+          :title="t('desk.compensate.voucher_code')"
+          >{{ line.compensation.voucher }}</span
+        >
       </span>
     </div>
   </div>
