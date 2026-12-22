@@ -3,6 +3,9 @@ import type { StaffRef } from '@/modules/staff/types'
 
 export type AppointmentStatus = 'waiting' | 'booked' | 'confirmed' | 'arrived' | 'in_service' | 'completed' | 'cancelled' | 'no_show'
 
+/** Booked appointments, or walk-ins: each has its own menu, queue and list. */
+export type VisitKind = 'booking' | 'walk_in'
+
 export type AppointmentSource = 'front_desk' | 'phone' | 'whatsapp' | 'online' | 'walk_in'
 
 export interface AppointmentLine {

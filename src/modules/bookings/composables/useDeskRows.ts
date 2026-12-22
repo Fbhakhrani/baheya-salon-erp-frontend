@@ -6,6 +6,8 @@ import { minutesBetween } from '@/modules/bookings/time'
 import type { AppointmentStatus, DeskVisit, SupervisorDesk } from '@/types/api'
 
 export type DeskTab = 'to_check_in' | 'in_service' | 'completed' | 'cancelled' | 'all'
+/** Which visits: everything, walk-ins only, or booked appointments only. */
+export type DeskKind = 'all' | 'walk_in' | 'booking'
 export type SortKey = 'default' | 'time' | 'client' | 'service' | 'staff' | 'waiting' | 'status' | 'invoice'
 
 /**
@@ -13,7 +15,13 @@ export type SortKey = 'default' | 'time' | 'client' | 'service' | 'staff' | 'wai
  * client, mobile, service, beautician, invoice) and sorted by a column or the usual order
  * (waiting walk-ins by queue number, then bookings by time).
  */
-export function useDeskRows(desk: Ref<SupervisorDesk | null>, tab: Ref<DeskTab>, query: Ref<string>, now: Ref<Date>) {
+export function useDeskRows(
+  desk: Ref<SupervisorDesk | null>,
+  tab: Ref<DeskTab>,
+  query: Ref<string>,
+  now: Ref<Date>,
+  kind: Ref<DeskKind> = ref('all'),
+) {
   const { t, locale } = useI18n()
   const local = useLocalName()
 
@@ -33,9 +41,25 @@ export function useDeskRows(desk: Ref<SupervisorDesk | null>, tab: Ref<DeskTab>,
     all: ['waiting', 'booked', 'confirmed', 'arrived', 'in_service', 'completed', 'cancelled', 'no_show'],
   }
 
+  /** The day's visits of the kind chosen. */
+  const ofKind = computed(() =>
+    (desk.value?.visits ?? []).filter((v) => kind.value === 'all' || (v.source === 'walk_in') === (kind.value === 'walk_in')),
+  )
+  /** How many of that kind are at each step, for the tabs. */
+  const counts = computed(() => {
+    const n = (key: DeskTab) => ofKind.value.filter((v) => STEPS[key].includes(v.status)).length
+    return {
+      to_check_in: n('to_check_in'),
+      in_service: n('in_service'),
+      completed: n('completed'),
+      cancelled: n('cancelled'),
+      all: ofKind.value.length,
+    }
+  })
+
   const rows = computed(() => {
     const words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
-    const list = (desk.value?.visits ?? []).filter((v) => STEPS[tab.value].includes(v.status))
+    const list = ofKind.value.filter((v) => STEPS[tab.value].includes(v.status))
     const found = list.filter((v) => {
       const text = [
         v.code,
@@ -98,5 +122,5 @@ export function useDeskRows(desk: Ref<SupervisorDesk | null>, tab: Ref<DeskTab>,
   const sortIcon = (key: SortKey) => (sortKey.value !== key ? ArrowUpDown : sortDir.value === 'asc' ? ArrowUp : ArrowDown)
   const ariaSort = (key: SortKey) => (sortKey.value !== key ? 'none' : sortDir.value === 'asc' ? 'ascending' : 'descending')
 
-  return { rows, sortKey, sortDir, sortBy, sortIcon, ariaSort, clientName, since, untilStart }
+  return { rows, counts, sortKey, sortDir, sortBy, sortIcon, ariaSort, clientName, since, untilStart }
 }

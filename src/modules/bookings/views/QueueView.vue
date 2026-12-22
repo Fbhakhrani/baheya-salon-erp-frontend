@@ -17,13 +17,18 @@ import BookingTabs from '@/modules/bookings/components/BookingTabs.vue'
 import { statusTone } from '@/modules/bookings/status'
 import { clock, duration, minutesBetween } from '@/modules/bookings/time'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
-import type { Appointment, AppointmentStatus, QueueBoard } from '@/types/api'
+import type { Appointment, AppointmentStatus, QueueBoard, VisitKind } from '@/types/api'
 import { useLocalName } from '@/composables/useLocalName'
 
 /**
  * The front desk's live board for today: who is waiting, who is being served, who is due
  * next and who is free. Refreshes on its own every 30 seconds.
  */
+const props = withDefaults(defineProps<{ kind?: VisitKind }>(), { kind: 'booking' })
+const walkIns = computed(() => props.kind === 'walk_in')
+/** Only this menu's visits: walk-ins under Walk-ins, booked appointments under Bookings. */
+const mine = (list: Appointment[] | undefined) => (list ?? []).filter((a) => (a.source === 'walk_in') === walkIns.value)
+
 const { t, locale } = useI18n()
 const session = useSession()
 const toast = useToast()
@@ -66,8 +71,8 @@ const since = (iso: string | null) => (iso ? Math.max(0, minutesBetween(iso, now
 const until = (iso: string) => minutesBetween(now.value, iso)
 
 /** Bookings due in the next three hours, and late ones; the rest of the day is on the calendar. */
-const soon = computed(() => (board.value?.expected ?? []).filter((a) => until(a.starts_at) <= 180))
-const laterToday = computed(() => (board.value?.expected.length ?? 0) - soon.value.length)
+const soon = computed(() => mine(board.value?.expected).filter((a) => until(a.starts_at) <= 180))
+const laterToday = computed(() => mine(board.value?.expected).length - soon.value.length)
 
 // ---------- Staff now ----------
 
@@ -97,12 +102,15 @@ const shownStaff = computed(() => {
     .sort((a, b) => (a.busy_until ?? '').localeCompare(b.busy_until ?? '') || local(a).localeCompare(local(b), locale.value))
 })
 
-const columns = computed(() => [
-  { key: 'waiting', title: t('bookings.board.waiting'), items: board.value?.waiting ?? [] },
-  { key: 'in_service', title: t('bookings.board.in_service'), items: board.value?.in_service ?? [] },
-  { key: 'expected', title: t('bookings.board.expected'), items: soon.value },
-  { key: 'done', title: t('bookings.board.done'), items: board.value?.done ?? [] },
-])
+// Walk-ins have no expected column: they come without a time.
+const columns = computed(() =>
+  [
+    { key: 'waiting', title: t('bookings.board.waiting'), items: mine(board.value?.waiting) },
+    { key: 'in_service', title: t('bookings.board.in_service'), items: mine(board.value?.in_service) },
+    { key: 'expected', title: t('bookings.board.expected'), items: soon.value },
+    { key: 'done', title: t('bookings.board.done'), items: mine(board.value?.done) },
+  ].filter((c) => !(walkIns.value && c.key === 'expected')),
+)
 
 const settings = useSettings()
 void settings.load()
@@ -138,7 +146,7 @@ function edit(appointment: Appointment): void {
 
 <template>
   <div>
-    <PageHeader :title="t('nav.bookings')">
+    <PageHeader :title="t(walkIns ? 'nav.walk_ins' : 'nav.bookings')">
       <template #actions>
         <select
           v-if="branches.length > 1"
@@ -150,16 +158,20 @@ function edit(appointment: Appointment): void {
           <option v-for="b in branches" :key="b.id" :value="b.id">{{ local({ name_en: b.name_en, name_ar: b.name_ar }) }}</option>
         </select>
         <template v-if="canManage">
-          <AppButton :icon="CalendarPlus" @click="dialog = { open: true, walkIn: false, appointment: null }">{{
-            t('bookings.new_booking')
-          }}</AppButton>
-          <AppButton variant="primary" :icon="Footprints" @click="dialog = { open: true, walkIn: true, appointment: null }">{{
+          <AppButton
+            v-if="!walkIns"
+            variant="primary"
+            :icon="CalendarPlus"
+            @click="dialog = { open: true, walkIn: false, appointment: null }"
+            >{{ t('bookings.new_booking') }}</AppButton
+          >
+          <AppButton v-else variant="primary" :icon="Footprints" @click="dialog = { open: true, walkIn: true, appointment: null }">{{
             t('bookings.add_walk_in')
           }}</AppButton>
         </template>
       </template>
     </PageHeader>
-    <BookingTabs />
+    <BookingTabs :kind="kind" />
 
     <!-- Who is free: counts always; the names on demand, searchable, in a box of its own -->
     <section v-if="board" class="mb-5 rounded-(--radius-card) border border-line bg-surface" :aria-label="t('bookings.board.staff_now')">
@@ -232,7 +244,7 @@ function edit(appointment: Appointment): void {
       </div>
     </section>
 
-    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div class="grid gap-4 md:grid-cols-2" :class="walkIns ? 'xl:grid-cols-3' : 'xl:grid-cols-4'">
       <section
         v-for="column in columns"
         :key="column.key"

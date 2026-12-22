@@ -17,6 +17,7 @@
     "dashboard": "Dashboard",
     "pos": "Point of sale",
     "bookings": "Bookings",
+    "walk_ins": "Walk-ins",
     "clients": "Clients",
     "services": "Services",
     "staff": "Staff",
@@ -2996,6 +2997,12 @@
       "result_how": "At the till: add the same service and enter this code (or {code}) under Redeem gift card.",
       "result_how_until": "At the till: add the same service and enter this code (or {code}) under Redeem gift card. Valid until {date}.",
       "result_wallet": "{amount} added to her wallet ({code}). She can pay with her wallet at the till."
+    },
+    "kind": {
+      "label": "Show",
+      "all": "All",
+      "walk_in": "Walk-ins",
+      "booking": "Appointments"
     }
   },
   "users": {
@@ -3683,5 +3690,9 @@
       "by_note": "Debit note {code}",
       "against": "Set against"
     }
+  },
+  "walk_ins": {
+    "queue": "Queue",
+    "all": "All walk-ins"
   }
 }

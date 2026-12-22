@@ -13,7 +13,24 @@ export const bookingsRoutes: RouteRecordRaw[] = [
     path: 'bookings/queue',
     name: 'bookings.queue',
     component: () => import('@/modules/bookings/views/QueueView.vue'),
+    props: { kind: 'booking' },
     meta: { permission: 'bookings.view', title: 'bookings.queue', section: 'nav.bookings' },
+  },
+  // Walk-ins: their own queue and list, no calendar (they come without a time).
+  { path: 'walk-ins', name: 'walk_ins', redirect: { name: 'walk_ins.queue' } },
+  {
+    path: 'walk-ins/queue',
+    name: 'walk_ins.queue',
+    component: () => import('@/modules/bookings/views/QueueView.vue'),
+    props: { kind: 'walk_in' },
+    meta: { permission: 'bookings.view', title: 'walk_ins.queue', section: 'nav.walk_ins' },
+  },
+  {
+    path: 'walk-ins/all',
+    name: 'walk_ins.list',
+    component: () => import('@/modules/bookings/views/AppointmentListView.vue'),
+    props: { kind: 'walk_in' },
+    meta: { permission: 'bookings.view', title: 'walk_ins.all', section: 'nav.walk_ins' },
   },
   {
     path: 'desk',
@@ -26,6 +43,7 @@ export const bookingsRoutes: RouteRecordRaw[] = [
     path: 'bookings/all',
     name: 'bookings.list',
     component: () => import('@/modules/bookings/views/AppointmentListView.vue'),
+    props: { kind: 'booking' },
     meta: { permission: 'bookings.view', title: 'bookings.all', section: 'nav.bookings' },
   },
 ]

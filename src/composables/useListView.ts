@@ -40,6 +40,8 @@ export interface UseListViewOptions {
   searchBase: string
   sort?: string
   include?: string
+  /** Fixed parameters sent with every request (e.g. which kind of record this list shows). */
+  params?: Record<string, string>
 }
 
 /**
@@ -76,7 +78,7 @@ export function useListView<T extends { id: string }>(options: UseListViewOption
   const q = () => JSON.stringify(search.query.value)
 
   async function fetchRecords(path: PathSegment[], page: number, perPage: number): Promise<Paginated<T>> {
-    const params: Record<string, string | number> = { q: q(), sort: state.sort, page, per_page: perPage }
+    const params: Record<string, string | number> = { ...options.params, q: q(), sort: state.sort, page, per_page: perPage }
     if (path.length) params.path = JSON.stringify(path)
     if (options.include) params.include = options.include
     const { data } = await http.get<Paginated<T>>(options.endpoint, { params })
@@ -85,7 +87,7 @@ export function useListView<T extends { id: string }>(options: UseListViewOption
 
   async function fetchGroups(path: PathSegment[], depth: number): Promise<GroupNode<T>[]> {
     const { data } = await http.get<{ data: GroupsResponse }>(`${options.searchBase}/groups`, {
-      params: { q: q(), path: JSON.stringify(path) },
+      params: { ...options.params, q: q(), path: JSON.stringify(path) },
     })
     return data.data.groups.map((group) => {
       const nodePath = [...path, { by: data.data.by, value: group.value }]

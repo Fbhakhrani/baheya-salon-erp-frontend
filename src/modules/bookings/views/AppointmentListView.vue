@@ -14,14 +14,20 @@ import AppointmentPanel from '@/modules/bookings/components/AppointmentPanel.vue
 import BookingTabs from '@/modules/bookings/components/BookingTabs.vue'
 import { statusTone } from '@/modules/bookings/status'
 import { clock } from '@/modules/bookings/time'
-import type { Appointment } from '@/types/api'
+import type { Appointment, VisitKind } from '@/types/api'
 import { useLocalName } from '@/composables/useLocalName'
 
-/** Every booking and walk-in, with the search panel. */
+/** Every booked appointment (Bookings), or every walk-in (Walk-ins), with the search panel. */
+const props = withDefaults(defineProps<{ kind?: VisitKind }>(), { kind: 'booking' })
 const { t, locale } = useI18n()
 const format = useFormat()
 
-const list = useListView<Appointment>({ endpoint: '/appointments', searchBase: '/search/appointments', sort: '-starts_at' })
+const list = useListView<Appointment>({
+  endpoint: '/appointments',
+  searchBase: '/search/appointments',
+  sort: '-starts_at',
+  params: { kind: props.kind },
+})
 const selected = ref<Appointment | null>(null)
 const editing = ref<Appointment | null>(null)
 const dialogOpen = ref(false)
@@ -53,12 +59,16 @@ onMounted(() => void list.init())
 
 <template>
   <div>
-    <PageHeader :title="t('nav.bookings')" />
-    <BookingTabs />
+    <PageHeader :title="t(kind === 'walk_in' ? 'nav.walk_ins' : 'nav.bookings')" />
+    <BookingTabs :kind="kind" />
 
     <AppCard :padded="false">
       <div class="flex flex-wrap items-start gap-3 border-b border-line p-4">
-        <SearchPanel class="min-w-0 flex-1" :search="list.search" :favorite-name="t('bookings.all')" />
+        <SearchPanel
+          class="min-w-0 flex-1"
+          :search="list.search"
+          :favorite-name="t(kind === 'walk_in' ? 'walk_ins.all' : 'bookings.all')"
+        />
         <ListPager v-if="list.meta.value && !list.grouped.value" class="pt-1" :meta="list.meta.value" @change="list.setPage" />
       </div>
       <ListTable

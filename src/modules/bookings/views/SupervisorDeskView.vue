@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { deskPermissions, isPaid, nextStepOf, pendingLines } from '@/modules/bookings/deskRules'
-import { useDocumentVisibility, useIntervalFn } from '@vueuse/core'
+import { useDocumentVisibility, useIntervalFn, useLocalStorage } from '@vueuse/core'
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Package, RefreshCw, Search } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -19,7 +19,7 @@ import MaterialIssueDialog from '@/modules/inventory/components/MaterialIssueDia
 import DeskCancelDialog from '@/modules/bookings/components/DeskCancelDialog.vue'
 import DeskClientDialog from '@/modules/bookings/components/DeskClientDialog.vue'
 import DeskCompensateDialog from '@/modules/bookings/components/DeskCompensateDialog.vue'
-import { useDeskRows, type DeskTab, type SortKey } from '@/modules/bookings/composables/useDeskRows'
+import { useDeskRows, type DeskKind, type DeskTab, type SortKey } from '@/modules/bookings/composables/useDeskRows'
 import DeskServices from '@/modules/bookings/components/DeskServices.vue'
 import DeskStatus from '@/modules/bookings/components/DeskStatus.vue'
 import DeskVisitMenu from '@/modules/bookings/components/DeskVisitMenu.vue'
@@ -92,7 +92,15 @@ function shiftDay(days: number): void {
 // ---------- Rows ----------
 
 const local = useLocalName()
-const { rows, sortKey, sortDir, sortBy, sortIcon, ariaSort, clientName, since, untilStart } = useDeskRows(desk, tab, query, now)
+/** Walk-ins, appointments or both; kept for next time on this device. */
+const kind = useLocalStorage<DeskKind>('desk.kind', 'all')
+const { rows, counts, sortKey, sortDir, sortBy, sortIcon, ariaSort, clientName, since, untilStart } = useDeskRows(
+  desk,
+  tab,
+  query,
+  now,
+  kind,
+)
 const payFirst = computed(() => settings.values?.pay_before_start !== false)
 const materialsFirst = computed(
   () => settings.values?.inventory_issue_materials !== false && settings.values?.materials_before_done !== false,
@@ -271,11 +279,11 @@ const sortOptions = computed(() =>
 )
 
 const tabs = computed(() => [
-  { key: 'to_check_in' as const, label: t('desk.tabs.to_check_in'), n: desk.value?.counts.to_check_in },
-  { key: 'in_service' as const, label: t('desk.tabs.in_service'), n: desk.value?.counts.in_service },
-  { key: 'completed' as const, label: t('desk.tabs.completed'), n: desk.value?.counts.completed },
-  { key: 'cancelled' as const, label: t('desk.tabs.cancelled'), n: desk.value?.counts.cancelled },
-  { key: 'all' as const, label: t('desk.tabs.all'), n: desk.value?.visits.length },
+  { key: 'to_check_in' as const, label: t('desk.tabs.to_check_in'), n: counts.value.to_check_in },
+  { key: 'in_service' as const, label: t('desk.tabs.in_service'), n: counts.value.in_service },
+  { key: 'completed' as const, label: t('desk.tabs.completed'), n: counts.value.completed },
+  { key: 'cancelled' as const, label: t('desk.tabs.cancelled'), n: counts.value.cancelled },
+  { key: 'all' as const, label: t('desk.tabs.all'), n: counts.value.all },
 ])
 </script>
 
@@ -335,6 +343,25 @@ const tabs = computed(() => [
             :class="tab === x.key ? 'bg-white/20 text-white' : 'bg-surface-muted text-muted'"
             >{{ x.n ?? 0 }}</span
           >
+        </button>
+      </div>
+      <div
+        class="flex rounded-lg border border-line bg-surface p-0.5"
+        role="radiogroup"
+        :aria-label="t('desk.kind.label')"
+        data-test="desk-kind"
+      >
+        <button
+          v-for="k in ['all', 'walk_in', 'booking'] as const"
+          :key="k"
+          type="button"
+          role="radio"
+          :aria-checked="kind === k"
+          class="h-9 rounded-md px-3 text-sm whitespace-nowrap"
+          :class="kind === k ? 'bg-primary font-medium text-white' : 'text-ink-soft hover:bg-surface-muted'"
+          @click="kind = k"
+        >
+          {{ t(`desk.kind.${k}`) }}
         </button>
       </div>
       <div class="relative min-w-56 flex-1">
