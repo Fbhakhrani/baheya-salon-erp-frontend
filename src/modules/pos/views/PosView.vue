@@ -217,6 +217,7 @@ async function pay(payments: PaymentRow[], keepChange: boolean): Promise<void> {
       amount: Number(p.amount),
       reference: p.reference || null,
       gift_card_code: p.giftCode ?? null,
+      tabby_payment_id: p.tabby?.status === 'paid' ? p.tabby.id : null,
     })),
   }
   try {
@@ -456,6 +457,9 @@ function printReceipt(): void {
       :total="totals.total"
       :wallet-balance="walletBalance"
       :gift-cards="valueCards"
+      :branch-id="branchId"
+      :client-id="client?.id ?? null"
+      :client-mobile="client?.mobile ?? newClient?.mobile ?? null"
       :saving="saving"
       :error="payError"
       @pay="pay"

@@ -2,6 +2,7 @@ import type { Appointment, BookingOptions } from '@/modules/bookings/types'
 import type { BranchRef } from '@/modules/branches/types'
 import type { StockUnit } from '@/modules/inventory/types'
 import type { ClientPackage, Deal, Package } from '@/modules/offers/types'
+import type { TillTabby } from '@/modules/pos/tabbyApi'
 
 export type PaymentMethod = 'cash' | 'card' | 'bank_transfer' | 'stc_pay' | 'tabby' | 'tamara' | 'amazon' | 'wallet' | 'gift_card'
 
@@ -182,4 +183,7 @@ export interface PaymentRow {
   reference: string
   /** Gift card payments: the card's code. */
   giftCode?: string
+  /** Tabby at the till: the client's mobile the link goes to, and the link once sent. */
+  phone?: string
+  tabby?: TillTabby | null
 }

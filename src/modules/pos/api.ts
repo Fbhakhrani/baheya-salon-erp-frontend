@@ -47,7 +47,13 @@ export interface CheckoutInput {
   draft_id?: string | null
   keep_change?: boolean
   lines: CheckoutLine[]
-  payments: { method: PaymentMethod; amount: number; reference?: string | null; gift_card_code?: string | null }[]
+  payments: {
+    method: PaymentMethod
+    amount: number
+    reference?: string | null
+    gift_card_code?: string | null
+    tabby_payment_id?: string | null
+  }[]
 }
 
 export interface PosDraftRow {

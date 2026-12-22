@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { halalas, sar, total as sumOf } from '@/app/money'
-import { Banknote, CreditCard, Landmark, Smartphone, Trash2, Wallet } from 'lucide-vue-next'
-import { computed, ref, watch, type Component } from 'vue'
+import QRCode from 'qrcode'
+import { Banknote, CheckCircle2, CreditCard, Landmark, Loader2, Smartphone, Trash2, Wallet } from 'lucide-vue-next'
+import { computed, onBeforeUnmount, ref, watch, type Component } from 'vue'
+import { errorMessage, validationErrors } from '@/app/http'
 import { useI18n } from 'vue-i18n'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import { useFormat } from '@/composables/useFormat'
+import { cancelTabby, checkTabby, resendTabby, sendTabby, tabbyReady } from '@/modules/pos/tabbyApi'
 import type { PaymentRow } from '@/modules/pos/types'
 import type { PaymentMethod } from '@/types/api'
 
@@ -22,6 +25,10 @@ const props = defineProps<{
   error: string
   /** Amount gift cards entered in the cart. */
   giftCards?: { code: string; balance: number }[]
+  /** For Tabby: the branch, and the client whose mobile gets the link. */
+  branchId?: string | null
+  clientId?: string | null
+  clientMobile?: string | null
 }>()
 const emit = defineEmits<{ pay: [payments: PaymentRow[], keepChange: boolean] }>()
 
@@ -59,11 +66,98 @@ const problem = computed(() => {
     (r) => r.giftCode && halalas(r.amount) > halalas(props.giftCards?.find((c) => c.code === r.giftCode)?.balance ?? 0),
   )
   if (overCard) return t('gift.card_short', { code: overCard.giftCode })
+  if (tabbyLive.value && rows.value.some((r) => r.method === 'tabby' && Number(r.amount) > 0 && r.tabby?.status !== 'paid')) {
+    return t('pos.tabby.wait_for_payment')
+  }
   return ''
 })
 
+/** Whether this branch's Tabby goes through the system (link to the client's phone). */
+const tabbyLive = ref(false)
+const tabbyBusy = ref<number | null>(null)
+const tabbyError = ref('')
+/** The QR code of an open Tabby link, for the client to scan. */
+const tabbyQr = ref('')
+
+async function showQr(url: string | null): Promise<void> {
+  tabbyQr.value = tabbyQr.value || !url ? '' : await QRCode.toDataURL(url, { margin: 1, width: 220 })
+}
+let poll: ReturnType<typeof setInterval> | null = null
+
+function stopPolling(): void {
+  if (poll) clearInterval(poll)
+  poll = null
+}
+
+function startPolling(): void {
+  if (poll) return
+  poll = setInterval(() => {
+    const waiting = rows.value.filter((r) => r.tabby?.status === 'sent')
+    if (!waiting.length || !open.value) return stopPolling()
+    for (const row of waiting) {
+      checkTabby(row.tabby!.id)
+        .then((now) => (row.tabby = now))
+        .catch(() => undefined) // asked again on the next round
+    }
+  }, 4000)
+}
+onBeforeUnmount(stopPolling)
+
+async function sendLink(row: PaymentRow, index: number): Promise<void> {
+  if (!props.branchId) return
+  tabbyBusy.value = index
+  tabbyError.value = ''
+  try {
+    row.tabby = await sendTabby({
+      branch_id: props.branchId,
+      amount: Number(row.amount),
+      phone: row.phone ?? '',
+      client_id: props.clientId ?? null,
+    })
+    if (row.tabby.status === 'sent') startPolling()
+  } catch (e) {
+    const invalid = validationErrors(e)
+    tabbyError.value = invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong'))
+  } finally {
+    tabbyBusy.value = null
+  }
+}
+
+async function tabbyAction(row: PaymentRow, index: number, action: 'resend' | 'cancel' | 'check'): Promise<void> {
+  if (!row.tabby) return
+  tabbyBusy.value = index
+  tabbyError.value = ''
+  try {
+    row.tabby = await (action === 'resend' ? resendTabby : action === 'cancel' ? cancelTabby : checkTabby)(row.tabby.id)
+    if (row.tabby.status === 'cancelled' || row.tabby.status === 'expired' || row.tabby.status === 'rejected') {
+      if (action === 'cancel') row.tabby = null
+    }
+  } catch (e) {
+    tabbyError.value = errorMessage(e, t('common.something_wrong'))
+  } finally {
+    tabbyBusy.value = null
+  }
+}
+
+function removeRow(i: number): void {
+  const row = rows.value[i]
+  if (row?.tabby?.status === 'sent') void cancelTabby(row.tabby.id).catch(() => undefined)
+  rows.value.splice(i, 1)
+}
+
 watch(open, (value) => {
-  if (!value) return
+  if (!value) {
+    // A link still open stays open: sending again for the same mobile and amount picks it up.
+    stopPolling()
+    return
+  }
+  tabbyError.value = ''
+  tabbyQr.value = ''
+  tabbyLive.value = false
+  if (props.branchId)
+    tabbyReady(props.branchId)
+      .then((r) => (tabbyLive.value = r))
+      .catch(() => undefined)
   rows.value = []
   // Gift cards entered in the cart pay first, then the card terminal takes the rest.
   for (const card of props.giftCards ?? []) addGiftCard(card)
@@ -87,7 +181,13 @@ function addMethod(method: PaymentMethod): void {
   // One row per method: choosing it again adds what is still due to it.
   const existing = rows.value.find((r) => r.method === method)
   if (existing) existing.amount = sar(halalas(existing.amount) + amount)
-  else rows.value.push({ method, amount: sar(amount), reference: '' })
+  else
+    rows.value.push({
+      method,
+      amount: sar(amount),
+      reference: '',
+      ...(method === 'tabby' ? { phone: props.clientMobile ?? '', tabby: null } : {}),
+    })
 }
 
 /** Quick cash amounts: exact, and the next round notes. */
@@ -101,6 +201,7 @@ const quickCash = computed(() => {
 
 function pay(): void {
   if (problem.value) return
+  stopPolling()
   emit(
     'pay',
     rows.value.filter((r) => Number(r.amount) > 0),
@@ -140,11 +241,63 @@ function pay(): void {
               min="0"
               step="0.01"
               dir="ltr"
-              class="h-9 w-28 rounded-lg border border-line px-2 text-sm"
+              class="h-9 w-28 rounded-lg border border-line px-2 text-sm disabled:bg-surface-muted"
+              :disabled="!!row.tabby"
               :aria-label="t('pos.amount')"
             />
+            <template v-if="row.method === 'tabby' && tabbyLive">
+              <input
+                v-if="!row.tabby"
+                v-model="row.phone"
+                type="tel"
+                dir="ltr"
+                class="h-9 w-36 rounded-lg border border-line px-2 text-sm"
+                :placeholder="t('pos.tabby.mobile')"
+                :aria-label="t('pos.tabby.mobile')"
+              />
+              <AppButton
+                v-if="!row.tabby"
+                size="sm"
+                variant="primary"
+                :loading="tabbyBusy === i"
+                :disabled="!row.phone || !(Number(row.amount) > 0)"
+                @click="sendLink(row, i)"
+              >
+                {{ t('pos.tabby.send') }}
+              </AppButton>
+              <span v-else-if="row.tabby.status === 'paid'" class="flex items-center gap-1 text-sm font-medium text-success">
+                <CheckCircle2 class="size-4" /> {{ t('pos.tabby.paid') }}
+              </span>
+              <span v-else-if="row.tabby.status === 'sent'" class="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+                <Loader2 class="size-4 animate-spin" />
+                <span>{{ t('pos.tabby.waiting', { phone: row.tabby.phone }) }}</span>
+                <button v-if="row.tabby.web_url" type="button" class="text-primary hover:underline" @click="showQr(row.tabby.web_url)">
+                  {{ t('pos.tabby.qr') }}
+                </button>
+                <button
+                  type="button"
+                  class="text-primary hover:underline disabled:opacity-50"
+                  :disabled="tabbyBusy === i"
+                  @click="tabbyAction(row, i, 'resend')"
+                >
+                  {{ t('pos.tabby.resend') }}
+                </button>
+                <button
+                  type="button"
+                  class="text-danger hover:underline disabled:opacity-50"
+                  :disabled="tabbyBusy === i"
+                  @click="tabbyAction(row, i, 'cancel')"
+                >
+                  {{ t('pos.tabby.cancel') }}
+                </button>
+              </span>
+              <span v-else class="flex flex-wrap items-center gap-2 text-sm text-danger">
+                {{ row.tabby.message || t(`pos.tabby.status.${row.tabby.status}`) }}
+                <button type="button" class="text-primary hover:underline" @click="row.tabby = null">{{ t('pos.tabby.try_again') }}</button>
+              </span>
+            </template>
             <input
-              v-if="(needsReference(row.method) || row.method === 'card') && !row.giftCode"
+              v-else-if="(needsReference(row.method) || row.method === 'card') && !row.giftCode"
               v-model="row.reference"
               dir="ltr"
               class="h-9 min-w-0 flex-1 rounded-lg border border-line px-2 text-sm"
@@ -155,7 +308,8 @@ function pay(): void {
               type="button"
               class="ms-auto grid size-8 place-items-center rounded-lg text-subtle hover:bg-danger-soft hover:text-danger"
               :aria-label="t('common.delete')"
-              @click="rows.splice(i, 1)"
+              :disabled="row.tabby?.status === 'paid'"
+              @click="removeRow(i)"
             >
               <Trash2 class="size-4" />
             </button>
@@ -205,6 +359,14 @@ function pay(): void {
         <AppCheckbox v-if="change > 0 && walletBalance !== null" v-model="keepChange" class="mt-2" :label="t('pos.keep_change')" />
       </div>
     </div>
+    <div
+      v-if="tabbyQr && rows.some((r) => r.tabby?.status === 'sent')"
+      class="mt-4 flex items-center gap-4 rounded-lg border border-line p-3"
+    >
+      <img :src="tabbyQr" alt="" class="size-40" />
+      <p class="text-sm text-ink-soft">{{ t('pos.tabby.qr_hint') }}</p>
+    </div>
+    <p v-if="tabbyError" class="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{{ tabbyError }}</p>
     <p v-if="problem || error" class="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{{ error || problem }}</p>
 
     <template #footer>
