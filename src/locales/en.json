@@ -2962,7 +2962,35 @@
       "invoice": "Invoice"
     },
     "issue_first": "Issue the materials for {services} before marking it done.",
-    "issue_materials": "Issue materials"
+    "issue_materials": "Issue materials",
+    "book_walk_in": {
+      "menu": "Book her a time",
+      "done": "Booked for {day} at {time}; she has left the queue"
+    },
+    "compensate": {
+      "menu": "Compensate the client",
+      "title": "Compensate the client",
+      "hint": "Tick the services she was not happy with. She gets them again on a voucher, or money in her wallet.",
+      "services": "Services",
+      "no_staff": "No beautician",
+      "how": "Compensation",
+      "voucher": "Voucher for the same services",
+      "voucher_hint": "She comes back and has them again at no charge.",
+      "wallet": "Money in her wallet",
+      "wallet_hint": "Up to {amount}, what she paid for these services.",
+      "wallet_no_client": "Add the client to the visit first (Change client).",
+      "amount": "Amount for her wallet",
+      "amount_hint": "At most {amount}",
+      "reason": "What was she not happy with?",
+      "reason_placeholder": "e.g. uneven colour, chipped polish",
+      "commission_note": "The beautician who did these services will not earn commission on them. If it was already paid in an approved payroll, it is deducted from her next payroll.",
+      "save": "Compensate",
+      "done_voucher": "Voucher {code} issued for the same services",
+      "done_wallet": "{amount} added to her wallet",
+      "payroll_note": "The commission was already paid: it will come off the beautician's next payroll.",
+      "badge": "Compensated {code}",
+      "badge_voucher": "Voucher {code}"
+    }
   },
   "users": {
     "title": "Users",
@@ -3061,6 +3089,7 @@
       "inventory_issue": "Issue materials to staff for the services they do",
       "bookings_view": "View the calendar, bookings and the queue",
       "bookings_manage": "Book, change, check in, start and cancel visits; staff time off",
+      "bookings_compensate": "Compensate a client for a visit: a voucher for the same services or money in her wallet",
       "sales_sell": "Use the POS: take payment and issue invoices",
       "sales_view": "View invoices and credit notes",
       "sales_discount": "Give discounts at the POS",

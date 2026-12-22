@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Building2, CalendarClock, MoreHorizontal, UserRound, UserRoundCog } from 'lucide-vue-next'
+import { Building2, CalendarClock, CalendarPlus, HeartHandshake, MoreHorizontal, UserRound, UserRoundCog } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import AppButton from '@/components/ui/AppButton.vue'
 import { useFloatingMenu } from '@/composables/useFloatingMenu'
@@ -14,6 +14,8 @@ export interface DeskVisitRights {
   client: boolean
   noShow: boolean
   cancel: boolean
+  bookWalkIn: boolean
+  compensate: boolean
 }
 
 /**
@@ -29,6 +31,8 @@ const emit = defineEmits<{
   client: []
   'no-show': []
   cancel: []
+  book: []
+  compensate: []
 }>()
 
 const { t } = useI18n()
@@ -36,10 +40,12 @@ const local = useLocalName()
 const { openId, style, toggle, close } = useFloatingMenu()
 
 function pick(action: 'staff' | 'move' | 'branch', line: DeskLine): void
-function pick(action: 'client' | 'no-show' | 'cancel'): void
+function pick(action: 'client' | 'no-show' | 'cancel' | 'book' | 'compensate'): void
 function pick(action: string, line?: DeskLine): void {
   close()
-  if (action === 'staff') emit('staff', line!)
+  if (action === 'book') emit('book')
+  else if (action === 'compensate') emit('compensate')
+  else if (action === 'staff') emit('staff', line!)
   else if (action === 'move') emit('move', line!)
   else if (action === 'branch') emit('branch', line!)
   else if (action === 'client') emit('client')
@@ -49,7 +55,7 @@ function pick(action: string, line?: DeskLine): void {
 </script>
 
 <template>
-  <div v-if="can.staff || can.move || can.moveBranch || can.client || can.cancel" class="relative">
+  <div v-if="can.staff || can.move || can.moveBranch || can.client || can.cancel || can.bookWalkIn || can.compensate" class="relative">
     <AppButton
       size="sm"
       variant="ghost"
@@ -97,6 +103,16 @@ function pick(action: string, line?: DeskLine): void {
         </template>
         <div v-if="visit.lines.length > 1 && (can.staff || can.move)" class="border-t border-line" />
         <button
+          v-if="can.bookWalkIn"
+          type="button"
+          role="menuitem"
+          data-test="desk-book-walk-in"
+          class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
+          @click="pick('book')"
+        >
+          <CalendarPlus class="size-4 text-muted" />{{ t('desk.book_walk_in.menu') }}
+        </button>
+        <button
           v-if="can.moveBranch"
           type="button"
           role="menuitem"
@@ -113,6 +129,16 @@ function pick(action: string, line?: DeskLine): void {
           @click="pick('client')"
         >
           <UserRound class="size-4 text-muted" />{{ t('desk.change_client') }}
+        </button>
+        <button
+          v-if="can.compensate"
+          type="button"
+          role="menuitem"
+          data-test="desk-compensate"
+          class="flex w-full items-center gap-2 px-3 py-2 text-start hover:bg-surface-muted"
+          @click="pick('compensate')"
+        >
+          <HeartHandshake class="size-4 text-muted" />{{ t('desk.compensate.menu') }}
         </button>
         <button
           v-if="can.noShow"

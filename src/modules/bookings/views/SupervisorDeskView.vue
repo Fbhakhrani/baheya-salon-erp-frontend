@@ -18,6 +18,7 @@ import BranchMoveDialog from '@/modules/bookings/components/BranchMoveDialog.vue
 import MaterialIssueDialog from '@/modules/inventory/components/MaterialIssueDialog.vue'
 import DeskCancelDialog from '@/modules/bookings/components/DeskCancelDialog.vue'
 import DeskClientDialog from '@/modules/bookings/components/DeskClientDialog.vue'
+import DeskCompensateDialog from '@/modules/bookings/components/DeskCompensateDialog.vue'
 import { useDeskRows, type DeskTab, type SortKey } from '@/modules/bookings/composables/useDeskRows'
 import DeskServices from '@/modules/bookings/components/DeskServices.vue'
 import DeskStatus from '@/modules/bookings/components/DeskStatus.vue'
@@ -74,7 +75,10 @@ onMounted(async () => {
 watch([branchId, date], () => void load())
 
 const visibility = useDocumentVisibility()
-const anyDialog = computed(() => staffDialog.value.open || moveDialog.value.open || clientDialog.value.open || branchDialog.value.open)
+const anyDialog = computed(
+  () =>
+    staffDialog.value.open || moveDialog.value.open || clientDialog.value.open || branchDialog.value.open || compensateDialog.value.open,
+)
 useIntervalFn(() => {
   now.value = new Date()
   if (visibility.value === 'visible' && !anyDialog.value && isToday.value) void load()
@@ -109,7 +113,12 @@ function nextStep(v: DeskVisit): { label: string; status?: AppointmentStatus; pa
 
 /** What may be done to a visit from its menu. */
 const can = (v: DeskVisit) =>
-  deskPermissions(v, { canManage: canManage.value, branches: branches.value.length, minutesToStart: untilStart(v.starts_at) })
+  deskPermissions(v, {
+    canManage: canManage.value,
+    branches: branches.value.length,
+    minutesToStart: untilStart(v.starts_at),
+    canCompensate: session.can('bookings.compensate'),
+  })
 
 const issueDialog = ref<{ open: boolean; lineId: string | null }>({ open: false, lineId: null })
 function openIssue(line: DeskLine): void {
@@ -181,11 +190,13 @@ async function checkIn(v: DeskVisit): Promise<void> {
 
 // ---------- Reschedule ----------
 
-const moveDialog = ref<{ open: boolean; visit: DeskVisit | null; line: DeskLine | null; staff: StaffRef[] }>({
+/** Reschedule a booked service, or book a waiting walk-in for a time (mode 'book'). */
+const moveDialog = ref<{ open: boolean; visit: DeskVisit | null; line: DeskLine | null; staff: StaffRef[]; mode: 'move' | 'book' }>({
   open: false,
   visit: null,
   line: null,
   staff: [],
+  mode: 'move',
 })
 const moveService = computed(() => {
   const line = moveDialog.value.line
@@ -193,19 +204,30 @@ const moveService = computed(() => {
   return { ...line.service, duration_minutes: line.duration_minutes, staff_ids: moveDialog.value.staff.map((m) => m.id) }
 })
 /** Opens the day-and-time picker with the staff who do the service at the branch. */
-async function openMove(v: DeskVisit, line: DeskLine): Promise<void> {
+async function openMove(v: DeskVisit, line: DeskLine, mode: 'move' | 'book' = 'move'): Promise<void> {
   if (!branchId.value) return
   try {
     const who = await bookingsApi.availability({ branch_id: branchId.value, date: v.date, service_id: line.service.id, except: v.id })
-    moveDialog.value = { open: true, visit: v, line, staff: who.staff }
+    moveDialog.value = { open: true, visit: v, line, staff: who.staff, mode }
   } catch (e) {
     showError(e)
   }
 }
 async function moved(pick: BookingPick): Promise<void> {
-  const { visit, line } = moveDialog.value
+  const { visit, line, mode } = moveDialog.value
   if (!visit || !line || !pick.booking) return
   try {
+    if (mode === 'book') {
+      // Her first service at the time picked, the others after it.
+      await bookingsApi.bookWalkIn(visit.id, {
+        date: pick.booking.date,
+        start: pick.booking.time,
+        lines: [{ line_id: line.id, staff_member_id: pick.staffId }],
+      })
+      toast.success(t('desk.book_walk_in.done', { day: dayTitle(pick.booking.date, locale.value), time: pick.booking.time }))
+      await load()
+      return
+    }
     await bookingsApi.move(visit.id, { line_id: line.id, date: pick.booking.date, start: pick.booking.time, staff_member_id: pick.staffId })
     toast.success(t('desk.moved', { day: dayTitle(pick.booking.date, locale.value), time: pick.booking.time }))
     await load()
@@ -219,6 +241,11 @@ async function moved(pick: BookingPick): Promise<void> {
 const clientDialog = ref<{ open: boolean; visit: DeskVisit | null }>({ open: false, visit: null })
 function openClient(v: DeskVisit): void {
   clientDialog.value = { open: true, visit: v }
+}
+
+const compensateDialog = ref<{ open: boolean; visit: DeskVisit | null }>({ open: false, visit: null })
+function openCompensate(v: DeskVisit): void {
+  compensateDialog.value = { open: true, visit: v }
 }
 
 const cancelDialog = ref<{ open: boolean; visit: DeskVisit | null }>({ open: false, visit: null })
@@ -471,6 +498,8 @@ const tabs = computed(() => [
                   @client="openClient(v)"
                   @no-show="step(v, 'no_show')"
                   @cancel="openCancel(v)"
+                  @book="openMove(v, v.lines[0]!, 'book')"
+                  @compensate="openCompensate(v)"
                 />
               </div>
             </td>
@@ -523,5 +552,6 @@ const tabs = computed(() => [
 
     <DeskClientDialog v-model:open="clientDialog.open" :visit="clientDialog.visit" @changed="load" @failed="showError" />
     <DeskCancelDialog v-model:open="cancelDialog.open" @confirm="confirmCancel" />
+    <DeskCompensateDialog v-model:open="compensateDialog.open" :visit="compensateDialog.visit" @done="load" />
   </div>
 </template>

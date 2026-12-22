@@ -15,6 +15,7 @@ import type {
   SupervisorDesk,
   TimeOff,
 } from '@/types/api'
+import type { CompensationKind, CompensationResult } from './types'
 
 export interface AppointmentLineInput {
   service_id: string
@@ -146,6 +147,27 @@ export const bookingsApi = {
   },
   async move(id: string, input: { line_id: string; date: string; start: string; staff_member_id?: string | null }): Promise<Appointment> {
     const { data } = await http.post<Appointment>(`/appointments/${id}/move`, input)
+    return data
+  },
+  /** A walk-in waiting in the queue is booked for a day and time instead (her services one after another). */
+  async bookWalkIn(
+    id: string,
+    input: {
+      date: string
+      start: string
+      source?: Exclude<AppointmentSource, 'walk_in'>
+      lines?: { line_id: string; staff_member_id: string | null }[]
+    },
+  ): Promise<Appointment> {
+    const { data } = await http.post<Appointment>(`/appointments/${id}/book`, input)
+    return data
+  },
+  /** The client was not happy: a voucher for the same services, or money in her wallet up to what she paid. */
+  async compensate(
+    id: string,
+    input: { lines: string[]; kind: CompensationKind; amount?: string | null; reason: string },
+  ): Promise<CompensationResult> {
+    const { data } = await http.post<CompensationResult>(`/appointments/${id}/compensate`, input)
     return data
   },
   /** One booked service goes to another branch, at a day, time and staff member there. */

@@ -21,6 +21,21 @@ export interface DeskLine extends AppointmentLine {
   invoice: { id: string; code: string; invoice_line_id: string; refunded: boolean } | null
   /** none: the service uses no recorded materials (or issuing is off). */
   materials: 'none' | 'pending' | 'issued'
+  /** The client was compensated for it: a voucher for the same service, or wallet money. */
+  compensation?: { code: string; kind: CompensationKind; amount: string; voucher: string | null } | null
+}
+
+export type CompensationKind = 'voucher' | 'wallet'
+
+export interface CompensationResult {
+  id: string
+  code: string
+  kind: CompensationKind
+  amount: string
+  voucher: { id: string; code: string; expires_on: string | null } | null
+  commission_removed: string
+  /** Services whose commission was already paid, now deducted from a later payroll. */
+  deducted_from_payroll: number
 }
 
 export interface DeskVisit extends Omit<Appointment, 'lines'> {

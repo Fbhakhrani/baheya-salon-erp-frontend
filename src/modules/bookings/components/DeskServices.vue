@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Heart, Package, PackageCheck, UserRound } from 'lucide-vue-next'
+import { Heart, HeartHandshake, Package, PackageCheck, UserRound } from 'lucide-vue-next'
 import { useI18n } from 'vue-i18n'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import { useLocalName } from '@/composables/useLocalName'
@@ -49,6 +49,14 @@ const materialTone = { none: 'neutral', pending: 'warning', issued: 'success' } 
           <component :is="line.materials === 'issued' ? PackageCheck : Package" class="me-1 inline size-3" />{{
             t(`desk.materials.${line.materials}`)
           }}
+        </AppBadge>
+        <AppBadge
+          v-if="line.compensation"
+          tone="info"
+          data-test="desk-compensated"
+          :title="line.compensation.voucher ? t('desk.compensate.badge_voucher', { code: line.compensation.voucher }) : undefined"
+        >
+          <HeartHandshake class="me-1 inline size-3" />{{ t('desk.compensate.badge', { code: line.compensation.code }) }}
         </AppBadge>
       </span>
     </div>

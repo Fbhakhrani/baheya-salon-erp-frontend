@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deskPermissions, nextStepOf, pendingLines } from '@/modules/bookings/deskRules'
+import { compensableLines, deskPermissions, nextStepOf, pendingLines } from '@/modules/bookings/deskRules'
 import type { DeskVisit } from '@/modules/bookings/types'
 
 const visit = (over: Omit<Partial<DeskVisit>, 'lines'> & { lines?: object[] } = {}): DeskVisit =>
@@ -74,5 +74,37 @@ describe('what the desk may do to a visit', () => {
     expect(deskPermissions(visit(), { ...ctx, branches: 1 }).moveBranch).toBe(false)
     expect(deskPermissions(visit({ source: 'walk_in' }), ctx).moveBranch).toBe(false)
     expect(deskPermissions(visit({ status: 'arrived' }), ctx).moveBranch).toBe(false)
+  })
+})
+
+describe('booking a walk-in and compensating', () => {
+  const ctx = { canManage: true, branches: 2, minutesToStart: 30 }
+
+  it('books a walk-in for a time only while she waits in the queue', () => {
+    expect(deskPermissions(visit({ source: 'walk_in', status: 'waiting' }), ctx).bookWalkIn).toBe(true)
+    expect(deskPermissions(visit({ source: 'walk_in', status: 'in_service' }), ctx).bookWalkIn).toBe(false)
+    expect(deskPermissions(visit({ source: 'front_desk', status: 'booked' }), ctx).bookWalkIn).toBe(false)
+    expect(deskPermissions(visit({ source: 'walk_in', status: 'waiting' }), { ...ctx, canManage: false }).bookWalkIn).toBe(false)
+  })
+
+  it('compensates a started or finished visit with a paid service not refunded or compensated yet', () => {
+    const paid = { staff: { id: 's1' }, materials: 'none', invoice: { id: 'i1', refunded: false }, compensation: null }
+    const done = (lines: object[], status: DeskVisit['status'] = 'completed') => visit({ status, invoice_id: 'i1', lines })
+    const can = { ...ctx, canCompensate: true }
+
+    expect(deskPermissions(done([paid]), can).compensate).toBe(true)
+    expect(deskPermissions(done([paid], 'in_service'), can).compensate).toBe(true)
+    expect(deskPermissions(done([paid], 'booked'), can).compensate).toBe(false)
+    expect(deskPermissions(done([paid]), ctx).compensate).toBe(false)
+    expect(deskPermissions(done([{ ...paid, invoice: null }]), can).compensate).toBe(false)
+    expect(deskPermissions(done([{ ...paid, invoice: { id: 'i1', refunded: true } }]), can).compensate).toBe(false)
+    expect(
+      deskPermissions(done([{ ...paid, compensation: { code: 'CMP-00001', kind: 'voucher', amount: '115.00', voucher: 'X' } }]), can)
+        .compensate,
+    ).toBe(false)
+
+    // Of two services, only the one not compensated yet is offered.
+    const two = done([paid, { ...paid, compensation: { code: 'CMP-00001', kind: 'wallet', amount: '20.00', voucher: null } }])
+    expect(compensableLines(two)).toHaveLength(1)
   })
 })

@@ -33,9 +33,17 @@ export function nextStepOf(v: DeskVisit, rules: { payFirst: boolean; materialsFi
   return null
 }
 
+/** Services of a visit the client can still be compensated for: paid, not refunded, not compensated yet. */
+export function compensableLines(v: DeskVisit): DeskLine[] {
+  return v.lines.filter((l) => l.invoice && !l.invoice.refunded && !l.compensation)
+}
+
 /** What may be done to a visit from its menu, for someone who manages bookings. */
-export function deskPermissions(v: DeskVisit, context: { canManage: boolean; branches: number; minutesToStart: number }) {
-  const { canManage, branches, minutesToStart } = context
+export function deskPermissions(
+  v: DeskVisit,
+  context: { canManage: boolean; branches: number; minutesToStart: number; canCompensate?: boolean },
+) {
+  const { canManage, branches, minutesToStart, canCompensate = false } = context
   const unpaidOpen = canManage && !isPaid(v)
   return {
     staff: canManage && OPEN.includes(v.status),
@@ -44,5 +52,9 @@ export function deskPermissions(v: DeskVisit, context: { canManage: boolean; bra
     client: canManage && !['completed', 'cancelled', 'no_show'].includes(v.status),
     cancel: unpaidOpen && OPEN.includes(v.status),
     noShow: unpaidOpen && ['booked', 'confirmed'].includes(v.status) && minutesToStart < 0,
+    // A walk-in still waiting in the queue can be booked for a time instead.
+    bookWalkIn: canManage && v.source === 'walk_in' && v.status === 'waiting',
+    // A client not happy with a visit that started or is done.
+    compensate: canCompensate && ['in_service', 'completed'].includes(v.status) && compensableLines(v).length > 0,
   }
 }
