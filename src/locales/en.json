@@ -1107,21 +1107,22 @@
     },
     "cart_discount_hint": "Not on offers, deals, packages or vouchers: only plain items take it.",
     "tabby": {
-      "mobile": "Client's mobile",
+      "mobile": "Customer's Tabby mobile",
       "send": "Send Tabby link",
       "paid": "Paid with Tabby",
-      "waiting": "Link sent to {phone} · waiting for the client to pay",
+      "waiting": "Link sent to {phone}. When she has paid on her phone, press Confirm payment.",
       "resend": "Resend",
       "cancel": "Cancel link",
       "try_again": "Try again",
-      "wait_for_payment": "Waiting for the client to pay with Tabby.",
       "status": {
         "rejected": "Tabby declined the payment.",
         "expired": "The link expired.",
         "cancelled": "The link was cancelled."
       },
       "qr": "QR code",
-      "qr_hint": "The client can scan this to pay with Tabby on her phone."
+      "qr_hint": "The client can scan this to pay with Tabby on her phone.",
+      "send_first": "Enter the customer's Tabby mobile and send the link.",
+      "not_paid_yet": "The customer has not completed the Tabby payment yet. Ask her to finish it on her phone, then press Confirm payment again."
     }
   },
   "gift": {

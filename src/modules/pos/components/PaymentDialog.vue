@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { halalas, sar, total as sumOf } from '@/app/money'
 import QRCode from 'qrcode'
-import { Banknote, CheckCircle2, CreditCard, Landmark, Loader2, Smartphone, Trash2, Wallet } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, ref, watch, type Component } from 'vue'
+import { Banknote, CheckCircle2, CreditCard, Landmark, Smartphone, Trash2, Wallet } from 'lucide-vue-next'
+import { computed, ref, watch, type Component } from 'vue'
 import { errorMessage, validationErrors } from '@/app/http'
 import { useI18n } from 'vue-i18n'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -66,8 +66,11 @@ const problem = computed(() => {
     (r) => r.giftCode && halalas(r.amount) > halalas(props.giftCards?.find((c) => c.code === r.giftCode)?.balance ?? 0),
   )
   if (overCard) return t('gift.card_short', { code: overCard.giftCode })
-  if (tabbyLive.value && rows.value.some((r) => r.method === 'tabby' && Number(r.amount) > 0 && r.tabby?.status !== 'paid')) {
-    return t('pos.tabby.wait_for_payment')
+  if (
+    tabbyLive.value &&
+    rows.value.some((r) => r.method === 'tabby' && Number(r.amount) > 0 && !['sent', 'paid'].includes(r.tabby?.status ?? ''))
+  ) {
+    return t('pos.tabby.send_first')
   }
   return ''
 })
@@ -82,26 +85,6 @@ const tabbyQr = ref('')
 async function showQr(url: string | null): Promise<void> {
   tabbyQr.value = tabbyQr.value || !url ? '' : await QRCode.toDataURL(url, { margin: 1, width: 220 })
 }
-let poll: ReturnType<typeof setInterval> | null = null
-
-function stopPolling(): void {
-  if (poll) clearInterval(poll)
-  poll = null
-}
-
-function startPolling(): void {
-  if (poll) return
-  poll = setInterval(() => {
-    const waiting = rows.value.filter((r) => r.tabby?.status === 'sent')
-    if (!waiting.length || !open.value) return stopPolling()
-    for (const row of waiting) {
-      checkTabby(row.tabby!.id)
-        .then((now) => (row.tabby = now))
-        .catch(() => undefined) // asked again on the next round
-    }
-  }, 4000)
-}
-onBeforeUnmount(stopPolling)
 
 async function sendLink(row: PaymentRow, index: number): Promise<void> {
   if (!props.branchId) return
@@ -114,7 +97,6 @@ async function sendLink(row: PaymentRow, index: number): Promise<void> {
       phone: row.phone ?? '',
       client_id: props.clientId ?? null,
     })
-    if (row.tabby.status === 'sent') startPolling()
   } catch (e) {
     const invalid = validationErrors(e)
     tabbyError.value = invalid ? (Object.values(invalid.errors)[0]?.[0] ?? invalid.message) : errorMessage(e, t('common.something_wrong'))
@@ -148,7 +130,6 @@ function removeRow(i: number): void {
 watch(open, (value) => {
   if (!value) {
     // A link still open stays open: sending again for the same mobile and amount picks it up.
-    stopPolling()
     return
   }
   tabbyError.value = ''
@@ -186,7 +167,7 @@ function addMethod(method: PaymentMethod): void {
       method,
       amount: sar(amount),
       reference: '',
-      ...(method === 'tabby' ? { phone: props.clientMobile ?? '', tabby: null } : {}),
+      ...(method === 'tabby' ? { phone: '', tabby: null } : {}),
     })
 }
 
@@ -199,9 +180,35 @@ const quickCash = computed(() => {
     .slice(0, 4)
 })
 
-function pay(): void {
+const confirming = ref(false)
+
+/**
+ * Confirm payment: a Tabby link still open is checked with Tabby first. The sale goes
+ * through only once the client has completed the payment on her phone.
+ */
+async function pay(): Promise<void> {
   if (problem.value) return
-  stopPolling()
+  const open = rows.value.filter((r) => r.method === 'tabby' && r.tabby?.status === 'sent')
+  if (open.length) {
+    confirming.value = true
+    tabbyError.value = ''
+    try {
+      for (const row of open) row.tabby = await checkTabby(row.tabby!.id)
+    } catch (e) {
+      tabbyError.value = errorMessage(e, t('common.something_wrong'))
+      return
+    } finally {
+      confirming.value = false
+    }
+    const notPaid = open.find((r) => r.tabby?.status !== 'paid')
+    if (notPaid) {
+      tabbyError.value =
+        notPaid.tabby?.status === 'sent'
+          ? t('pos.tabby.not_paid_yet')
+          : (notPaid.tabby?.message ?? t(`pos.tabby.status.${notPaid.tabby?.status}`))
+      return
+    }
+  }
   emit(
     'pay',
     rows.value.filter((r) => Number(r.amount) > 0),
@@ -269,7 +276,7 @@ function pay(): void {
                 <CheckCircle2 class="size-4" /> {{ t('pos.tabby.paid') }}
               </span>
               <span v-else-if="row.tabby.status === 'sent'" class="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
-                <Loader2 class="size-4 animate-spin" />
+                <Smartphone class="size-4 text-muted" />
                 <span>{{ t('pos.tabby.waiting', { phone: row.tabby.phone }) }}</span>
                 <button v-if="row.tabby.web_url" type="button" class="text-primary hover:underline" @click="showQr(row.tabby.web_url)">
                   {{ t('pos.tabby.qr') }}
@@ -371,7 +378,9 @@ function pay(): void {
 
     <template #footer>
       <AppButton @click="open = false">{{ t('common.cancel') }}</AppButton>
-      <AppButton variant="primary" size="lg" :loading="saving" :disabled="!!problem" @click="pay">{{ t('pos.confirm_payment') }}</AppButton>
+      <AppButton variant="primary" size="lg" :loading="saving || confirming" :disabled="!!problem" @click="pay">{{
+        t('pos.confirm_payment')
+      }}</AppButton>
     </template>
   </AppDialog>
 </template>
