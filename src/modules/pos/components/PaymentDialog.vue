@@ -157,10 +157,10 @@ watch(open, (value) => {
       .then((r) => (tabbyLive.value = r))
       .catch(() => undefined)
   rows.value = []
-  // Gift cards entered in the cart pay first, then the card terminal takes the rest.
+  // Gift cards entered in the cart pay first, then cash takes the rest.
   for (const card of props.giftCards ?? []) addGiftCard(card)
   const rest = left()
-  if (rest > 0 || !rows.value.length) rows.value.push({ method: 'card', amount: sar(Math.max(0, rest)), reference: '' })
+  if (rest > 0 || !rows.value.length) rows.value.push({ method: 'cash', amount: sar(Math.max(0, rest)), reference: '' })
   keepChange.value = false
   if (props.branchId) void restoreTabby(props.branchId, props.draftId ?? null)
 })
@@ -195,7 +195,7 @@ async function restoreTabby(branchId: string, draftId: string | null): Promise<v
   rows.value = rows.value.filter((r) => r.giftCode)
   rows.value.push({ method: 'tabby', amount: Number(found.amount), reference: '', phone: found.phone, tabby: found })
   const rest = left()
-  if (rest > 0) rows.value.push({ method: 'card', amount: sar(rest), reference: '' })
+  if (rest > 0) rows.value.push({ method: 'cash', amount: sar(rest), reference: '' })
 }
 
 /**
