@@ -458,6 +458,7 @@ function printReceipt(): void {
       :wallet-balance="walletBalance"
       :gift-cards="valueCards"
       :branch-id="branchId"
+      :draft-id="draftId"
       :client-id="client?.id ?? null"
       :client-mobile="client?.mobile ?? newClient?.mobile ?? null"
       :saving="saving"

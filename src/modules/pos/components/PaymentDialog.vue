@@ -9,7 +9,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import { useFormat } from '@/composables/useFormat'
-import { cancelTabby, checkTabby, resendTabby, sendTabby, tabbyReady } from '@/modules/pos/tabbyApi'
+import { cancelTabby, checkTabby, resendTabby, sendTabby, tabbyForSale, tabbyReady } from '@/modules/pos/tabbyApi'
 import type { PaymentRow } from '@/modules/pos/types'
 import type { PaymentMethod } from '@/types/api'
 
@@ -29,6 +29,8 @@ const props = defineProps<{
   branchId?: string | null
   clientId?: string | null
   clientMobile?: string | null
+  /** The sale's own id (kept while it waits in Unfinished): its Tabby link is found again by it. */
+  draftId?: string | null
 }>()
 const emit = defineEmits<{ pay: [payments: PaymentRow[], keepChange: boolean] }>()
 
@@ -145,7 +147,19 @@ watch(open, (value) => {
   const rest = left()
   if (rest > 0 || !rows.value.length) rows.value.push({ method: 'card', amount: sar(Math.max(0, rest)), reference: '' })
   keepChange.value = false
+  if (props.branchId && props.draftId) void restoreTabby(props.branchId, props.draftId)
 })
+
+/** A sale reopened from Unfinished gets back the Tabby link sent for it, and whether she has paid. */
+async function restoreTabby(branchId: string, draftId: string): Promise<void> {
+  const found = await tabbyForSale(draftId, branchId).catch(() => null)
+  if (!found || !open.value || rows.value.some((r) => r.tabby)) return
+  tabbyLive.value = true
+  rows.value = rows.value.filter((r) => r.giftCode)
+  rows.value.push({ method: 'tabby', amount: Number(found.amount), reference: '', phone: found.phone, tabby: found })
+  const rest = left()
+  if (rest > 0) rows.value.push({ method: 'card', amount: sar(rest), reference: '' })
+}
 
 function addGiftCard(card: { code: string; balance: number }): void {
   if (rows.value.some((r) => r.giftCode === card.code)) return

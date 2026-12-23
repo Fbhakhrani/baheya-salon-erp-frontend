@@ -24,7 +24,13 @@ export async function tabbyReady(branchId: string): Promise<boolean> {
   return ready.get(branchId)!
 }
 
-export async function sendTabby(body: { branch_id: string; amount: number; phone: string; client_id?: string | null }): Promise<TillTabby> {
+export async function sendTabby(body: {
+  branch_id: string
+  amount: number
+  phone: string
+  client_id?: string | null
+  draft_id?: string | null
+}): Promise<TillTabby> {
   const { data } = await http.post<{ data: TillTabby }>('/pos/tabby', body)
   return data.data
 }
@@ -41,5 +47,11 @@ export async function resendTabby(id: string): Promise<TillTabby> {
 
 export async function cancelTabby(id: string): Promise<TillTabby> {
   const { data } = await http.post<{ data: TillTabby }>(`/pos/tabby/${id}/cancel`)
+  return data.data
+}
+
+/** The Tabby link already sent for this sale (open or paid), when it is reopened from Unfinished. */
+export async function tabbyForSale(draftId: string, branchId: string): Promise<TillTabby | null> {
+  const { data } = await http.get<{ data: TillTabby | null }>(`/pos/tabby/sale/${draftId}`, { params: { branch_id: branchId } })
   return data.data
 }
