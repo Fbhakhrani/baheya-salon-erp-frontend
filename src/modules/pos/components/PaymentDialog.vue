@@ -161,7 +161,7 @@ watch(open, (value) => {
   const rest = left()
   if (rest > 0 || !rows.value.length) rows.value.push({ method: 'card', amount: sar(Math.max(0, rest)), reference: '' })
   keepChange.value = false
-  if (props.branchId && props.draftId) void restoreTabby(props.branchId, props.draftId)
+  if (props.branchId) void restoreTabby(props.branchId, props.draftId ?? null)
 })
 
 /** Tabby links already sent at this branch for the amount on the Tabby row, not used on a sale yet. */
@@ -186,14 +186,30 @@ function useLink(row: PaymentRow, link: TillTabby): void {
 }
 
 /** A sale reopened from Unfinished gets back the Tabby link sent for it, and whether she has paid. */
-async function restoreTabby(branchId: string, draftId: string): Promise<void> {
-  const found = await tabbyForSale(draftId, branchId).catch(() => null)
-  if (!found || !open.value || rows.value.some((r) => r.tabby)) return
+async function restoreTabby(branchId: string, draftId: string | null): Promise<void> {
+  const found = draftId ? await tabbyForSale(draftId, branchId).catch(() => null) : null
+  if (!found) return openOnTabby(branchId)
+  if (!open.value || rows.value.some((r) => r.tabby)) return
   tabbyLive.value = true
   rows.value = rows.value.filter((r) => r.giftCode)
   rows.value.push({ method: 'tabby', amount: Number(found.amount), reference: '', phone: found.phone, tabby: found })
   const rest = left()
   if (rest > 0) rows.value.push({ method: 'card', amount: sar(rest), reference: '' })
+}
+
+/**
+ * A Tabby link already sent for this amount and not paid into a sale yet: the window opens on
+ * Tabby, with the link listed to pick, instead of the usual method.
+ */
+async function openOnTabby(branchId: string): Promise<void> {
+  if (!(await tabbyReady(branchId).catch(() => false))) return
+  const gifts = rows.value.filter((r) => r.giftCode)
+  const toPay = sar(Math.max(0, halalas(props.total) - sumOf(gifts.map((r) => r.amount))))
+  if (!(toPay > 0)) return
+  const links = await openTabbyLinks(branchId, toPay).catch(() => [])
+  if (!links.length || !open.value || rows.value.some((r) => r.method === 'tabby')) return
+  tabbyLive.value = true
+  rows.value = [...gifts, { method: 'tabby', amount: toPay, reference: '', phone: '', tabby: null }]
 }
 
 function addGiftCard(card: { code: string; balance: number }): void {
