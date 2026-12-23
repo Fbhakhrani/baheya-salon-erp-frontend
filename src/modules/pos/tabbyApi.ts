@@ -55,3 +55,9 @@ export async function tabbyForSale(draftId: string, branchId: string): Promise<T
   const { data } = await http.get<{ data: TillTabby | null }>(`/pos/tabby/sale/${draftId}`, { params: { branch_id: branchId } })
   return data.data
 }
+
+/** Links already sent at the branch for this amount, open or paid and not used on a sale yet. */
+export async function openTabbyLinks(branchId: string, amount: number): Promise<TillTabby[]> {
+  const { data } = await http.get<{ data: TillTabby[] }>('/pos/tabby/open', { params: { branch_id: branchId, amount } })
+  return data.data
+}

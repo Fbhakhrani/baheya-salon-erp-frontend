@@ -9,7 +9,16 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import { useFormat } from '@/composables/useFormat'
-import { cancelTabby, checkTabby, resendTabby, sendTabby, tabbyForSale, tabbyReady } from '@/modules/pos/tabbyApi'
+import {
+  cancelTabby,
+  checkTabby,
+  openTabbyLinks,
+  resendTabby,
+  sendTabby,
+  tabbyForSale,
+  tabbyReady,
+  type TillTabby,
+} from '@/modules/pos/tabbyApi'
 import type { PaymentRow } from '@/modules/pos/types'
 import type { PaymentMethod } from '@/types/api'
 
@@ -155,6 +164,27 @@ watch(open, (value) => {
   if (props.branchId && props.draftId) void restoreTabby(props.branchId, props.draftId)
 })
 
+/** Tabby links already sent at this branch for the amount on the Tabby row, not used on a sale yet. */
+const openLinks = ref<TillTabby[]>([])
+const tabbyRowAmount = computed(() => {
+  const row = rows.value.find((r) => r.method === 'tabby' && !r.tabby)
+  return row ? Number(row.amount) : 0
+})
+watch([tabbyRowAmount, tabbyLive], async ([amount, live]) => {
+  openLinks.value = []
+  if (!live || !(amount > 0) || !props.branchId) return
+  const found = await openTabbyLinks(props.branchId, amount).catch(() => [])
+  if (tabbyRowAmount.value === amount) openLinks.value = found
+})
+
+/** The cashier picks a link already sent: its status shows, and she can resend it or confirm it. */
+function useLink(row: PaymentRow, link: TillTabby): void {
+  row.tabby = link
+  row.phone = link.phone
+  row.amount = Number(link.amount)
+  tabbyError.value = ''
+}
+
 /** A sale reopened from Unfinished gets back the Tabby link sent for it, and whether she has paid. */
 async function restoreTabby(branchId: string, draftId: string): Promise<void> {
   const found = await tabbyForSale(draftId, branchId).catch(() => null)
@@ -246,7 +276,9 @@ async function pay(): Promise<void> {
             v-for="m in methods"
             :key="m.method"
             type="button"
-            class="flex h-14 flex-col items-center justify-center gap-1 rounded-lg border border-line bg-surface text-xs font-medium text-ink hover:border-primary disabled:opacity-40"
+            class="flex h-14 flex-col items-center justify-center gap-1 rounded-lg border bg-surface text-xs font-medium text-ink hover:border-primary disabled:opacity-40"
+            :class="rows.some((r) => r.method === m.method) ? 'border-2 border-ink' : 'border-line'"
+            :aria-pressed="rows.some((r) => r.method === m.method)"
             :disabled="m.method === 'wallet' && !walletBalance"
             @click="addMethod(m.method)"
           >
@@ -290,6 +322,14 @@ async function pay(): Promise<void> {
                   </AppButton>
                 </div>
                 <p class="text-xs text-muted">{{ t('pos.tabby.send_hint') }}</p>
+                <div v-if="openLinks.length" class="mt-1 grid gap-1.5 rounded-lg bg-surface-muted p-2">
+                  <p class="text-xs font-medium text-ink-soft">{{ t('pos.tabby.already_sent', { amount: format.money(row.amount) }) }}</p>
+                  <div v-for="link in openLinks" :key="link.id" class="flex items-center justify-between gap-2 text-sm">
+                    <span dir="ltr" class="font-mono">{{ link.phone }}</span>
+                    <span :class="link.status === 'paid' ? 'text-success' : 'text-muted'">{{ t(`pos.tabby.link_${link.status}`) }}</span>
+                    <AppButton size="sm" @click="useLink(row, link)">{{ t('pos.tabby.use_link') }}</AppButton>
+                  </div>
+                </div>
               </form>
               <span v-else-if="row.tabby.status === 'paid'" class="flex items-center gap-1 text-sm font-medium text-success">
                 <CheckCircle2 class="size-4" /> {{ t('pos.tabby.paid') }}
