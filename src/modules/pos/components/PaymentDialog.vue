@@ -112,6 +112,7 @@ async function sendLink(row: PaymentRow, index: number): Promise<void> {
       amount: Number(row.amount),
       phone: row.phone ?? '',
       client_id: props.clientId ?? null,
+      draft_id: props.draftId ?? null,
     })
   } catch (e) {
     const invalid = validationErrors(e)
