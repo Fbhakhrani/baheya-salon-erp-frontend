@@ -1122,7 +1122,9 @@
       "qr": "QR code",
       "qr_hint": "The client can scan this to pay with Tabby on her phone.",
       "send_first": "Enter the customer's Tabby mobile and send the link.",
-      "not_paid_yet": "The customer has not completed the Tabby payment yet. Ask her to finish it on her phone, then press Confirm payment again."
+      "not_paid_yet": "The customer has not completed the Tabby payment yet. Ask her to finish it on her phone, then press Confirm payment again.",
+      "send_hint": "Tabby texts the customer a payment link. When she has paid on her phone, press Confirm payment.",
+      "waiting_total": "Tabby · not paid yet"
     }
   },
   "gift": {

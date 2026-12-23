@@ -56,6 +56,11 @@ const due = computed(() => halalas(props.total))
 const paid = computed(() => sar(sumOf(rows.value.map((r) => r.amount))))
 const remaining = computed(() => sar(Math.max(0, due.value - halalas(paid.value))))
 const change = computed(() => sar(Math.max(0, halalas(paid.value) - due.value)))
+/** Tabby the customer has not paid yet: not money in hand until Tabby confirms it. */
+const tabbyWaiting = computed(() =>
+  tabbyLive.value ? sar(sumOf(rows.value.filter((r) => r.method === 'tabby' && r.tabby?.status !== 'paid').map((r) => r.amount))) : 0,
+)
+const paidNow = computed(() => sar(Math.max(0, halalas(paid.value) - halalas(tabbyWaiting.value))))
 const cash = computed(() => sar(sumOf(rows.value.filter((r) => r.method === 'cash').map((r) => r.amount))))
 /** What is still due, in halalas (negative when overpaid). */
 const left = () => due.value - halalas(paid.value)
@@ -266,26 +271,26 @@ async function pay(): Promise<void> {
               :disabled="!!row.tabby"
               :aria-label="t('pos.amount')"
             />
-            <template v-if="row.method === 'tabby' && tabbyLive">
-              <input
-                v-if="!row.tabby"
-                v-model="row.phone"
-                type="tel"
-                dir="ltr"
-                class="h-9 w-36 rounded-lg border border-line px-2 text-sm"
-                :placeholder="t('pos.tabby.mobile')"
-                :aria-label="t('pos.tabby.mobile')"
-              />
-              <AppButton
-                v-if="!row.tabby"
-                size="sm"
-                variant="primary"
-                :loading="tabbyBusy === i"
-                :disabled="!row.phone || !(Number(row.amount) > 0)"
-                @click="sendLink(row, i)"
-              >
-                {{ t('pos.tabby.send') }}
-              </AppButton>
+            <div v-if="row.method === 'tabby' && tabbyLive" class="order-last basis-full border-t border-line pt-2">
+              <form v-if="!row.tabby" class="grid gap-1.5" @submit.prevent="sendLink(row, i)">
+                <label :for="`tabby-mobile-${i}`" class="text-xs font-medium text-ink-soft">{{ t('pos.tabby.mobile') }}</label>
+                <div class="flex gap-2">
+                  <input
+                    :id="`tabby-mobile-${i}`"
+                    v-model="row.phone"
+                    type="tel"
+                    inputmode="tel"
+                    dir="ltr"
+                    autocomplete="off"
+                    class="h-10 min-w-0 flex-1 rounded-lg border border-line px-3 text-sm"
+                    placeholder="05XXXXXXXX"
+                  />
+                  <AppButton type="submit" variant="primary" :loading="tabbyBusy === i" :disabled="!row.phone || !(Number(row.amount) > 0)">
+                    {{ t('pos.tabby.send') }}
+                  </AppButton>
+                </div>
+                <p class="text-xs text-muted">{{ t('pos.tabby.send_hint') }}</p>
+              </form>
               <span v-else-if="row.tabby.status === 'paid'" class="flex items-center gap-1 text-sm font-medium text-success">
                 <CheckCircle2 class="size-4" /> {{ t('pos.tabby.paid') }}
               </span>
@@ -316,7 +321,7 @@ async function pay(): Promise<void> {
                 {{ row.tabby.message || t(`pos.tabby.status.${row.tabby.status}`) }}
                 <button type="button" class="text-primary hover:underline" @click="row.tabby = null">{{ t('pos.tabby.try_again') }}</button>
               </span>
-            </template>
+            </div>
             <input
               v-else-if="(needsReference(row.method) || row.method === 'card') && !row.giftCode"
               v-model="row.reference"
@@ -369,7 +374,10 @@ async function pay(): Promise<void> {
           <span class="text-muted">{{ t('pos.total') }}</span><span class="text-lg font-bold">{{ format.money(total) }}</span>
         </div>
         <div class="flex justify-between">
-          <span class="text-muted">{{ t('pos.paid') }}</span><span>{{ format.money(paid) }}</span>
+          <span class="text-muted">{{ t('pos.paid') }}</span><span>{{ format.money(paidNow) }}</span>
+        </div>
+        <div v-if="tabbyWaiting > 0" class="flex justify-between text-warning">
+          <span>{{ t('pos.tabby.waiting_total') }}</span><span class="font-semibold">{{ format.money(tabbyWaiting) }}</span>
         </div>
         <div v-if="remaining > 0" class="flex justify-between text-danger">
           <span>{{ t('pos.remaining') }}</span><span class="font-semibold">{{ format.money(remaining) }}</span>
@@ -388,7 +396,13 @@ async function pay(): Promise<void> {
       <p class="text-sm text-ink-soft">{{ t('pos.tabby.qr_hint') }}</p>
     </div>
     <p v-if="tabbyError" class="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{{ tabbyError }}</p>
-    <p v-if="problem || error" class="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger" role="alert">{{ error || problem }}</p>
+    <p
+      v-if="(problem && problem !== t('pos.tabby.send_first')) || error"
+      class="mt-4 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
+      role="alert"
+    >
+      {{ error || problem }}
+    </p>
 
     <template #footer>
       <AppButton @click="open = false">{{ t('common.cancel') }}</AppButton>
