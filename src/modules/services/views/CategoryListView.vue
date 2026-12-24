@@ -23,7 +23,7 @@ const session = useSession()
 const canEdit = session.can('services.manage')
 
 const categories = ref<ServiceCategory[] | null>(null)
-/** The company's departments (kept in HR); a category's department sets its seats for bookings. */
+/** Service departments: a category's department sets its seats for bookings and its cost center. */
 const departments = ref<ServiceDepartment[]>([])
 const local = useLocalName()
 /** The table's order, by a column heading. */
@@ -155,7 +155,9 @@ async function remove(category: ServiceCategory): Promise<void> {
                   @change="update(category, { department_id: ($event.target as HTMLSelectElement).value || null })"
                 >
                   <option value="">—</option>
-                  <option v-for="d in departments" :key="d.id" :value="d.id">{{ local(d) }}</option>
+                  <option v-for="d in departments.filter((x) => x.is_active || x.id === category.department_id)" :key="d.id" :value="d.id">
+                    {{ local(d) }}
+                  </option>
                 </select>
               </td>
               <td class="px-4 py-2 text-muted">

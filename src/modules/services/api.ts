@@ -82,6 +82,17 @@ export const servicesApi = {
     const { data } = await http.get<{ data: ServiceDepartment[] }>('/service-departments')
     return data.data
   },
+  async createDepartment(input: { name_en: string; name_ar: string | null }): Promise<ServiceDepartment> {
+    const { data } = await http.post<{ data: ServiceDepartment }>('/service-departments', input)
+    return data.data
+  },
+  async updateDepartment(id: string, input: Partial<ServiceDepartment>): Promise<ServiceDepartment> {
+    const { data } = await http.patch<{ data: ServiceDepartment }>(`/service-departments/${id}`, input)
+    return data.data
+  },
+  async removeDepartment(id: string): Promise<void> {
+    await http.delete(`/service-departments/${id}`)
+  },
   /** Seats per branch; null removes a branch's limit. */
   async saveSeats(departmentId: string, seats: Record<string, number | null>): Promise<Record<string, number>> {
     const { data } = await http.put<{ data: Record<string, number> }>(`/service-departments/${departmentId}/seats`, { seats })

@@ -3803,14 +3803,12 @@
     "override_question": "Book it anyway? Write the reason (it is kept with the booking).",
     "saved": "Seats saved",
     "departments_title": "Departments & seats",
-    "departments_subtitle": "How many clients each department serves at once at each branch. A booking needs a free seat; walk-ins are never stopped.",
+    "departments_subtitle": "Service departments and how many clients each serves at once at each branch. A booking needs a free seat; walk-ins are never stopped. Put each service category in a department on Categories.",
     "board": "Seats",
     "department": "Department",
     "seats_at": "Seats at {branch}",
     "no_limit": "No limit",
-    "none_yet": "No department has service categories or seats yet. Put each service category in a department, then set its seats.",
-    "hide_other": "Hide departments that do not serve clients",
-    "show_other": "Show the other departments ({count})",
+    "none_yet": "No service departments yet. Add one (Hair style, Moroccan bath, Mani-Pedi…), set its seats, then put service categories in it.",
     "full": "Full",
     "full_hint": "The department has no seat left at this time. Only a branch manager can book it, with a reason.",
     "set_seats": "Set seats",
@@ -3825,7 +3823,9 @@
     "legend_almost": "Almost full",
     "legend_full": "Full",
     "legend_over": "Over capacity (manager)",
-    "overrides": "Booked over capacity"
+    "overrides": "Booked over capacity",
+    "add_department": "Add department",
+    "confirm_delete": "Delete the department {name}? Its {count} categories will have no department, and bookings for them no seat limit."
   },
   "cost_centers": {
     "subtitle": "Cost centers for journal lines. Each department is one; service income is tagged with its department on its own.",
@@ -3833,8 +3833,8 @@
     "code": "Code",
     "none_own": "None yet. Add one such as Marketing or Administration.",
     "add": "Add cost center",
-    "departments": "Departments",
-    "departments_hint": "Kept in step with the departments in HR: rename or switch them off there. You can give each a code here.",
+    "departments": "Service departments",
+    "departments_hint": "Kept in step with Services › Departments & seats: rename or switch them off there. You can give each a code here.",
     "off": "Switched off",
     "confirm_delete": "Delete the cost center {name}?",
     "all": "All cost centers"

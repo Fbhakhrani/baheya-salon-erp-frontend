@@ -77,11 +77,13 @@ export interface Service {
   created_at: string
 }
 
-/** A department (kept in HR) with its service categories and its seats at each branch. */
+/** A service department (apart from HR's) with its service categories and its seats at each branch. */
 export interface ServiceDepartment {
   id: string
   name_en: string
   name_ar: string | null
+  sort_order: number
+  is_active: boolean
   /** branch id => seats; a branch not listed has no limit */
   seats: Record<string, number>
   category_ids: string[]
