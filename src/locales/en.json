@@ -3840,7 +3840,7 @@
     "all": "All cost centers"
   },
   "branch_settlements": {
-    "subtitle": "Services paid at one branch and given at another, and the bank transfers that settle them",
+    "subtitle": "Services paid at one branch and given at another: their income, materials and commission move; the invoice and its VAT stay. What is owed is the income less the materials.",
     "recorded": "Settlement {code} recorded",
     "cancel_confirm": "Cancel settlement {code}? Its services become open again and the entry is reversed.",
     "cancelled_done": "Settlement {code} cancelled",
@@ -3875,6 +3875,9 @@
     "dialog_hint": "Make the transfer of {amount} from {from} to {to} in the bank portal, then record it here.",
     "dialog_zero": "What the two branches owe each other cancels out. Recording clears these services without a transfer.",
     "from_bank": "Paid from ({branch})",
-    "to_bank": "Received in ({branch})"
+    "to_bank": "Received in ({branch})",
+    "materials": "Materials",
+    "commission": "Commission",
+    "owed": "Owed"
   }
 }
