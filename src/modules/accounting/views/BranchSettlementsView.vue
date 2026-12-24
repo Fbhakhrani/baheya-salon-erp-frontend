@@ -19,9 +19,9 @@ import { accountingApi, type BranchBalance, type BranchMove, type BranchSettleme
 import { fieldErrors, today, useBooks } from '../shared'
 
 /**
- * Services paid at one branch and given at another. When a moved service is done, its income,
- * materials and staff commission move to the branch that gave it; only the invoice and its VAT
- * stay. The selling branch owes the other the income less the materials it gave from its stock. Accounting ticks the
+ * Services paid at one branch and given at another. When a moved service is done, its income and
+ * staff commission move to the branch that gave it (its materials are issued there); only the
+ * invoice and its VAT stay. The selling branch owes the other the income before VAT. Accounting ticks the
  * services between two branches, makes the bank transfer in the bank portal for what is owed
  * after netting both ways, and records it here: the books follow.
  */
@@ -82,7 +82,7 @@ const pair = computed(() => {
   const ids = [...new Set(chosen.flatMap((m) => [m.from_branch_id, m.to_branch_id]))]
   if (ids.length !== 2) return { valid: false as const }
   const [a, b] = ids as [string, string]
-  const owes = (from: string) => chosen.filter((m) => m.from_branch_id === from).reduce((s, m) => s + Number(m.owed), 0)
+  const owes = (from: string) => chosen.filter((m) => m.from_branch_id === from).reduce((s, m) => s + Number(m.amount), 0)
   const net = owes(a) - owes(b)
   return {
     valid: true as const,
@@ -265,9 +265,7 @@ async function cancel(s: BranchSettlement): Promise<void> {
               <th class="px-4 py-3 text-start font-medium">{{ t('branch_settlements.given_at') }}</th>
               <th class="px-4 py-3 text-start font-medium">{{ t('branch_settlements.invoice') }}</th>
               <th class="px-4 py-3 text-end font-medium">{{ t('branch_settlements.income') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('branch_settlements.materials') }}</th>
               <th class="px-4 py-3 text-end font-medium">{{ t('branch_settlements.commission') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('branch_settlements.owed') }}</th>
               <th v-if="tab === 'settled'" class="px-4 py-3 text-start font-medium">{{ t('branch_settlements.settlement') }}</th>
             </tr>
           </thead>
@@ -294,13 +292,11 @@ async function cancel(s: BranchSettlement): Promise<void> {
               <td class="px-4 py-2.5">{{ branchName(m.to_branch_id) }}</td>
               <td class="px-4 py-2.5 font-mono text-xs">{{ m.invoice_code }}</td>
               <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(m.amount) }}</td>
-              <td class="px-4 py-2.5 text-end text-ink-soft tabular-nums">{{ amount(m.cost, true) }}</td>
               <td class="px-4 py-2.5 text-end text-ink-soft tabular-nums">{{ amount(m.commission, true) }}</td>
-              <td class="px-4 py-2.5 text-end font-medium tabular-nums">{{ amount(m.owed) }}</td>
               <td v-if="tab === 'settled'" class="px-4 py-2.5 font-mono text-xs">{{ m.settlement_code }}</td>
             </tr>
             <tr v-if="!loading && !moves.length">
-              <td colspan="12" class="px-4 py-10 text-center text-ink-soft">
+              <td colspan="10" class="px-4 py-10 text-center text-ink-soft">
                 {{ t(tab === 'open' ? 'branch_settlements.empty_open' : 'branch_settlements.empty') }}
               </td>
             </tr>

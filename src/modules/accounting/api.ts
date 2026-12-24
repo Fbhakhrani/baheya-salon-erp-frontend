@@ -342,13 +342,9 @@ export interface CostCenter {
 export interface BranchMove {
   id: string
   date: string
-  /** Income before VAT */
+  /** Income before VAT: what the selling branch owes (it keeps and pays the VAT) */
   amount: string
-  /** Materials the sale counted, from the selling branch's stock */
-  cost: string
   commission: string
-  /** What the selling branch owes: the income less the materials */
-  owed: string
   from_branch_id: string
   to_branch_id: string
   settlement_id: string | null
