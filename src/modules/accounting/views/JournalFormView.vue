@@ -13,18 +13,21 @@ import { useToast } from '@/composables/useToast'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import AccountingTabs from '../components/AccountingTabs.vue'
 import AccountSelect from '../components/AccountSelect.vue'
-import { accountingApi, type Account } from '../api'
+import { accountingApi, type Account, type CostCenter } from '../api'
 import { fieldErrors, today, useBooks } from '../shared'
 
-/** A journal entry entered by hand: an adjustment, or the opening balances. */
+/**
+ * A journal entry entered by hand: an adjustment, or the opening balances. Each line may carry a
+ * cost center; in a company-wide entry (no branch) each line can also say which branch it is for.
+ */
 const { t } = useI18n()
 const toast = useToast()
 const router = useRouter()
 const { local, amount } = useBooks()
 const { branches, load: loadBranches } = useBookingBranch()
 
-type Line = { account_id: string | null; memo: string; debit: string; credit: string }
-const blank = (): Line => ({ account_id: null, memo: '', debit: '', credit: '' })
+type Line = { account_id: string | null; memo: string; debit: string; credit: string; branch_id: string; cost_center_id: string }
+const blank = (): Line => ({ account_id: null, memo: '', debit: '', credit: '', branch_id: '', cost_center_id: '' })
 const form = reactive<{ date: string; kind: 'manual' | 'opening'; branch_id: string; reference: string; memo: string; lines: Line[] }>({
   date: today(),
   kind: 'manual',
@@ -34,13 +37,18 @@ const form = reactive<{ date: string; kind: 'manual' | 'opening'; branch_id: str
   lines: [blank(), blank()],
 })
 const accounts = ref<Account[]>([])
+const costCenters = ref<CostCenter[]>([])
+const companyWide = computed(() => form.branch_id === '')
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 
 onMounted(async () => {
   void loadBranches()
   try {
-    accounts.value = await accountingApi.accounts()
+    ;[accounts.value, costCenters.value] = await Promise.all([
+      accountingApi.accounts(),
+      accountingApi.costCenters().then((list) => list.filter((c) => c.is_active)),
+    ])
   } catch (error) {
     toast.error(errorMessage(error, t('common.something_wrong')))
   }
@@ -89,6 +97,8 @@ async function save(): Promise<void> {
         debit: Number(l.debit) || 0,
         credit: Number(l.credit) || 0,
         memo: l.memo || null,
+        branch_id: companyWide.value ? l.branch_id || null : null,
+        cost_center_id: l.cost_center_id || null,
       })),
     })
     toast.success(t('accounting.journals.saved', { code: entry.code }))
@@ -139,6 +149,8 @@ async function save(): Promise<void> {
               <tr>
                 <th class="px-4 py-3 text-start font-medium" style="min-width: 16rem">{{ t('accounting.account') }}</th>
                 <th class="px-4 py-3 text-start font-medium">{{ t('accounting.journals.memo') }}</th>
+                <th v-if="companyWide" class="w-44 px-4 py-3 text-start font-medium">{{ t('accounting.branch') }}</th>
+                <th class="w-44 px-4 py-3 text-start font-medium">{{ t('accounting.cost_center') }}</th>
                 <th class="w-36 px-4 py-3 text-end font-medium">{{ t('accounting.debit') }}</th>
                 <th class="w-36 px-4 py-3 text-end font-medium">{{ t('accounting.credit') }}</th>
                 <th class="w-10" />
@@ -148,6 +160,28 @@ async function save(): Promise<void> {
               <tr v-for="(line, i) in form.lines" :key="i">
                 <td class="px-4 py-2"><AccountSelect v-model="line.account_id" :accounts="accounts" /></td>
                 <td class="px-4 py-2"><input v-model="line.memo" class="h-10 w-full rounded-lg border border-line bg-surface px-3" /></td>
+                <td v-if="companyWide" class="px-4 py-2">
+                  <select
+                    v-model="line.branch_id"
+                    class="h-10 w-full rounded-lg border border-line bg-surface px-2"
+                    :aria-label="t('accounting.branch')"
+                  >
+                    <option value="">{{ t('accounting.no_branch') }}</option>
+                    <option v-for="b in branches" :key="b.id" :value="b.id">{{ local(b.name_en, b.name_ar) }}</option>
+                  </select>
+                </td>
+                <td class="px-4 py-2">
+                  <select
+                    v-model="line.cost_center_id"
+                    class="h-10 w-full rounded-lg border border-line bg-surface px-2"
+                    :aria-label="t('accounting.cost_center')"
+                  >
+                    <option value="">—</option>
+                    <option v-for="c in costCenters" :key="c.id" :value="c.id">
+                      {{ c.code ? `${c.code} · ` : '' }}{{ local(c.name_en, c.name_ar) }}
+                    </option>
+                  </select>
+                </td>
                 <td class="px-4 py-2">
                   <input
                     v-model="line.debit"
@@ -189,13 +223,13 @@ async function save(): Promise<void> {
                 <td class="px-4 py-3">
                   <AppButton size="sm" :icon="Plus" @click="form.lines.push(blank())">{{ t('accounting.add_line') }}</AppButton>
                 </td>
-                <td class="px-4 py-3 text-end font-semibold">{{ t('accounting.total') }}</td>
+                <td :colspan="companyWide ? 3 : 2" class="px-4 py-3 text-end font-semibold">{{ t('accounting.total') }}</td>
                 <td class="px-4 py-3 text-end font-semibold tabular-nums">{{ amount(totals.debit) }}</td>
                 <td class="px-4 py-3 text-end font-semibold tabular-nums">{{ amount(totals.credit) }}</td>
                 <td />
               </tr>
               <tr v-if="difference !== 0">
-                <td colspan="5" class="px-4 pb-3 text-end text-sm text-warning">
+                <td :colspan="companyWide ? 7 : 6" class="px-4 pb-3 text-end text-sm text-warning">
                   {{ t('accounting.journals.difference', { amount: amount(Math.abs(difference)) }) }}
                 </td>
               </tr>

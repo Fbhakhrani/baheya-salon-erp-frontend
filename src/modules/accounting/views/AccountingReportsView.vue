@@ -27,6 +27,7 @@ import {
   type ProfitLoss,
   type TrialBalance,
   type VatReturn,
+  type CostCenter,
 } from '../api'
 import { iso, monthStart, today, useBooks } from '../shared'
 
@@ -48,12 +49,14 @@ const state = reactive({
   to: String(q.to ?? today()),
   date: String(q.date ?? today()),
   branch_id: String(q.branch_id ?? ''),
+  cost_center_id: String(q.cost_center_id ?? ''),
   account_id: (q.account_id as string | undefined) ?? null,
   compare: q.compare === '1',
   page: Number(q.page ?? 1),
 })
 
 const accounts = ref<Account[]>([])
+const costCenters = ref<CostCenter[]>([])
 const loading = ref(false)
 const tb = ref<TrialBalance | null>(null)
 const ledger = ref<LedgerReport | null>(null)
@@ -63,7 +66,7 @@ const vat = ref<VatReturn | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
-  const period = { from: state.from, to: state.to, branch_id: state.branch_id }
+  const period = { from: state.from, to: state.to, branch_id: state.branch_id, cost_center_id: state.cost_center_id }
   try {
     if (state.report === 'tb') tb.value = await accountingApi.trialBalance(period)
     if (state.report === 'pl') pl.value = await accountingApi.profitLoss({ ...period, compare: state.compare ? 1 : undefined })
@@ -87,6 +90,7 @@ watch(
     if (state.report === 'bs') query.date = state.date
     else Object.assign(query, { from: state.from, to: state.to })
     if (state.branch_id) query.branch_id = state.branch_id
+    if (state.cost_center_id && ['pl', 'tb', 'ledger'].includes(state.report)) query.cost_center_id = state.cost_center_id
     if (state.report === 'ledger' && state.account_id) query.account_id = state.account_id
     if (state.report === 'ledger' && state.page > 1) query.page = String(state.page)
     if (state.report === 'pl' && state.compare) query.compare = '1'
@@ -97,6 +101,10 @@ watch(
 )
 onMounted(async () => {
   void loadBranches()
+  void accountingApi
+    .costCenters()
+    .then((list) => (costCenters.value = list))
+    .catch(() => undefined)
   void load()
   accounts.value = await accountingApi.accounts().catch(() => [])
 })
@@ -217,6 +225,13 @@ function downloadCsv(): void {
           <select v-model="state.branch_id" class="h-10 rounded-lg border border-line bg-surface px-3">
             <option value="">{{ t('reports.all_branches') }}</option>
             <option v-for="b in branches" :key="b.id" :value="b.id">{{ local(b.name_en, b.name_ar) }}</option>
+          </select>
+        </label>
+        <label v-if="['pl', 'tb', 'ledger'].includes(state.report) && costCenters.length" class="grid gap-1">
+          <span class="text-xs text-ink-soft">{{ t('accounting.cost_center') }}</span>
+          <select v-model="state.cost_center_id" class="h-10 rounded-lg border border-line bg-surface px-3">
+            <option value="">{{ t('cost_centers.all') }}</option>
+            <option v-for="c in costCenters" :key="c.id" :value="c.id">{{ local(c.name_en, c.name_ar) }}</option>
           </select>
         </label>
         <label v-if="state.report === 'ledger'" class="grid gap-1" style="min-width: 18rem">

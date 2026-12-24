@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSession } from '@/modules/auth/session'
 import { Heart, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -35,6 +36,7 @@ const props = defineProps<{
 const emit = defineEmits<{ saved: [appointment: Appointment] }>()
 
 const { t } = useI18n()
+const session = useSession()
 const toast = useToast()
 const format = useFormat()
 
@@ -178,9 +180,14 @@ const timeline = computed(() => {
 const hhmm = (minutes: number | null) =>
   minutes === null ? '' : `${String(Math.floor(minutes / 60) % 24).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 
-function timeOptions(line: LineDraft, index: number): { value: string | null; label: string }[] {
+function timeOptions(line: LineDraft, index: number): { value: string | null; label: string; disabled?: boolean }[] {
   const free = line.slots.filter((slot) => !line.staff_member_id || slot.staff_ids.includes(line.staff_member_id))
-  const list: { value: string | null; label: string }[] = free.map((slot) => ({ value: slot.time, label: slot.time }))
+  // A full department: shown, and only a manager (asked for a reason on saving) can book it.
+  const list: { value: string | null; label: string; disabled?: boolean }[] = free.map((slot) => ({
+    value: slot.time,
+    label: slot.full ? `${slot.time} · ${t('capacity.full')}` : slot.time,
+    disabled: slot.full && !session.can('bookings.over_capacity'),
+  }))
   if (line.start && !list.some((o) => o.value === line.start)) {
     const known = line.service_id && !line.loading
     list.unshift({ value: line.start, label: known ? `${line.start} · ${t('bookings.not_free')}` : line.start })
@@ -375,7 +382,7 @@ const lineError = (index: number, field: string) => errors.value[`lines.${index}
                     v-for="option in timeOptions(line, index)"
                     :key="String(option.value)"
                     :value="option.value"
-                    :disabled="index === 0 && option.value === null"
+                    :disabled="(index === 0 && option.value === null) || option.disabled"
                   >
                     {{ option.label }}
                   </option>

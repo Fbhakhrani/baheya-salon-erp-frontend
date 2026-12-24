@@ -75,6 +75,8 @@ const sources = [
   'bill_payment',
   'money_transfer',
   'compensation',
+  'branch_move',
+  'branch_settlement',
 ]
 </script>
 

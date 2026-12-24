@@ -35,6 +35,7 @@ export interface ServiceCostRow {
 
 export interface ServiceCategory {
   id: string
+  department_id?: string | null
   name_en: string
   name_ar: string | null
   sort_order: number
@@ -74,4 +75,14 @@ export interface Service {
   branches?: ServiceBranch[]
   branches_count?: number
   created_at: string
+}
+
+/** A department (kept in HR) with its service categories and its seats at each branch. */
+export interface ServiceDepartment {
+  id: string
+  name_en: string
+  name_ar: string | null
+  /** branch id => seats; a branch not listed has no limit */
+  seats: Record<string, number>
+  category_ids: string[]
 }

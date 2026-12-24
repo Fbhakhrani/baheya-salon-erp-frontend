@@ -59,6 +59,10 @@ export interface JournalLine {
   party_id: string | null
   party_name: { en: string; ar: string } | null
   account: { id: string; code: string; name_en: string; name_ar: string | null; type: AccountType }
+  branch_id: string | null
+  branch: Named | null
+  cost_center_id: string | null
+  cost_center: (Named & { code: string | null }) | null
 }
 
 export interface JournalDetail extends JournalEntry {
@@ -323,6 +327,63 @@ export interface MoneyTransferInput {
   notes: string | null
 }
 
+/** A cost center: a department (named in HR) or one accounting adds. */
+export interface CostCenter {
+  id: string
+  code: string | null
+  name_en: string
+  name_ar: string | null
+  department_id: string | null
+  is_active: boolean
+  used?: boolean
+}
+
+/** A service paid at one branch and given at another. */
+export interface BranchMove {
+  id: string
+  date: string
+  amount: string
+  from_branch_id: string
+  to_branch_id: string
+  settlement_id: string | null
+  settlement_code: string | null
+  invoice_id: string
+  invoice_code: string
+  appointment_id: string
+  appointment_code: string
+  service_en: string
+  service_ar: string | null
+  client: string
+}
+
+/** What two branches owe each other on the open moves, netted. */
+export interface BranchBalance {
+  branch_a: string
+  branch_b: string
+  a_owes: string
+  b_owes: string
+  count: number
+  payer: string
+  payee: string
+  net: string
+}
+
+export interface BranchSettlement {
+  id: string
+  code: string
+  date: string
+  from_branch_id: string
+  to_branch_id: string
+  from_account_id: string
+  to_account_id: string
+  amount: string
+  reference: string | null
+  notes: string | null
+  status: 'posted' | 'cancelled'
+  created_by_name?: string | null
+  moves?: number
+}
+
 export const accountingApi = {
   overview: () => http.get<Overview>('/accounting/overview').then((r) => r.data),
   settings: () => http.get<{ lock_date: string | null; start_date: string | null }>('/accounting/settings').then((r) => r.data),
@@ -343,7 +404,14 @@ export const accountingApi = {
     branch_id?: string | null
     reference?: string | null
     memo?: string | null
-    lines: { account_id: string; debit?: number; credit?: number; memo?: string | null }[]
+    lines: {
+      account_id: string
+      debit?: number
+      credit?: number
+      memo?: string | null
+      branch_id?: string | null
+      cost_center_id?: string | null
+    }[]
   }) => http.post<JournalDetail>('/accounting/journals', data).then((r) => r.data),
   reverseJournal: (id: string, data: { date?: string | null; memo?: string | null }) =>
     http.post<JournalDetail>(`/accounting/journals/${id}/reverse`, data).then((r) => r.data),
@@ -373,4 +441,29 @@ export const accountingApi = {
   profitLoss: (query: Query) => http.get<ProfitLoss>('/accounting/reports/profit-loss', { params: clean(query) }).then((r) => r.data),
   balanceSheet: (query: Query) => http.get<BalanceSheet>('/accounting/reports/balance-sheet', { params: clean(query) }).then((r) => r.data),
   vatReturn: (query: Query) => http.get<VatReturn>('/accounting/reports/vat-return', { params: clean(query) }).then((r) => r.data),
+
+  costCenters: () => http.get<{ data: CostCenter[] }>('/accounting/cost-centers').then((r) => r.data.data),
+  createCostCenter: (data: Partial<CostCenter>) =>
+    http.post<{ data: CostCenter }>('/accounting/cost-centers', data).then((r) => r.data.data),
+  updateCostCenter: (id: string, data: Partial<CostCenter>) =>
+    http.patch<{ data: CostCenter }>(`/accounting/cost-centers/${id}`, data).then((r) => r.data.data),
+  deleteCostCenter: (id: string) => http.delete(`/accounting/cost-centers/${id}`),
+
+  branchMoves: (query: Query) =>
+    http
+      .get<{ data: BranchMove[]; summary: BranchBalance[]; branches: Named[] }>('/accounting/branch-settlements/moves', {
+        params: clean(query),
+      })
+      .then((r) => r.data),
+  branchSettlements: () => http.get<{ data: BranchSettlement[] }>('/accounting/branch-settlements').then((r) => r.data.data),
+  settleBranches: (data: {
+    move_ids: string[]
+    date: string
+    from_account_id: string | null
+    to_account_id: string | null
+    reference: string | null
+    notes: string | null
+  }) => http.post<{ data: BranchSettlement }>('/accounting/branch-settlements', data).then((r) => r.data.data),
+  cancelBranchSettlement: (id: string) =>
+    http.post<{ data: BranchSettlement }>(`/accounting/branch-settlements/${id}/cancel`).then((r) => r.data.data),
 }

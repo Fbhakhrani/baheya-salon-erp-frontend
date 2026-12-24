@@ -38,6 +38,13 @@ async function load(): Promise<void> {
 }
 watch(() => props.id, load, { immediate: true })
 
+/** A branch per line when the entry is company-wide or its lines are of different branches; cost centers when any line has one. */
+const showBranch = computed(() => {
+  const lines = entry.value?.lines ?? []
+  return lines.some((l) => l.branch_id) && (!entry.value?.branch || lines.some((l) => l.branch_id !== lines[0]?.branch_id))
+})
+const showCenter = computed(() => (entry.value?.lines ?? []).some((l) => l.cost_center_id))
+
 const totals = computed(() => ({
   debit: (entry.value?.lines ?? []).reduce((s, l) => s + Number(l.debit), 0),
   credit: (entry.value?.lines ?? []).reduce((s, l) => s + Number(l.credit), 0),
@@ -134,6 +141,8 @@ const ledgerLink = (accountId: string) => ({
                 <th class="px-4 py-3 text-start font-medium">{{ t('accounting.account') }}</th>
                 <th class="px-4 py-3 text-start font-medium">{{ t('accounting.journals.memo') }}</th>
                 <th class="px-4 py-3 text-start font-medium">{{ t('accounting.journals.party') }}</th>
+                <th v-if="showBranch" class="px-4 py-3 text-start font-medium">{{ t('accounting.branch') }}</th>
+                <th v-if="showCenter" class="px-4 py-3 text-start font-medium">{{ t('accounting.cost_center') }}</th>
                 <th class="px-4 py-3 text-end font-medium">{{ t('accounting.debit') }}</th>
                 <th class="px-4 py-3 text-end font-medium">{{ t('accounting.credit') }}</th>
               </tr>
@@ -148,13 +157,17 @@ const ledgerLink = (accountId: string) => ({
                 </td>
                 <td class="px-4 py-2.5 text-ink-soft">{{ l.memo || '' }}</td>
                 <td class="px-4 py-2.5">{{ l.party_name ? local(l.party_name.en, l.party_name.ar) : '' }}</td>
+                <td v-if="showBranch" class="px-4 py-2.5">{{ l.branch ? local(l.branch.name_en, l.branch.name_ar) : '' }}</td>
+                <td v-if="showCenter" class="px-4 py-2.5">
+                  {{ l.cost_center ? local(l.cost_center.name_en, l.cost_center.name_ar) : '' }}
+                </td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(l.debit, true) }}</td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(l.credit, true) }}</td>
               </tr>
             </tbody>
             <tfoot class="border-t-2 border-line font-semibold">
               <tr>
-                <td colspan="3" class="px-4 py-3">{{ t('accounting.total') }}</td>
+                <td :colspan="3 + (showBranch ? 1 : 0) + (showCenter ? 1 : 0)" class="px-4 py-3">{{ t('accounting.total') }}</td>
                 <td class="px-4 py-3 text-end tabular-nums">{{ amount(totals.debit) }}</td>
                 <td class="px-4 py-3 text-end tabular-nums">{{ amount(totals.credit) }}</td>
               </tr>

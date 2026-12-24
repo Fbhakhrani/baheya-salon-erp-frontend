@@ -7,6 +7,7 @@ import type {
   CommissionType,
   Service,
   ServiceCategory,
+  ServiceDepartment,
   ServiceGender,
 } from '@/types/api'
 
@@ -27,7 +28,7 @@ export interface ServiceInput {
   branches: { branch_id: string; price: string | null }[]
 }
 
-export type CategoryInput = Pick<ServiceCategory, 'name_en' | 'name_ar' | 'sort_order' | 'is_active'>
+export type CategoryInput = Pick<ServiceCategory, 'name_en' | 'name_ar' | 'sort_order' | 'is_active'> & { department_id?: string | null }
 
 export const servicesApi = {
   async get(id: string): Promise<Service> {
@@ -76,6 +77,15 @@ export const servicesApi = {
   },
   async removeCategory(id: string): Promise<void> {
     await http.delete(`/service-categories/${id}`)
+  },
+  async departments(): Promise<ServiceDepartment[]> {
+    const { data } = await http.get<{ data: ServiceDepartment[] }>('/service-departments')
+    return data.data
+  },
+  /** Seats per branch; null removes a branch's limit. */
+  async saveSeats(departmentId: string, seats: Record<string, number | null>): Promise<Record<string, number>> {
+    const { data } = await http.put<{ data: Record<string, number> }>(`/service-departments/${departmentId}/seats`, { seats })
+    return data.data
   },
   async branches(): Promise<Branch[]> {
     const { data } = await http.get<{ data: Branch[] }>('/branches')

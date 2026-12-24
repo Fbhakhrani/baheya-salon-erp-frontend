@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useSession } from '@/modules/auth/session'
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Search, UserRound } from 'lucide-vue-next'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -46,6 +47,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:open': [boolean]; pick: [BookingPick] }>()
 
 const { t, locale } = useI18n()
+const session = useSession()
 const local = useLocalName()
 
 type Step = 'staff' | 'date' | 'time' | 'slotStaff'
@@ -477,12 +479,18 @@ const stepTitle = computed(
             :key="s.time"
             type="button"
             dir="ltr"
-            class="h-10 rounded-lg border border-line text-sm hover:border-primary hover:bg-primary-soft"
-            :class="slot?.time === s.time ? 'border-primary bg-primary text-white' : ''"
-            :title="order === 'time_first' ? t('pos.booking.free_staff', { n: s.staff_ids.length }) : undefined"
+            class="h-10 rounded-lg border border-line text-sm hover:border-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-40"
+            :class="[
+              slot?.time === s.time ? 'border-primary bg-primary text-white' : '',
+              s.full && slot?.time !== s.time ? 'border-dashed text-muted' : '',
+            ]"
+            :title="
+              s.full ? t('capacity.full_hint') : order === 'time_first' ? t('pos.booking.free_staff', { n: s.staff_ids.length }) : undefined
+            "
+            :disabled="s.full && !session.can('bookings.over_capacity')"
             @click="chooseTime(s)"
           >
-            {{ s.time }}
+            {{ s.time }}<span v-if="s.full" class="ms-1 text-[10px]">{{ t('capacity.full') }}</span>
           </button>
         </div>
         <p v-else class="py-6 text-center text-sm text-muted">{{ t('pos.booking.no_times') }}</p>

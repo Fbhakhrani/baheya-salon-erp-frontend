@@ -21,6 +21,12 @@ export const servicesRoutes: RouteRecordRaw[] = [
     meta: { permission: 'services.view', title: 'categories.title', section: 'nav.services' },
   },
   {
+    path: 'services/departments',
+    name: 'services.departments',
+    component: () => import('@/modules/services/views/ServiceDepartmentsView.vue'),
+    meta: { permission: 'services.view', title: 'capacity.departments_title', section: 'nav.services' },
+  },
+  {
     path: 'services/:id',
     name: 'services.edit',
     component: () => import('@/modules/services/views/ServiceFormView.vue'),

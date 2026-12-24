@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { VisitKind } from '@/modules/bookings/types'
 
-/** Sections of Bookings (calendar, queue, all bookings) or of Walk-ins (queue, all walk-ins), under the page header. */
+/** Sections of Bookings (calendar, queue, all bookings, seats) or of Walk-ins (queue, all walk-ins), under the page header. */
 const props = withDefaults(defineProps<{ kind?: VisitKind }>(), { kind: 'booking' })
 
 const { t } = useI18n()
@@ -18,6 +18,7 @@ const tabs = computed(() =>
         { name: 'bookings.calendar', label: 'bookings.calendar' },
         { name: 'bookings.queue', label: 'bookings.queue' },
         { name: 'bookings.list', label: 'bookings.all' },
+        { name: 'bookings.capacity', label: 'capacity.board' },
       ],
 )
 </script>

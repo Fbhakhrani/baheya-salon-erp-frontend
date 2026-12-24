@@ -6,6 +6,7 @@ import type {
   Availability,
   BookingDays,
   BookingOptions,
+  CapacityBoard,
   Branch,
   CalendarDay,
   CalendarRange,
@@ -62,6 +63,10 @@ export const bookingsApi = {
       optionsCache.set(branchId, request)
     }
     return optionsCache.get(branchId)!
+  },
+  async capacity(branchId: string, date: string): Promise<CapacityBoard> {
+    const { data } = await http.get<{ data: CapacityBoard }>('/bookings/capacity', { params: { branch_id: branchId, date } })
+    return data.data
   },
   async availability(params: {
     branch_id: string

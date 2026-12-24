@@ -1,6 +1,7 @@
-import axios, { AxiosError } from 'axios'
+import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { ref } from 'vue'
-import { currentLocale } from '@/app/i18n'
+import { currentLocale, i18n } from '@/app/i18n'
+import { ask } from '@/composables/useAsk'
 
 /**
  * The single HTTP client. Authentication uses the Laravel session cookie (Sanctum SPA mode):
@@ -50,12 +51,30 @@ http.interceptors.response.use(
     if (!['get', 'head', 'options'].includes(method) && !response.config.url?.startsWith('/chatter')) writes.value++
     return response
   },
-  (error: AxiosError) => {
+  async (error: AxiosError) => {
     if (error.response?.status === 401) onUnauthorized()
     if (error.response?.status === 419) csrfReady = null
+    const retried = await overCapacity(error)
+    if (retried) return retried
     return Promise.reject(error)
   },
 )
+
+/**
+ * A booking whose department has no seat left: someone allowed to (a branch manager) is asked
+ * for a reason and the same request goes again with it. Works for every booking screen.
+ */
+async function overCapacity(error: AxiosError) {
+  const data = error.response?.data as { errors?: Record<string, string[]> } | undefined
+  const config = error.config as (InternalAxiosRequestConfig & { overCapacity?: boolean }) | undefined
+  if (error.response?.status !== 422 || !config || config.overCapacity || !data?.errors?.over_capacity || !data.errors.can_override)
+    return null
+  const reason = await ask.note(`${data.errors.over_capacity[0]} ${i18n.global.t('capacity.override_question')}`, { required: true })
+  if (!reason?.trim()) return null
+  config.overCapacity = true
+  config.headers.set('X-Over-Capacity', encodeURIComponent(reason.trim().slice(0, 255)))
+  return http.request(config)
+}
 
 export interface ValidationErrors {
   message: string

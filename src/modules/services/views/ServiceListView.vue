@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FolderTree, Plus } from 'lucide-vue-next'
+import { FolderTree, Plus, Armchair } from 'lucide-vue-next'
 import { computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -47,6 +47,7 @@ onMounted(() => void list.init())
     >
       <template #actions>
         <AppButton :icon="FolderTree" :to="{ name: 'services.categories' }">{{ t('categories.title') }}</AppButton>
+        <AppButton :icon="Armchair" :to="{ name: 'services.departments' }">{{ t('capacity.departments_title') }}</AppButton>
         <AppButton v-if="session.can('services.manage')" variant="primary" :icon="Plus" :to="{ name: 'services.create' }">{{
           t('services.new')
         }}</AppButton>

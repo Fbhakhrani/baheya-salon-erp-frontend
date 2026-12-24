@@ -53,6 +53,18 @@ export const accountingRoutes: RouteRecordRaw[] = [
     meta: { permission: 'accounting.view', title: 'accounting.tabs.transfers', section: 'nav.accounting' },
   },
   {
+    path: 'accounting/branch-settlements',
+    name: 'accounting.branch_settlements',
+    component: () => import('@/modules/accounting/views/BranchSettlementsView.vue'),
+    meta: { permission: 'accounting.view', title: 'accounting.tabs.branch_settlements', section: 'nav.accounting' },
+  },
+  {
+    path: 'accounting/cost-centers',
+    name: 'accounting.cost_centers',
+    component: () => import('@/modules/accounting/views/CostCentersView.vue'),
+    meta: { permission: 'accounting.view', title: 'accounting.tabs.cost_centers', section: 'nav.accounting' },
+  },
+  {
     path: 'accounting/suppliers',
     name: 'accounting.suppliers',
     component: () => import('@/modules/accounting/views/SuppliersView.vue'),

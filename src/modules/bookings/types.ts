@@ -131,7 +131,8 @@ export interface BookingOptions {
 export interface Availability {
   duration_minutes: number
   staff: StaffRef[]
-  slots: { time: string; starts_at: string; staff_ids: string[] }[]
+  /** full: the service's department has no seat left then (a manager can still book it). */
+  slots: { time: string; starts_at: string; staff_ids: string[]; full?: boolean }[]
 }
 
 /** Days ahead on which a service can still be booked. */
@@ -185,4 +186,32 @@ export interface NewClient {
   first_name: string
   last_name: string
   mobile: string
+}
+
+/** Seats taken in each department through a day at a branch (bookings only, not walk-ins). */
+export interface CapacityBoard {
+  date: string
+  step: number
+  times: string[]
+  now_index: number | false
+  departments: {
+    id: string
+    name_en: string
+    name_ar: string | null
+    seats: number | null
+    now: number
+    peak: number
+    bookings: number
+    slots: number[]
+  }[]
+  overrides: {
+    department_id: string
+    time: string
+    seats: number
+    booked: number
+    reason: string
+    appointment_id: string
+    code: string
+    user: string | null
+  }[]
 }

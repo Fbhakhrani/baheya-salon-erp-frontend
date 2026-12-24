@@ -40,6 +40,12 @@ export const bookingsRoutes: RouteRecordRaw[] = [
   },
   { path: 'bookings/desk', redirect: { name: 'desk' } },
   {
+    path: 'bookings/capacity',
+    name: 'bookings.capacity',
+    component: () => import('@/modules/bookings/views/CapacityView.vue'),
+    meta: { permission: 'bookings.view', title: 'capacity.board', section: 'nav.bookings' },
+  },
+  {
     path: 'bookings/all',
     name: 'bookings.list',
     component: () => import('@/modules/bookings/views/AppointmentListView.vue'),

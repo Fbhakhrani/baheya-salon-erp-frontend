@@ -13,7 +13,8 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { servicesApi } from '@/modules/services/api'
-import type { ServiceCategory } from '@/types/api'
+import type { ServiceCategory, ServiceDepartment } from '@/types/api'
+import { useLocalName } from '@/composables/useLocalName'
 
 /** Categories of the service menu, edited in place: changes save when a field is left. */
 const { t, locale } = useI18n()
@@ -22,6 +23,9 @@ const session = useSession()
 const canEdit = session.can('services.manage')
 
 const categories = ref<ServiceCategory[] | null>(null)
+/** The company's departments (kept in HR); a category's department sets its seats for bookings. */
+const departments = ref<ServiceDepartment[]>([])
+const local = useLocalName()
 /** The table's order, by a column heading. */
 const { sort, sorted: shown } = useSort(
   computed(() => categories.value ?? []),
@@ -31,7 +35,7 @@ const draft = reactive({ name_en: '', name_ar: '' })
 const adding = ref(false)
 
 onMounted(async () => {
-  categories.value = await servicesApi.categories()
+  ;[categories.value, departments.value] = await Promise.all([servicesApi.categories(), servicesApi.departments()])
 })
 
 async function add(): Promise<void> {
@@ -79,6 +83,7 @@ async function remove(category: ServiceCategory): Promise<void> {
   <div>
     <PageHeader :title="t('categories.title')" :subtitle="t('categories.subtitle')">
       <template #actions>
+        <AppButton :to="{ name: 'services.departments' }">{{ t('capacity.departments_title') }}</AppButton>
         <AppButton :to="{ name: 'services' }">{{ t('services.title') }}</AppButton>
       </template>
     </PageHeader>
@@ -98,6 +103,7 @@ async function remove(category: ServiceCategory): Promise<void> {
               <th class="px-4 py-3 text-start font-semibold">
                 <SortButton v-model:sort="sort" by="name_ar" :label="t('categories.name_ar')" />
               </th>
+              <th class="px-4 py-3 text-start font-semibold">{{ t('capacity.department') }}</th>
               <th class="px-4 py-3 text-start font-semibold">
                 <SortButton v-model:sort="sort" by="services_count" :label="t('services.title')" />
               </th>
@@ -139,6 +145,18 @@ async function remove(category: ServiceCategory): Promise<void> {
                   :aria-label="t('categories.name_ar')"
                   @change="update(category, { name_ar: ($event.target as HTMLInputElement).value || null })"
                 />
+              </td>
+              <td class="px-4 py-2">
+                <select
+                  :value="category.department_id ?? ''"
+                  class="h-9 w-full min-w-40 rounded-lg border border-line bg-surface px-2"
+                  :disabled="!canEdit"
+                  :aria-label="t('capacity.department')"
+                  @change="update(category, { department_id: ($event.target as HTMLSelectElement).value || null })"
+                >
+                  <option value="">—</option>
+                  <option v-for="d in departments" :key="d.id" :value="d.id">{{ local(d) }}</option>
+                </select>
               </td>
               <td class="px-4 py-2 text-muted">
                 <RouterLink

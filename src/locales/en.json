@@ -2587,7 +2587,9 @@
       "suppliers": "Suppliers",
       "accounts": "Chart of accounts",
       "reports": "Financial reports",
-      "settings": "Settings"
+      "settings": "Settings",
+      "branch_settlements": "Branch settlements",
+      "cost_centers": "Cost centers"
     },
     "types": {
       "asset": "Assets",
@@ -2619,7 +2621,9 @@
       "landed_cost": "Landed cost",
       "supplier_payment": "Supplier payment",
       "money_transfer": "Money moved",
-      "compensation": "Client compensation"
+      "compensation": "Client compensation",
+      "branch_move": "Service given at another branch",
+      "branch_settlement": "Branch settlement"
     },
     "cash_keys": {
       "cash": "Cash in tills",
@@ -2857,7 +2861,8 @@
       "from_date": "From date",
       "to_date": "To date",
       "empty": "No transfers yet."
-    }
+    },
+    "cost_center": "Cost center"
   },
   "staff_schedule": {
     "branch": "Branch opening hours",
@@ -3164,7 +3169,8 @@
       "purchasing_order": "Make purchase orders, receive goods and return them to suppliers",
       "purchasing_approve": "Approve purchase orders and payment requests",
       "purchasing_request": "Ask for a supplier to be paid",
-      "purchasing_pay": "Pay suppliers, set credits against bills and add landed costs"
+      "purchasing_pay": "Pay suppliers, set credits against bills and add landed costs",
+      "bookings_over_capacity": "Book an appointment when its department has no seat left, with a reason"
     }
   },
   "custody": {
@@ -3792,5 +3798,83 @@
     "password_needed": "Enter your password to remove the keys.",
     "saved": "Payment keys saved",
     "removed": "Keys removed"
+  },
+  "capacity": {
+    "override_question": "Book it anyway? Write the reason (it is kept with the booking).",
+    "saved": "Seats saved",
+    "departments_title": "Departments & seats",
+    "departments_subtitle": "How many clients each department serves at once at each branch. A booking needs a free seat; walk-ins are never stopped.",
+    "board": "Seats",
+    "department": "Department",
+    "seats_at": "Seats at {branch}",
+    "no_limit": "No limit",
+    "none_yet": "No department has service categories or seats yet. Put each service category in a department, then set its seats.",
+    "hide_other": "Hide departments that do not serve clients",
+    "show_other": "Show the other departments ({count})",
+    "full": "Full",
+    "full_hint": "The department has no seat left at this time. Only a branch manager can book it, with a reason.",
+    "set_seats": "Set seats",
+    "board_hint": "Bookings only: walk-ins do not take a seat.",
+    "full_now": "Full now",
+    "left_now": "Seats free now: {n}",
+    "seats": "Seats",
+    "bookings": "Bookings",
+    "cell": "{used} of {seats} seats booked, {left} free",
+    "cell_unlimited": "{used} booked (no limit)",
+    "legend_free": "Seats free",
+    "legend_almost": "Almost full",
+    "legend_full": "Full",
+    "legend_over": "Over capacity (manager)",
+    "overrides": "Booked over capacity"
+  },
+  "cost_centers": {
+    "subtitle": "Cost centers for journal lines. Each department is one; service income is tagged with its department on its own.",
+    "own": "Cost centers added by accounting",
+    "code": "Code",
+    "none_own": "None yet. Add one such as Marketing or Administration.",
+    "add": "Add cost center",
+    "departments": "Departments",
+    "departments_hint": "Kept in step with the departments in HR: rename or switch them off there. You can give each a code here.",
+    "off": "Switched off",
+    "confirm_delete": "Delete the cost center {name}?",
+    "all": "All cost centers"
+  },
+  "branch_settlements": {
+    "subtitle": "Services paid at one branch and given at another, and the bank transfers that settle them",
+    "recorded": "Settlement {code} recorded",
+    "cancel_confirm": "Cancel settlement {code}? Its services become open again and the entry is reversed.",
+    "cancelled_done": "Settlement {code} cancelled",
+    "pair_detail": "{a} owes {aOwes}, {b} owes {bOwes} · {count} services",
+    "pick_all": "Tick these services",
+    "tab_open": "To settle",
+    "tab_settled": "Settled",
+    "tab_settlements": "Transfers recorded",
+    "all_branches": "All branches",
+    "picked": "{count} services ticked",
+    "to_send": "{from} sends {amount} to {to}",
+    "nothing_to_send": "They cancel out: nothing to send",
+    "record": "Record bank transfer",
+    "same_pair": "Tick services between the same two branches only.",
+    "service": "Service",
+    "client": "Client",
+    "paid_at": "Paid at",
+    "given_at": "Given at",
+    "invoice": "Invoice",
+    "income": "Income (before VAT)",
+    "settlement": "Settlement",
+    "empty_open": "Nothing to settle: no service paid at one branch has been given at another.",
+    "empty": "Nothing here yet.",
+    "code": "Number",
+    "from_to": "From → to",
+    "bank_accounts": "Bank accounts",
+    "reference": "Bank reference",
+    "reference_hint": "The transfer number from the bank portal",
+    "services": "Services",
+    "cancelled": "Cancelled",
+    "cancel": "Cancel settlement",
+    "dialog_hint": "Make the transfer of {amount} from {from} to {to} in the bank portal, then record it here.",
+    "dialog_zero": "What the two branches owe each other cancels out. Recording clears these services without a transfer.",
+    "from_bank": "Paid from ({branch})",
+    "to_bank": "Received in ({branch})"
   }
 }
