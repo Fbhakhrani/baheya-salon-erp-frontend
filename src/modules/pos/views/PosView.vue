@@ -15,7 +15,7 @@ import ClientPicker from '@/modules/bookings/components/ClientPicker.vue'
 import type { NewClient, PickedClient } from '@/modules/bookings/types'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import { posApi, type CheckoutInput } from '@/modules/pos/api'
-import { useCart } from '@/modules/pos/cart'
+import { overCapacityHeader, useCart } from '@/modules/pos/cart'
 import { checkoutInput } from '@/modules/pos/composables/checkoutInput'
 import { useGiftCardLines } from '@/modules/pos/composables/useGiftCardLines'
 import { usePackageLines } from '@/modules/pos/composables/usePackageLines'
@@ -221,7 +221,7 @@ async function pay(payments: PaymentRow[], keepChange: boolean): Promise<void> {
     })),
   }
   try {
-    issued.value = await posApi.checkout(input)
+    issued.value = await posApi.checkout(input, overCapacityHeader(cart.state.lines))
     paying.value = false
     resetSale() // the sale is paid: its saved copy and held times went with it
     void loadCatalog()

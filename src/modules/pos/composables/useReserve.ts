@@ -5,7 +5,7 @@ import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import type { PickedClient } from '@/modules/bookings/types'
 import { posApi } from '@/modules/pos/api'
-import type { useCart } from '@/modules/pos/cart'
+import { overCapacityHeader, type useCart } from '@/modules/pos/cart'
 import type { PosClient } from '@/types/api'
 
 /**
@@ -43,18 +43,21 @@ export function useReserve(
     if (!client.value || !branchId.value) return
     reserving.value = true
     try {
-      const visits = await posApi.reserve({
-        branch_id: branchId.value,
-        draft_id: draftId.value,
-        client_id: client.value.id,
-        notes: notes.value || null,
-        lines: cart.state.lines.map((l) => ({
-          service_id: l.serviceId!,
-          staff_member_id: l.staffId!,
-          staff_requested: l.staffRequested ?? true,
-          booking: { date: l.booking!.date, time: l.booking!.time },
-        })),
-      })
+      const visits = await posApi.reserve(
+        {
+          branch_id: branchId.value,
+          draft_id: draftId.value,
+          client_id: client.value.id,
+          notes: notes.value || null,
+          lines: cart.state.lines.map((l) => ({
+            service_id: l.serviceId!,
+            staff_member_id: l.staffId!,
+            staff_requested: l.staffRequested ?? true,
+            booking: { date: l.booking!.date, time: l.booking!.time },
+          })),
+        },
+        overCapacityHeader(cart.state.lines),
+      )
       toast.success(t('pos.booking.reserved', { codes: visits.map((v) => v.code).join(', ') }))
       const kept = client.value
       resetSale()

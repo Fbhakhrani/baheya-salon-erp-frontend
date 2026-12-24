@@ -3825,7 +3825,8 @@
     "legend_over": "Over capacity (manager)",
     "overrides": "Booked over capacity",
     "add_department": "Add department",
-    "confirm_delete": "Delete the department {name}? Its {count} categories will have no department, and bookings for them no seat limit."
+    "confirm_delete": "Delete the department {name}? Its {count} categories will have no department, and bookings for them no seat limit.",
+    "full_at": "The department is full at {time}."
   },
   "cost_centers": {
     "subtitle": "Cost centers for journal lines. Each department is one; service income is tagged with its department on its own.",

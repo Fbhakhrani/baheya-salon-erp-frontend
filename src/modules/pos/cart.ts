@@ -20,6 +20,14 @@ export interface CartBooking {
   time: string
   startsAt: string
   endsAt: string
+  /** A manager booked it although its department had no seat left: why. */
+  overCapacity?: string
+}
+
+/** The reasons given for booking over capacity in a cart, sent with the hold, the sale or the reservation. */
+export function overCapacityHeader(lines: { booking?: CartBooking | null }[]): Record<string, string> {
+  const reasons = [...new Set(lines.map((l) => l.booking?.overCapacity?.trim()).filter((r): r is string => !!r))]
+  return reasons.length ? { 'X-Over-Capacity': encodeURIComponent(reasons.join(' / ').slice(0, 255)) } : {}
 }
 
 export interface CartLine {

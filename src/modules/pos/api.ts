@@ -123,17 +123,20 @@ export const posApi = {
     await http.delete(`/pos/drafts/${id}`)
   },
   /** Holds a booked time for this cart, so other tills cannot sell it meanwhile. */
-  async hold(input: {
-    branch_id: string
-    draft_id: string
-    line_key: number
-    service_id: string
-    staff_member_id: string
-    date: string
-    time: string
-    duration_minutes?: number | null
-  }): Promise<{ id: string; line_key: number; expires_at: string }> {
-    const { data } = await http.post<{ data: { id: string; line_key: number; expires_at: string } }>('/pos/holds', input)
+  async hold(
+    input: {
+      branch_id: string
+      draft_id: string
+      line_key: number
+      service_id: string
+      staff_member_id: string
+      date: string
+      time: string
+      duration_minutes?: number | null
+    },
+    headers: Record<string, string> = {},
+  ): Promise<{ id: string; line_key: number; expires_at: string }> {
+    const { data } = await http.post<{ data: { id: string; line_key: number; expires_at: string } }>('/pos/holds', input, { headers })
     return data.data
   },
   /** The cart is still open: its held times run on. Answers which are still held. */
@@ -153,12 +156,12 @@ export const posApi = {
     return data.data
   },
   /** Hold the booked services without payment until the end of today. */
-  async reserve(input: ReserveInput): Promise<Appointment[]> {
-    const { data } = await http.post<{ data: Appointment[] }>('/pos/reserve', input)
+  async reserve(input: ReserveInput, headers: Record<string, string> = {}): Promise<Appointment[]> {
+    const { data } = await http.post<{ data: Appointment[] }>('/pos/reserve', input, { headers })
     return data.data
   },
-  async checkout(input: CheckoutInput): Promise<Invoice> {
-    const { data } = await http.post<Invoice>('/invoices', input)
+  async checkout(input: CheckoutInput, headers: Record<string, string> = {}): Promise<Invoice> {
+    const { data } = await http.post<Invoice>('/invoices', input, { headers })
     return data
   },
   /** Prices of the cart with offers, discounts and VAT, as checkout will work them out. */

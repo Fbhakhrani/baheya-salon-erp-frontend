@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { errorMessage, validationErrors } from '@/app/http'
 import { useToast } from '@/composables/useToast'
 import { posApi } from '@/modules/pos/api'
-import type { useCart } from '@/modules/pos/cart'
+import { overCapacityHeader, type useCart } from '@/modules/pos/cart'
 
 /**
  * Held times: a booked time in the cart is held, so other tills see it taken. A booked line taken
@@ -27,16 +27,19 @@ export function useHeldTimes(
     const line = cart.state.lines.find((l) => l.key === key)
     if (!line?.booking || !line.staffId || !line.serviceId || !branchId.value) return true
     try {
-      await posApi.hold({
-        branch_id: branchId.value,
-        draft_id: draftId.value,
-        line_key: key,
-        service_id: line.serviceId,
-        staff_member_id: line.staffId,
-        date: line.booking.date,
-        time: line.booking.time,
-        duration_minutes: durationOf(line.serviceId),
-      })
+      await posApi.hold(
+        {
+          branch_id: branchId.value,
+          draft_id: draftId.value,
+          line_key: key,
+          service_id: line.serviceId,
+          staff_member_id: line.staffId,
+          date: line.booking.date,
+          time: line.booking.time,
+          duration_minutes: durationOf(line.serviceId),
+        },
+        overCapacityHeader([line]),
+      )
       heldKeys.value = new Set([...heldKeys.value, key])
       return true
     } catch (e) {

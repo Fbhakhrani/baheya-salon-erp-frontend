@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSession } from '@/modules/auth/session'
+import { ask } from '@/composables/useAsk'
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Clock, Search, UserRound } from 'lucide-vue-next'
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -276,7 +277,18 @@ async function chooseDate(d: string): Promise<void> {
   await loadTimes()
 }
 
-function chooseTime(s: Availability['slots'][number]): void {
+/** Why a manager books a full time (asked when she picks it); empty for a time with a seat free. */
+const overCapacity = ref('')
+
+async function chooseTime(s: Availability['slots'][number]): Promise<void> {
+  overCapacity.value = ''
+  if (s.full) {
+    // Only a branch manager may book a full department, and she says why now, not at payment.
+    if (!session.can('bookings.over_capacity')) return
+    const reason = await ask.note(`${t('capacity.full_at', { time: s.time })} ${t('capacity.override_question')}`, { required: true })
+    if (!reason?.trim()) return
+    overCapacity.value = reason.trim()
+  }
   slot.value = s
   if (props.order === 'staff_first') return finish()
   if (s.staff_ids.length === 1) {
@@ -291,7 +303,13 @@ function finish(requested = true): void {
   emit('pick', {
     staffId: staffId.value,
     requested,
-    booking: { date: date.value, time: slot.value.time, startsAt: slot.value.starts_at, endsAt: endOf(slot.value.starts_at) },
+    booking: {
+      date: date.value,
+      time: slot.value.time,
+      startsAt: slot.value.starts_at,
+      endsAt: endOf(slot.value.starts_at),
+      ...(overCapacity.value ? { overCapacity: overCapacity.value } : {}),
+    },
   })
   emit('update:open', false)
 }
@@ -482,7 +500,7 @@ const stepTitle = computed(
             class="h-10 rounded-lg border border-line text-sm hover:border-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-40"
             :class="[
               slot?.time === s.time ? 'border-primary bg-primary text-white' : '',
-              s.full && slot?.time !== s.time ? 'border-dashed text-muted' : '',
+              s.full && slot?.time !== s.time ? 'border-dashed border-danger/40 bg-danger-soft/40 text-danger' : '',
             ]"
             :title="
               s.full ? t('capacity.full_hint') : order === 'time_first' ? t('pos.booking.free_staff', { n: s.staff_ids.length }) : undefined
