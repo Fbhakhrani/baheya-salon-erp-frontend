@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CalendarDays, ChartColumn, ShoppingCart, Users } from 'lucide-vue-next'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { http } from '@/app/http'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -11,8 +11,14 @@ import { useSession } from '@/modules/auth/session'
 import { reportsApi } from '@/modules/reports/api'
 import type { Paginated } from '@/types/api'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const session = useSession()
+/** The owner, or the roles the user holds (by name), or "Staff" when none. */
+const roleLabel = computed(() => {
+  if (session.user?.is_owner) return t('dashboard.owner')
+  const names = (session.user?.roles ?? []).map((r) => (locale.value === 'ar' ? r.ar : r.en)).filter(Boolean)
+  return names.length ? names.join(locale.value === 'ar' ? '، ' : ', ') : t('dashboard.staff')
+})
 const format = useFormat()
 const clientCount = ref<number | null>(null)
 const branchCount = ref<number | null>(null)
@@ -58,7 +64,7 @@ onMounted(async () => {
       </AppCard>
       <AppCard>
         <p class="text-sm text-muted">{{ t('dashboard.role') }}</p>
-        <p class="mt-2 text-xl font-semibold">{{ session.user?.is_owner ? t('dashboard.owner') : t('dashboard.staff') }}</p>
+        <p class="mt-2 text-xl font-semibold">{{ roleLabel }}</p>
       </AppCard>
     </div>
 

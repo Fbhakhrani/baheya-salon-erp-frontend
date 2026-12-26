@@ -97,7 +97,12 @@ const cards = computed(() =>
         <AppCard :title="t('accounting.overview.profit_by_month')" class="lg:col-span-2">
           <div class="grid gap-3 text-sm">
             <div v-for="m in data.months" :key="m.month" class="grid grid-cols-[6rem_1fr_7rem] items-center gap-3">
-              <span class="text-ink-soft">{{ monthName(m.month) }}</span>
+              <span class="text-ink-soft"
+                >{{ monthName(m.month) }}
+                <small v-if="m.month === data.months[data.months.length - 1]?.month" class="block text-xs text-muted">{{
+                  t('accounting.overview.to_date')
+                }}</small></span
+              >
               <div class="grid gap-1">
                 <div class="h-2 rounded-full bg-success" :style="{ width: `${(Number(m.income) / widest) * 100}%` }" />
                 <div class="h-2 rounded-full bg-danger/70" :style="{ width: `${(Number(m.expenses) / widest) * 100}%` }" />

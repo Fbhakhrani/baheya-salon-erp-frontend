@@ -1567,7 +1567,8 @@
       "mobile": "Mobile",
       "visits": "Visits",
       "last_visit": "Last visit",
-      "methods": "Paid by"
+      "methods": "Paid by",
+      "prepaid": "Top-ups & gift cards"
     },
     "kinds": {
       "service": "Service",
@@ -2655,7 +2656,8 @@
       "entries": "Journal entries",
       "last_entry": "Latest entry",
       "empty": "No entries yet. Post the history from Settings to build the books from the sales, payroll and stock already in the system.",
-      "suspense": "{amount} is waiting in the suspense account: some postings could not be matched to an account. Check the suspense account's ledger."
+      "suspense": "{amount} is waiting in the suspense account: some postings could not be matched to an account. Check the suspense account's ledger.",
+      "to_date": "to date"
     },
     "pl": {
       "income": "Income",
@@ -2690,7 +2692,12 @@
       "not_balanced": "Debits and credits differ by {amount}. An entry must balance.",
       "difference": "Not balanced: {amount}",
       "post": "Post entry",
-      "saved": "Entry {code} posted"
+      "saved": "Entry {code} posted",
+      "back_to_list": "Back to journal entries",
+      "party_client": "Client…",
+      "party_supplier": "Supplier…",
+      "party_employee": "Employee…",
+      "party_staff": "Staff member…"
     },
     "accounts": {
       "new": "New account",
@@ -2773,12 +2780,13 @@
       "entry": "Journal entry {code}",
       "pay": "Record a payment",
       "cancel": "Cancel bill",
-      "cancel_confirm": "Cancel bill {code}? Its journal entry will be removed.",
+      "cancel_confirm": "Cancel bill {code}? Its journal entry will be reversed; the bill stays in the list as cancelled.",
       "payments": "Payments",
       "pay_from": "Paid from",
       "pay_reference": "Reference (transfer or cheque number)",
       "paid_toast": "Payment recorded",
-      "unpay_confirm": "Remove this payment? Its journal entry will be removed."
+      "unpay_confirm": "Remove this payment? Its journal entry will be reversed.",
+      "vat_off": "Should be {vat} at this rate: only rounding differences are accepted."
     },
     "reports": {
       "tb": "Trial balance",

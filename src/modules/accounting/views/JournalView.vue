@@ -27,13 +27,16 @@ const router = useRouter()
 const { local, amount } = useBooks()
 
 const entry = ref<JournalDetail | null>(null)
+/** Why the entry could not be shown (it does not exist, or loading failed): shown instead of the loader. */
+const failed = ref('')
 
 async function load(): Promise<void> {
   entry.value = null
+  failed.value = ''
   try {
     entry.value = await accountingApi.journal(props.id)
   } catch (error) {
-    toast.error(errorMessage(error, t('common.something_wrong')))
+    failed.value = errorMessage(error, t('common.something_wrong'))
   }
 }
 watch(() => props.id, load, { immediate: true })
@@ -57,6 +60,11 @@ const canReverse = computed(
 const reverseOpen = ref(false)
 const reverseForm = ref({ date: today(), memo: '' })
 const reversing = ref(false)
+/** A reversal is dated on or after its entry: by default, the entry's own date. */
+function openReverse(): void {
+  reverseForm.value = { date: entry.value?.date ?? today(), memo: '' }
+  reverseOpen.value = true
+}
 async function reverse(): Promise<void> {
   if (!entry.value) return
   reversing.value = true
@@ -82,14 +90,18 @@ const ledgerLink = (accountId: string) => ({
     <PageHeader :title="t('nav.accounting')">
       <template #actions>
         <AppButton v-if="source" :icon="ExternalLink" :to="source">{{ t('accounting.journals.open_source') }}</AppButton>
-        <AppButton v-if="canReverse" variant="danger" :icon="Undo2" @click="reverseOpen = true">{{
-          t('accounting.journals.reverse')
-        }}</AppButton>
+        <AppButton v-if="canReverse" variant="danger" :icon="Undo2" @click="openReverse">{{ t('accounting.journals.reverse') }}</AppButton>
       </template>
     </PageHeader>
     <AccountingTabs />
 
-    <PageLoader v-if="!entry" />
+    <div v-if="failed" class="rounded-xl border border-line bg-surface p-8 text-center">
+      <p class="text-ink">{{ failed }}</p>
+      <AppButton class="mt-4" variant="secondary" @click="router.push({ name: 'accounting.journals' })">{{
+        t('accounting.journals.back_to_list')
+      }}</AppButton>
+    </div>
+    <PageLoader v-else-if="!entry" />
     <template v-else>
       <AppCard class="mb-4">
         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -181,7 +193,7 @@ const ledgerLink = (accountId: string) => ({
     <AppDialog v-model:open="reverseOpen" :title="t('accounting.journals.reverse')">
       <p class="mb-4 text-sm text-ink-soft">{{ t('accounting.journals.reverse_hint') }}</p>
       <div class="grid gap-4">
-        <AppInput v-model="reverseForm.date" type="date" :label="t('accounting.date')" />
+        <AppInput v-model="reverseForm.date" type="date" :min="entry?.date" :label="t('accounting.date')" />
         <AppInput v-model="reverseForm.memo" :label="t('accounting.journals.memo')" />
       </div>
       <template #footer>

@@ -22,6 +22,7 @@ export interface Session {
     phone: string | null
     locale: Locale
     is_owner: boolean
+    roles?: { en: string; ar: string }[]
   }
   company: {
     name_en: string

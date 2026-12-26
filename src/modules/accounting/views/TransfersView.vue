@@ -255,7 +255,7 @@ async function cancel(transfer: MoneyTransfer): Promise<void> {
           <select
             v-model="form.from_account_id"
             name="from_account_id"
-            class="h-10 rounded-lg border bg-surface px-3 text-sm"
+            class="h-10 w-full min-w-0 truncate rounded-lg border bg-surface px-3 text-sm"
             :class="errors.from_account_id ? 'border-danger' : 'border-line'"
           >
             <option value="">{{ t('accounting.pick_account') }}</option>
@@ -268,7 +268,7 @@ async function cancel(transfer: MoneyTransfer): Promise<void> {
           <select
             v-model="form.to_account_id"
             name="to_account_id"
-            class="h-10 rounded-lg border bg-surface px-3 text-sm"
+            class="h-10 w-full min-w-0 truncate rounded-lg border bg-surface px-3 text-sm"
             :class="errors.to_account_id ? 'border-danger' : 'border-line'"
           >
             <option value="">{{ t('accounting.pick_account') }}</option>
@@ -303,7 +303,7 @@ async function cancel(transfer: MoneyTransfer): Promise<void> {
           :hint="t('accounting.transfers.fee_hint')"
           dir="ltr"
         />
-        <AppInput v-model="form.date" name="date" type="date" :label="t('accounting.date')" :error="errors.date" required />
+        <AppInput v-model="form.date" name="date" type="date" :max="today()" :label="t('accounting.date')" :error="errors.date" required />
         <label class="grid gap-1.5">
           <span class="text-sm font-medium text-ink-soft">{{ t('accounting.branch') }}</span>
           <select v-model="form.branch_id" class="h-10 rounded-lg border border-line bg-surface px-3 text-sm">

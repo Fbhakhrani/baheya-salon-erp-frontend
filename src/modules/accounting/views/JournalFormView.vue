@@ -13,7 +13,8 @@ import { useToast } from '@/composables/useToast'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import AccountingTabs from '../components/AccountingTabs.vue'
 import AccountSelect from '../components/AccountSelect.vue'
-import { accountingApi, type Account, type CostCenter } from '../api'
+import PartySelect from '../components/PartySelect.vue'
+import { accountingApi, type Account, type CostCenter, type PartyType } from '../api'
 import { fieldErrors, today, useBooks } from '../shared'
 
 /**
@@ -26,8 +27,28 @@ const router = useRouter()
 const { local, amount } = useBooks()
 const { branches, load: loadBranches } = useBookingBranch()
 
-type Line = { account_id: string | null; memo: string; debit: string; credit: string; branch_id: string; cost_center_id: string }
-const blank = (): Line => ({ account_id: null, memo: '', debit: '', credit: '', branch_id: '', cost_center_id: '' })
+type Line = {
+  account_id: string | null
+  memo: string
+  debit: string
+  credit: string
+  branch_id: string
+  cost_center_id: string
+  party_id: string
+}
+const blank = (): Line => ({ account_id: null, memo: '', debit: '', credit: '', branch_id: '', cost_center_id: '', party_id: '' })
+
+/** Accounts kept per party: a line on one names the client, supplier, employee or staff member it is for. */
+const PARTY_OF: Record<string, PartyType> = {
+  receivable: 'client',
+  payable: 'supplier',
+  employee_loans: 'employee',
+  commission_payable: 'staff',
+}
+const partyOf = (line: Line): PartyType | null => {
+  const key = accounts.value.find((a) => a.id === line.account_id)?.key
+  return key ? (PARTY_OF[key] ?? null) : null
+}
 const form = reactive<{ date: string; kind: 'manual' | 'opening'; branch_id: string; reference: string; memo: string; lines: Line[] }>({
   date: today(),
   kind: 'manual',
@@ -99,13 +120,16 @@ async function save(): Promise<void> {
         memo: l.memo || null,
         branch_id: companyWide.value ? l.branch_id || null : null,
         cost_center_id: l.cost_center_id || null,
+        party_type: partyOf(l) && l.party_id ? partyOf(l) : null,
+        party_id: partyOf(l) ? l.party_id || null : null,
       })),
     })
     toast.success(t('accounting.journals.saved', { code: entry.code }))
     await router.push({ name: 'accounting.journal', params: { id: entry.id } })
   } catch (error) {
     const fields = fieldErrors(error, validationErrors)
-    if (fields) errors.value = { ...fields, lines: Object.entries(fields).find(([k]) => k.startsWith('lines'))?.[1] ?? '' }
+    if (fields)
+      errors.value = { ...fields, lines: Object.entries(fields).find(([k]) => k.startsWith('lines') && !k.endsWith('party_id'))?.[1] ?? '' }
     else toast.error(errorMessage(error, t('common.something_wrong')))
   } finally {
     saving.value = false
@@ -121,7 +145,7 @@ async function save(): Promise<void> {
     <form class="grid gap-4 [&>*]:min-w-0" @submit.prevent="save">
       <AppCard>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <AppInput v-model="form.date" type="date" :label="t('accounting.date')" :error="errors.date" required />
+          <AppInput v-model="form.date" type="date" :max="today()" :label="t('accounting.date')" :error="errors.date" required />
           <label class="grid gap-1.5">
             <span class="text-sm font-medium text-ink-soft">{{ t('accounting.journals.kind') }}</span>
             <select v-model="form.kind" class="h-10 rounded-lg border border-line bg-surface px-3 text-sm">
@@ -158,7 +182,17 @@ async function save(): Promise<void> {
             </thead>
             <tbody class="divide-y divide-line">
               <tr v-for="(line, i) in form.lines" :key="i">
-                <td class="px-4 py-2"><AccountSelect v-model="line.account_id" :accounts="accounts" /></td>
+                <td class="px-4 py-2">
+                  <AccountSelect v-model="line.account_id" :accounts="accounts" />
+                  <PartySelect
+                    v-if="partyOf(line)"
+                    v-model="line.party_id"
+                    :type="partyOf(line)!"
+                    :invalid="!!errors[`lines.${i}.party_id`]"
+                    class="mt-2"
+                  />
+                  <p v-if="errors[`lines.${i}.party_id`]" class="mt-1 text-xs text-danger">{{ errors[`lines.${i}.party_id`] }}</p>
+                </td>
                 <td class="px-4 py-2"><input v-model="line.memo" class="h-10 w-full rounded-lg border border-line bg-surface px-3" /></td>
                 <td v-if="companyWide" class="px-4 py-2">
                   <select

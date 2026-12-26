@@ -40,6 +40,9 @@ const canManage = computed(() => session.can('accounting.manage'))
 const bill = ref<BillDetail | null>(null)
 const payments = useTemplateRef<InstanceType<typeof BillPayments>>('payments')
 const accounts = ref<Account[]>([])
+/** Cash and bank accounts only: a bill is not paid from stock, VAT or depreciation. */
+const payIds = ref<Set<string>>(new Set())
+const payAccounts = computed(() => accounts.value.filter((a) => payIds.value.has(a.id)))
 const suppliers = ref<Supplier[]>([])
 const loaded = ref(false)
 
@@ -118,6 +121,7 @@ onMounted(async () => {
   void loadBranches()
   const [a, s] = await Promise.all([accountingApi.accounts().catch(() => []), accountingApi.suppliers({ per_page: 200 }).catch(() => null)])
   accounts.value = a
+  payIds.value = new Set(await accountingApi.payAccounts().catch(() => []))
   suppliers.value = s?.data ?? []
   await load()
 })
@@ -134,6 +138,8 @@ watch(
 
 /** A line's VAT in halalas: as typed, or the rate of its amount. */
 const lineVat = (l: Line) => (l.vatTyped ? halalas(l.vat) : percentOf(halalas(l.amount), l.vat_rate || 0))
+/** A typed VAT more than 5 halalas from amount × rate (rounding only) is refused on saving: shown at once. */
+const vatOff = (l: Line) => l.vatTyped && Math.abs(halalas(l.vat) - percentOf(halalas(l.amount), l.vat_rate || 0)) > 5
 const totals = computed(() => {
   const subtotal = total(form.lines.map((l) => l.amount))
   const vat = form.lines.reduce((s, l) => s + lineVat(l), 0)
@@ -307,6 +313,7 @@ const accountName = (id: string | null) => {
           <AppInput
             v-model="form.bill_date"
             type="date"
+            :max="today()"
             :label="t('accounting.bills.bill_date')"
             :error="errors.bill_date"
             :disabled="!editable"
@@ -371,8 +378,13 @@ const accountName = (id: string | null) => {
                       min="0"
                       step="0.01"
                       dir="ltr"
-                      class="h-10 w-full rounded-lg border border-line bg-surface px-3 text-end tabular-nums"
-                      :title="t('accounting.bills.vat_typed_hint')"
+                      class="h-10 w-full rounded-lg border bg-surface px-3 text-end tabular-nums"
+                      :class="vatOff(line) ? 'border-danger text-danger' : 'border-line'"
+                      :title="
+                        vatOff(line)
+                          ? t('accounting.bills.vat_off', { vat: text(percentOf(halalas(line.amount), line.vat_rate || 0)) })
+                          : t('accounting.bills.vat_typed_hint')
+                      "
                       @input="((line.vat = ($event.target as HTMLInputElement).value), (line.vatTyped = true))"
                     />
                   </td>
@@ -447,7 +459,12 @@ const accountName = (id: string | null) => {
         <div v-if="editable" class="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-2">
           <label class="grid gap-1.5">
             <span class="text-sm font-medium text-ink-soft">{{ t('accounting.bills.paid_now') }}</span>
-            <AccountSelect v-model="form.pay_from" :accounts="accounts" :types="['asset']" :placeholder="t('accounting.bills.pay_later')" />
+            <AccountSelect
+              v-model="form.pay_from"
+              :accounts="payAccounts"
+              :types="['asset']"
+              :placeholder="t('accounting.bills.pay_later')"
+            />
             <span class="text-xs text-muted">{{ t('accounting.bills.paid_now_hint') }}</span>
           </label>
         </div>
@@ -463,7 +480,7 @@ const accountName = (id: string | null) => {
 
       <BillSettlements v-if="bill?.allocations?.length" :bill="bill" />
 
-      <BillPayments v-if="bill" ref="payments" :bill="bill" :accounts="accounts" :can-manage="canManage" @changed="(b) => (bill = b)" />
+      <BillPayments v-if="bill" ref="payments" :bill="bill" :accounts="payAccounts" :can-manage="canManage" @changed="(b) => (bill = b)" />
     </div>
   </div>
 </template>

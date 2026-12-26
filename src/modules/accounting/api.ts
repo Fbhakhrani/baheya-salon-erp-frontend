@@ -3,6 +3,15 @@ import { http } from '@/app/http'
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense'
 export const ACCOUNT_TYPES: AccountType[] = ['asset', 'liability', 'equity', 'income', 'expense']
 
+export type PartyType = 'client' | 'supplier' | 'employee' | 'staff'
+export interface JournalParty {
+  id: string
+  name_en: string
+  name_ar: string
+  code: string | null
+  mobile: string | null
+}
+
 export interface Account {
   id: string
   code: string
@@ -413,6 +422,8 @@ export const accountingApi = {
       memo?: string | null
       branch_id?: string | null
       cost_center_id?: string | null
+      party_type?: PartyType | null
+      party_id?: string | null
     }[]
   }) => http.post<JournalDetail>('/accounting/journals', data).then((r) => r.data),
   reverseJournal: (id: string, data: { date?: string | null; memo?: string | null }) =>
@@ -444,6 +455,10 @@ export const accountingApi = {
   balanceSheet: (query: Query) => http.get<BalanceSheet>('/accounting/reports/balance-sheet', { params: clean(query) }).then((r) => r.data),
   vatReturn: (query: Query) => http.get<VatReturn>('/accounting/reports/vat-return', { params: clean(query) }).then((r) => r.data),
 
+  journalParties: (type: PartyType, q: string) =>
+    http.get<{ data: JournalParty[] }>('/accounting/journal-parties', { params: { type, q } }).then((r) => r.data.data),
+  /** Cash and bank accounts a bill can be paid from. */
+  payAccounts: () => http.get<{ data: { id: string }[] }>('/accounting/pay-accounts').then((r) => r.data.data.map((a) => a.id)),
   costCenters: () => http.get<{ data: CostCenter[] }>('/accounting/cost-centers').then((r) => r.data.data),
   createCostCenter: (data: Partial<CostCenter>) =>
     http.post<{ data: CostCenter }>('/accounting/cost-centers', data).then((r) => r.data.data),

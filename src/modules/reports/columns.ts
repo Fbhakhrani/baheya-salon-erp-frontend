@@ -19,6 +19,7 @@ export function reportColumns(group: SalesGroup): Record<ReportName, Col[]> {
       { key: 'total' },
       { key: 'cost' },
       { key: 'margin' },
+      { key: 'prepaid' },
     ],
     payments: [{ key: 'method', kind: 'text' }, { key: 'payments', kind: 'count' }, { key: 'taken' }, { key: 'paid_back' }, { key: 'net' }],
     staff: [

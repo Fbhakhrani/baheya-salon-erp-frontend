@@ -104,7 +104,14 @@ defineExpose({ openPay })
         <span v-if="payErrors.account_id" class="text-xs text-danger">{{ payErrors.account_id }}</span>
       </label>
       <AppInput v-model="payForm.amount" type="number" :label="t('accounting.amount')" :error="payErrors.amount" dir="ltr" />
-      <AppInput v-model="payForm.date" type="date" :label="t('accounting.date')" :error="payErrors.date" />
+      <AppInput
+        v-model="payForm.date"
+        type="date"
+        :min="bill.bill_date"
+        :max="today()"
+        :label="t('accounting.date')"
+        :error="payErrors.date"
+      />
       <AppInput v-model="payForm.reference" :label="t('accounting.bills.pay_reference')" :error="payErrors.reference" />
     </div>
     <template #footer>

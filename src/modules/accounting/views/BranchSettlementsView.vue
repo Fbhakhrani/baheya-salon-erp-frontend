@@ -367,7 +367,7 @@ async function cancel(s: BranchSettlement): Promise<void> {
               }}</span>
               <select
                 v-model="form.from_account_id"
-                class="h-10 rounded-lg border bg-surface px-3 text-sm"
+                class="h-10 w-full min-w-0 truncate rounded-lg border bg-surface px-3 text-sm"
                 :class="errors.from_account_id ? 'border-danger' : 'border-line'"
               >
                 <option value="">{{ t('accounting.pick_account') }}</option>
@@ -381,7 +381,7 @@ async function cancel(s: BranchSettlement): Promise<void> {
               }}</span>
               <select
                 v-model="form.to_account_id"
-                class="h-10 rounded-lg border bg-surface px-3 text-sm"
+                class="h-10 w-full min-w-0 truncate rounded-lg border bg-surface px-3 text-sm"
                 :class="errors.to_account_id ? 'border-danger' : 'border-line'"
               >
                 <option value="">{{ t('accounting.pick_account') }}</option>
