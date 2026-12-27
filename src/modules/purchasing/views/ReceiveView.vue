@@ -29,7 +29,7 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
-const { local, amount } = useBooks()
+const { local, amount, inCurrency } = useBooks()
 
 type LineProduct = OrderLine['product']
 interface Line {
@@ -138,7 +138,9 @@ watch(
 
 function add(product: LineProduct & { average_cost?: string }): void {
   const packs = Number(product.purchase_factor) > 1
-  const cost = Number(product.average_cost ?? 0) * (packs ? Number(product.purchase_factor) : 1)
+  // The product's cost is in SAR: a line in another currency starts at that cost converted at the rate.
+  const rate = header.currency === 'SAR' ? 1 : Number(header.exchange_rate) || 1
+  const cost = (Number(product.average_cost ?? 0) * (packs ? Number(product.purchase_factor) : 1)) / rate
   lines.value.push({ product, orderLineId: null, remaining: null, quantity: '1', inPacks: packs, unitCost: cost ? cost.toFixed(2) : '' })
 }
 
@@ -198,7 +200,7 @@ async function submit(): Promise<void> {
             :label="t('purchasing.receive.from_order')"
             :options="[
               { value: '', label: t('purchasing.receive.no_order') },
-              ...openOrders.map((o) => ({ value: o.id, label: `${o.code} · ${amount(o.total)}` })),
+              ...openOrders.map((o) => ({ value: o.id, label: `${o.code} · ${inCurrency(o.total, o.currency)}` })),
             ]"
             :error="errors.purchase_order_id"
             :disabled="!header.supplier_id"

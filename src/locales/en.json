@@ -3621,7 +3621,8 @@
       "all_back": "Everything on this receipt has already gone back.",
       "returns": "Returns",
       "done": "Return {code} posted; debit note {note} made.",
-      "books_note": "When the receipt's bill is still unpaid, the debit note settles it straight away; otherwise it waits on the supplier's account to be set against the next bill."
+      "books_note": "When the receipt's bill is still unpaid, the debit note settles it straight away; otherwise it waits on the supplier's account to be set against the next bill.",
+      "date": "Return date"
     },
     "payments": {
       "new": "Pay supplier",

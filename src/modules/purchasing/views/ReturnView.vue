@@ -118,6 +118,8 @@ watch(
 )
 
 function add(product: Product): void {
+  // The product's cost is in SAR: a line in another currency starts at that cost converted at the rate.
+  const rate = header.currency === 'SAR' ? 1 : Number(header.exchange_rate) || 1
   lines.value.push({
     productId: product.id,
     code: product.code,
@@ -125,7 +127,7 @@ function add(product: Product): void {
     unit: product.unit,
     returnable: null,
     quantity: '1',
-    unitCost: product.average_cost ? Number(product.average_cost).toFixed(2) : '',
+    unitCost: product.average_cost ? (Number(product.average_cost) / rate).toFixed(2) : '',
   })
 }
 
@@ -171,7 +173,11 @@ async function submit(): Promise<void> {
     <div class="space-y-6">
       <AppCard>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SupplierSelect v-model="header.supplier_id" :error="errors.supplier_id" />
+          <SupplierSelect
+            v-model="header.supplier_id"
+            :error="errors.supplier_id"
+            @supplier="(s) => s?.currency && !receipt && (header.currency = s.currency)"
+          />
           <AppSelect
             v-model="header.return_of_id"
             :label="t('purchasing.return.of_receipt')"
@@ -191,7 +197,7 @@ async function submit(): Promise<void> {
             :options="usable.map((w) => ({ value: w.id, label: local(w.name_en, w.name_ar) }))"
             :error="errors.warehouse_id"
           />
-          <AppInput v-model="header.document_date" type="date" :label="t('purchasing.receive.date')" :error="errors.document_date" />
+          <AppInput v-model="header.document_date" type="date" :label="t('purchasing.return.date')" :error="errors.document_date" />
           <CurrencyPicker v-model:currency="header.currency" v-model:rate="header.exchange_rate" :errors="errors" :disabled="!!receipt" />
           <AppInput v-model="header.reference" :label="t('purchasing.return.reference')" dir="ltr" :error="errors.reference" />
           <AppSelect
