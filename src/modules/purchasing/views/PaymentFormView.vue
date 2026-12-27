@@ -68,12 +68,23 @@ async function loadOpen(): Promise<void> {
   ])
   open.value = items
   requests.value = approved?.data ?? []
-  // Paid in the currency most of what is owed is in.
-  const owed = Object.entries(items.balances ?? {}).filter(([, v]) => Number(v) > 0)
-  if (owed.length === 1 && owed[0]) form.currency = owed[0][0]
-  // Nothing owed in one currency: the supplier's usual one.
-  else if (!owed.length && usual.value && !prefilling) form.currency = usual.value
+  pickCurrency()
 }
+
+/**
+ * The payment's currency: the supplier's usual one when something is owed in it or nothing is
+ * owed at all; otherwise the only currency anything is owed in. A payment request keeps its own.
+ */
+function pickCurrency(): void {
+  if (prefilling || !open.value) return
+  const owed = Object.entries(open.value.balances ?? {})
+    .filter(([, v]) => Number(v) > 0)
+    .map(([code]) => code)
+  if (usual.value && (owed.includes(usual.value) || !owed.length)) form.currency = usual.value
+  else if (owed.length === 1 && owed[0]) form.currency = owed[0]
+}
+// The supplier list can arrive after the open items (opened from a supplier's account).
+watch(usual, pickCurrency)
 
 onMounted(async () => {
   accounts.value = await purchasingApi.payAccounts().catch(() => [])

@@ -25,7 +25,7 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const format = useFormat()
-const { local, amount } = useBooks()
+const { local, inCurrency } = useBooks()
 
 const saving = ref(false)
 const errors = ref<Record<string, string>>({})
@@ -106,7 +106,7 @@ async function submit(): Promise<void> {
             :options="
               receipts.map((r) => ({
                 value: r.id,
-                label: `${r.code} · ${format.date(r.document_date)} · ${local(r.supplier_en, r.supplier_ar) || '—'} · ${amount(r.total)}`,
+                label: `${r.code} · ${format.date(r.document_date)} · ${local(r.supplier_en, r.supplier_ar) || '—'} · ${inCurrency(r.total, r.currency)}`,
               }))
             "
             :error="errors.receipt_id"
@@ -164,8 +164,8 @@ async function submit(): Promise<void> {
             <tr v-for="l in preview" :key="l.product_id">
               <td class="px-4 py-2.5">{{ local(l.name_en, l.name_ar) }}</td>
               <td class="px-4 py-2.5 text-end tabular-nums">{{ Number(l.quantity) }}</td>
-              <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(l.amount) }}</td>
-              <td class="px-4 py-2.5 text-end font-medium tabular-nums">{{ amount(l.share) }}</td>
+              <td class="px-4 py-2.5 text-end tabular-nums">{{ inCurrency(l.amount, receipt.currency) }}</td>
+              <td class="px-4 py-2.5 text-end font-medium tabular-nums">{{ inCurrency(l.share, form.currency) }}</td>
             </tr>
           </tbody>
         </table>

@@ -214,8 +214,13 @@ async function save(post: boolean): Promise<void> {
     }
   } catch (error) {
     const fields = fieldErrors(error, validationErrors)
-    if (fields) errors.value = { ...fields, lines: Object.entries(fields).find(([k]) => k.startsWith('lines'))?.[1] ?? '' }
-    else toast.error(errorMessage(error, t('common.something_wrong')))
+    if (fields) {
+      errors.value = { ...fields, lines: Object.entries(fields).find(([k]) => k.startsWith('lines'))?.[1] ?? '' }
+      // A refusal on a field this form does not show by itself (the currency, the rate…) still says why.
+      const shown = ['supplier_id', 'number', 'bill_date', 'due_date', 'pay_from']
+      const hidden = Object.entries(fields).find(([k]) => !shown.includes(k) && !k.startsWith('lines'))
+      if (hidden) toast.error(hidden[1])
+    } else toast.error(errorMessage(error, t('common.something_wrong')))
   } finally {
     saving.value = false
   }
@@ -495,7 +500,8 @@ const accountName = (id: string | null) => {
               :types="['asset']"
               :placeholder="t('accounting.bills.pay_later')"
             />
-            <span class="text-xs text-muted">{{ t('accounting.bills.paid_now_hint') }}</span>
+            <span v-if="errors.pay_from" class="text-xs text-danger">{{ errors.pay_from }}</span>
+            <span v-else class="text-xs text-muted">{{ t('accounting.bills.paid_now_hint') }}</span>
           </label>
         </div>
       </AppCard>

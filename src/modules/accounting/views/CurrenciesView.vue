@@ -302,7 +302,7 @@ async function cancel(r: Revaluation): Promise<void> {
               <td class="px-3 py-2 text-xs">
                 {{
                   Object.entries(r.rates)
-                    .map(([k, v]) => `${k} ${v}`)
+                    .map(([k, v]) => `${k} ${rateText(v)}`)
                     .join(' · ')
                 }}
               </td>

@@ -35,6 +35,9 @@ export function formErrors(error: unknown, fallback: string, toastError: (m: str
   if (invalid?.errors) {
     const fields = Object.fromEntries(Object.entries(invalid.errors).map(([k, v]) => [k, v[0] ?? '']))
     toastError(Object.values(fields)[0] ?? fallback)
+    // A line's message also shows above the lines, beside the box marked in red.
+    const line = Object.entries(fields).find(([k]) => k.startsWith('lines.'))
+    if (line && !fields.lines) fields.lines = line[1]
     return fields
   }
   toastError(errorMessage(error, fallback))
