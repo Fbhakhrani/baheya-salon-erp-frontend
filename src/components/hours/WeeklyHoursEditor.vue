@@ -55,7 +55,7 @@ const allDay = (day: string) => {
 }
 
 function everyDayAllDay(): void {
-  model.value = Object.fromEntries(DAYS.map((d) => [d, { open: '06:00', close: '06:00' }]))
+  model.value = Object.fromEntries(DAYS.map((d) => [d, { open: '00:00', close: '00:00' }]))
 }
 </script>
 

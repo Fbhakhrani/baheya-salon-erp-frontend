@@ -82,16 +82,28 @@ const timeOffByStaff = computed(() => {
   return map
 })
 
-/** Shaded parts of a column outside the staff member's hours. */
-function offHours(hours: { starts_at: string; ends_at: string } | null): { top: number; height: number }[] {
+type Span = { starts_at: string; ends_at: string }
+
+/** Shaded parts of a column outside the staff member's hours (each span they work, e.g. a night shift and an evening). */
+function offHours(member: { hours: Span | null; periods?: Span[] }): { top: number; height: number }[] {
   const full = totalMinutes.value * PPM
-  if (!hours) return [{ top: 0, height: full }]
-  const start = Math.max(0, offset(hours.starts_at) * PPM)
-  const end = Math.min(full, offset(hours.ends_at) * PPM)
-  return [
-    { top: 0, height: start },
-    { top: end, height: Math.max(0, full - end) },
-  ].filter((part) => part.height > 0)
+  const spans = member.periods ?? (member.hours ? [member.hours] : [])
+  const parts: { top: number; height: number }[] = []
+  let from = 0
+  for (const span of spans) {
+    const start = Math.min(full, Math.max(0, offset(span.starts_at) * PPM))
+    const end = Math.min(full, Math.max(0, offset(span.ends_at) * PPM))
+    if (start > from) parts.push({ top: from, height: start - from })
+    from = Math.max(from, end)
+  }
+  if (from < full) parts.push({ top: from, height: full - from })
+  return parts.filter((part) => part.height > 0)
+}
+
+/** "00:00–07:00, 22:00–07:00": the spans as worked, a night shift showing its real end. */
+function hoursText(member: { hours: Span | null; periods?: Span[] }, timezone: string): string {
+  const spans = member.periods ?? (member.hours ? [member.hours] : [])
+  return spans.map((s) => `${clock(s.starts_at, timezone)}–${clock(s.ends_at, timezone)}`).join(', ')
 }
 
 const nowTop = computed(() => {
@@ -192,9 +204,7 @@ defineExpose({ scrollToStart, dragging })
         <div class="min-w-0">
           <p class="truncate text-sm font-medium text-ink">{{ local(member) }}</p>
           <p class="truncate text-xs text-muted" dir="ltr">
-            <template v-if="member.hours"
-              >{{ clock(member.hours.starts_at, timezone) }}–{{ clock(member.hours.ends_at, timezone) }}</template
-            >
+            <template v-if="member.hours">{{ hoursText(member, timezone) }}</template>
             <span v-else-if="member.on_leave != null" class="font-medium text-warning">{{ t('bookings.on_leave') }}</span>
             <template v-else>{{ t('bookings.day_off') }}</template>
           </p>
@@ -231,7 +241,7 @@ defineExpose({ scrollToStart, dragging })
         @drop.prevent="onDrop($event, member.id)"
       >
         <div
-          v-for="(part, i) in offHours(member.hours)"
+          v-for="(part, i) in offHours(member)"
           :key="`off-${i}`"
           class="pointer-events-none absolute inset-x-0 bg-surface-muted/70"
           :style="{

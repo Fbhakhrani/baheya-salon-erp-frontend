@@ -169,7 +169,7 @@ const timeline = computed(() => {
     let start: number | null = previousEnd
     if (line.start) {
       const [h, m] = line.start.split(':').map(Number) as [number, number]
-      start = (h < 6 ? h + 24 : h) * 60 + m
+      start = h * 60 + m
     }
     const end = start === null ? null : start + minutes
     previousEnd = end

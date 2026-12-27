@@ -108,7 +108,12 @@ export interface CalendarDay {
   opening: { starts_at: string; ends_at: string } | null
   window: { starts_at: string; ends_at: string }
   /** on_leave: approved leave that day ('' when the leave type has no name), else null. */
-  staff: (StaffRef & { hours: { starts_at: string; ends_at: string } | null; on_leave?: string | null })[]
+  staff: (StaffRef & {
+    hours: { starts_at: string; ends_at: string } | null
+    /** Each span worked that date, a night shift from the evening before included. */
+    periods?: { starts_at: string; ends_at: string }[]
+    on_leave?: string | null
+  })[]
   appointments: Appointment[]
   time_off: TimeOff[]
 }

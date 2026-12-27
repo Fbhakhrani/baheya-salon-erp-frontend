@@ -3,8 +3,8 @@ import type { DayKey, StaffShift, WeeklyHours } from '@/types/api'
 /** Saturday first, as the business week runs. */
 export const DAYS: DayKey[] = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri']
 
-/** The business day starts at 06:00; a whole-day shift runs until 06:00 the next morning. */
-const DAY_STARTS = '06:00'
+/** The business day is midnight to midnight; a whole-day shift runs the whole of it. */
+const DAY_STARTS = '00:00'
 
 /** "10:00 – 22:00", or the whole day. An end before the start is the next morning. */
 export function shiftTimes(shift: Pick<StaffShift, 'starts_at' | 'ends_at' | 'all_day'>, t: (key: string) => string): string {

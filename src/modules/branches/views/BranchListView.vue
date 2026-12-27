@@ -45,7 +45,8 @@ function hoursSummary(b: Branch): { main: string | null; others: { day: string; 
   if (!b.opening_hours) return { main: null, others: [] }
   const text = (d: (typeof DAYS)[number]) => {
     const h = b.opening_hours?.[d]
-    return h ? `${h.open} – ${h.close}` : t('branches.closed')
+    if (!h) return t('branches.closed')
+    return h.open === h.close ? t('hours.all_day') : `${h.open} – ${h.close}`
   }
   const counts = new Map<string, number>()
   for (const d of DAYS) counts.set(text(d), (counts.get(text(d)) ?? 0) + 1)

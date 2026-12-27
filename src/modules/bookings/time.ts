@@ -1,8 +1,9 @@
 /**
  * Times on the calendar are shown in the branch's time zone, whatever the browser's.
- * A business day runs from 06:00 to 06:00 the next morning (salons work late).
+ * A business day is the calendar day, midnight to midnight; a night shift carries past midnight
+ * into the next date.
  */
-export const DAY_STARTS_AT = 6
+export const DAY_STARTS_AT = 0
 
 const clockFormats = new Map<string, Intl.DateTimeFormat>()
 
