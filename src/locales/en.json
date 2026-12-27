@@ -709,7 +709,8 @@
       "g": "Grams (g)",
       "ml": "Millilitres (ml)",
       "piece": "Pieces"
-    }
+    },
+    "count_nothing": "Enter the counted quantity of at least one line. Lines left blank are not counted."
   },
   "bookings": {
     "calendar": "Calendar",
@@ -2564,7 +2565,8 @@
       "office": "Office",
       "kitchen": "Kitchen"
     },
-    "add_any_product": "Add a product…"
+    "add_any_product": "Add a product…",
+    "issued_on": "Issued"
   },
   "accounting": {
     "saved": "Saved",

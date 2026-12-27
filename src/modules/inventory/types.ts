@@ -47,6 +47,8 @@ export interface Product {
   /** Lot number and expiry typed on each receipt; stock used earliest expiry first, never once expired. */
   tracks_lots: boolean
   on_hand: string | null
+  /** On hand less lots past their expiry date. */
+  usable?: string | null
   low_stock: boolean
   /** Only for people who see costs. */
   average_cost?: string
@@ -111,7 +113,8 @@ export interface ProductLots {
   no_lot: (WarehouseRef & { id: string; quantity: string })[]
 }
 
-export type LotEvent =
+/** What a stock move was, in the words people use. */
+export type MoveEvent =
   | 'receipt'
   | 'adjustment'
   | 'transfer_in'
@@ -125,17 +128,22 @@ export type LotEvent =
   | 'issue_cancelled'
   | 'custody_return'
 
-/** One move of a lot. */
-export interface LotMove {
-  id: string
-  at: string
-  /** What happened: a stock operation's kind, or a sale, refund, service use, issue … */
-  event: LotEvent
+/** What a stock move was and what to open for it: a stock operation, an invoice or an issue. */
+export interface MoveSource {
+  event: MoveEvent
   reference: string | null
-  /** The receipt, count, transfer or return it came from, when it opens on its own page. */
+  /** The receipt, count, transfer or return it came from. */
   document_id: string | null
   /** The invoice or refund note, for sales, refunds and services. */
   invoice_id: string | null
+  /** The materials issue, for service materials and internal use. */
+  issue_id: string | null
+}
+
+/** One move of a lot. */
+export interface LotMove extends MoveSource {
+  id: string
+  at: string
   quantity: string
   warehouse: WarehouseRef
   user: string | null
@@ -155,15 +163,13 @@ export interface ExpiringLot extends LotRef {
   value: string | null
 }
 
-export interface StockMove {
+export interface StockMove extends MoveSource {
   id: string
-  kind: 'receipt' | 'adjustment' | 'transfer_in' | 'transfer_out' | 'consumption' | 'sale'
+  kind: 'receipt' | 'adjustment' | 'transfer_in' | 'transfer_out' | 'consumption' | 'sale' | 'supplier_return'
   quantity: string
   balance_after: string
   unit_cost?: string
   value?: string
-  reference: string | null
-  source_id: string | null
   warehouse?: { id: string; name_en: string; name_ar: string | null }
   user?: string | null
   created_at: string

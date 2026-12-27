@@ -17,4 +17,10 @@ describe('currency conversion', () => {
   it('converts back to SAR to the halala', () => {
     expect(toBase('11.87', '3.75')).toBe(44.51)
   })
+
+  it('rounds a half halala up, as the books do, though floating point falls just short', () => {
+    expect(toBase('135.70', '3.75')).toBe(508.88)
+    expect(toBase(-135.7, 3.75)).toBe(-508.88)
+    expect(toBase(1.005, 1)).toBe(1.01)
+  })
 })

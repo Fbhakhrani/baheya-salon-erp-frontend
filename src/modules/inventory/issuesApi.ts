@@ -36,7 +36,11 @@ export interface IssueLine {
   standard_quantity: string | null
   unit_cost: string
   value: string
+  /** The lots the line took, on the issue's own page. */
+  lots?: string[]
 }
+
+type NameRef = { name_en: string; name_ar: string | null }
 
 export interface MaterialIssue {
   id: string
@@ -51,6 +55,13 @@ export interface MaterialIssue {
   cancelled_at: string | null
   issued_by: string | null
   lines: IssueLine[]
+  /** On the issue's own page: where, for which visit or department, and by whom. */
+  branch?: NameRef & { id: string; code: string }
+  invoice?: { id: string; code: string } | null
+  service?: NameRef | null
+  department_name?: NameRef | null
+  staff?: (NameRef & { id: string }) | null
+  employee?: (NameRef & { id: string; code: string }) | null
 }
 
 export interface IssueServiceDetail {
@@ -132,6 +143,10 @@ export const issuesApi = {
     lines: { product_id: string; quantity: number }[]
   }): Promise<MaterialIssue> {
     const { data } = await http.post<MaterialIssue>('/material-issues', { purpose: 'internal', ...payload })
+    return data
+  },
+  async show(id: string): Promise<MaterialIssue> {
+    const { data } = await http.get<MaterialIssue>(`/material-issues/${id}`)
     return data
   },
   async cancel(id: string): Promise<MaterialIssue> {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toBase } from '@/modules/accounting/currency'
 import { halalas, percentOf, sar } from '@/app/money'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -24,7 +25,7 @@ const { amount } = useBooks()
 const vatAmount = computed(() => props.vat ?? sar(percentOf(halalas(props.subtotal), props.rate ?? 0)))
 const grand = computed(() => sar(halalas(props.subtotal) + halalas(vatAmount.value)))
 const foreign = computed(() => !!props.currency && props.currency !== 'SAR')
-const inBase = computed(() => Math.round(grand.value * Number(props.exchangeRate || 1) * 100) / 100)
+const inBase = computed(() => toBase(grand.value, props.exchangeRate))
 </script>
 
 <template>

@@ -80,10 +80,12 @@ const name = (p: Product) => (locale.value === 'ar' && p.name_ar) || p.name_en
         @mousedown.prevent="pick(product)"
       >
         <span>
-          <span class="font-medium text-ink">{{ name(product) }}</span>
+          <span class="font-medium text-ink" dir="auto">{{ name(product) }}</span>
           <span class="ms-2 font-mono text-xs text-muted">{{ product.code }}</span>
         </span>
-        <span class="text-xs text-muted" dir="ltr">{{ product.on_hand ?? '0' }} {{ t(`inventory.units.${product.unit}`) }}</span>
+        <span class="text-xs text-muted" dir="ltr"
+          >{{ product.usable ?? product.on_hand ?? '0' }} {{ t(`inventory.units.${product.unit}`) }}</span
+        >
       </li>
     </ul>
     <p

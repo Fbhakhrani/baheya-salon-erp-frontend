@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toBase } from '@/modules/accounting/currency'
 import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
 import { halalas, percentOf, sar, text, total } from '@/app/money'
 import { ask } from '@/composables/useAsk'
@@ -466,7 +467,7 @@ const accountName = (id: string | null) => {
                   {{ amount(totals.total)
                   }}<span v-if="form.currency && form.currency !== 'SAR'" class="ms-1 text-xs text-muted">{{ form.currency }}</span>
                   <span v-if="form.currency !== 'SAR'" class="block text-xs text-muted">
-                    {{ amount(Math.round(totals.total * Number(form.exchange_rate || 1) * 100) / 100) }} SAR
+                    {{ amount(toBase(totals.total, form.exchange_rate)) }} SAR
                   </span>
                 </td>
                 <td v-if="editable" />

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
-import { fromBase } from '@/modules/accounting/currency'
+import { fromBase, usePricesFollowCurrency } from '@/modules/accounting/currency'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -33,7 +33,7 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const format = useFormat()
-const { local, amount } = useBooks()
+const { local, amount, inCurrency } = useBooks()
 
 interface Line {
   key: string
@@ -69,6 +69,12 @@ const lines = ref<Line[]>([])
 
 const usable = computed(() => warehouses.value.filter((w) => w.can_use && w.is_active))
 const receipt = computed(() => receipts.value.find((r) => r.id === header.return_of_id) ?? null)
+// Prices typed before the supplier's currency was set keep their value (a receipt's lines keep the receipt's).
+usePricesFollowCurrency(
+  () => header.currency,
+  () => lines.value,
+  () => !receipt.value,
+)
 const lineAmount = (l: Line) => Number(l.quantity || 0) * Number(l.unitCost || 0)
 const subtotal = computed(() => lines.value.reduce((s, l) => s + lineAmount(l), 0))
 
@@ -117,6 +123,8 @@ watch(
 watch(
   () => header.return_of_id,
   () => {
+    // Messages about the lines of the receipt left behind no longer apply.
+    errors.value = {}
     fromReceipt(receipt.value)
     // Goods go back at the currency and rate they came in at.
     if (receipt.value) {
@@ -201,7 +209,7 @@ async function submit(): Promise<void> {
               { value: '', label: t('purchasing.return.no_receipt') },
               ...receipts.map((r) => ({
                 value: r.id,
-                label: `${r.code} · ${format.date(r.document_date)}${r.reference ? ' · ' + r.reference : ''} · ${amount(r.total)}`,
+                label: `${r.code} · ${format.date(r.document_date)}${r.reference ? ' · ' + r.reference : ''} · ${inCurrency(r.total, r.currency)}`,
               })),
             ]"
             :error="errors.return_of_id"

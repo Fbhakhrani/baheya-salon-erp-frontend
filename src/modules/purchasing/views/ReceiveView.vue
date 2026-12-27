@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
-import { fromBase } from '@/modules/accounting/currency'
+import { fromBase, usePricesFollowCurrency } from '@/modules/accounting/currency'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -39,10 +39,13 @@ interface Line {
   key: string
   product: LineProduct
   orderLineId: string | null
-  /** Still to come on the order. */
+  /** Still to come on the order, in the order's unit and in stock units. */
   remaining: string | null
+  remainingStock: string | null
   quantity: string
   inPacks: boolean
+  /** The order line counts packs: it may come in as packs or as pieces. */
+  orderedInPacks: boolean
   unitCost: string
   lotNumber: string
   expiresOn: string
@@ -66,6 +69,12 @@ const header = reactive({
   exchange_rate: '1',
 })
 const lines = ref<Line[]>([])
+// Prices typed before the supplier's currency was set keep their value (goods on an order keep the order's).
+usePricesFollowCurrency(
+  () => header.currency,
+  () => lines.value,
+  () => !order.value,
+)
 /** A product that tracks lots shows the lot and expiry column. */
 const withLots = computed(() => lines.value.some((l) => l.product.tracks_lots))
 
@@ -99,17 +108,24 @@ async function useOrder(id: string): Promise<void> {
   header.exchange_rate = String(Number(o.exchange_rate ?? 1))
   lines.value = o.lines
     .filter((l) => Number(l.remaining) > 0)
-    .map((l) => ({
-      key: lineKey(),
-      product: l.product,
-      orderLineId: l.id,
-      remaining: l.remaining,
-      quantity: String(Number(l.remaining)),
-      inPacks: l.in_purchase_units,
-      unitCost: String(Number(l.unit_cost)),
-      lotNumber: '',
-      expiresOn: '',
-    }))
+    .map((l) => {
+      // What is left of a pack line after a return is often not whole packs: it comes in as pieces.
+      const factor = Number(l.product.purchase_factor) || 1
+      const asPieces = l.in_purchase_units && !Number.isInteger(Number(l.remaining))
+      return {
+        key: lineKey(),
+        product: l.product,
+        orderLineId: l.id,
+        remaining: l.remaining,
+        remainingStock: l.remaining_stock,
+        quantity: String(Number(asPieces ? l.remaining_stock : l.remaining)),
+        inPacks: l.in_purchase_units && !asPieces,
+        orderedInPacks: l.in_purchase_units,
+        unitCost: asPieces ? perPiece(l.unit_cost, factor) : String(Number(l.unit_cost)),
+        lotNumber: '',
+        expiresOn: '',
+      }
+    })
 }
 
 async function loadOrders(): Promise<void> {
@@ -147,6 +163,23 @@ watch(
   },
 )
 
+/** A pack's price shared over its pieces. */
+function perPiece(packCost: string | number, factor: number): string {
+  return String(Number((Number(packCost) / factor).toFixed(4)))
+}
+
+/** Packs to pieces or back: the quantity and price follow, so the line's total stays the same. */
+function unitSwitched(line: Line): void {
+  const factor = Number(line.product.purchase_factor) || 1
+  if (line.inPacks) {
+    line.quantity = String(Number((Number(line.quantity) / factor).toFixed(3)))
+    line.unitCost = String(Number((Number(line.unitCost) * factor).toFixed(4)))
+  } else {
+    line.quantity = String(Number((Number(line.quantity) * factor).toFixed(3)))
+    line.unitCost = perPiece(line.unitCost, factor)
+  }
+}
+
 function add(product: LineProduct & { average_cost?: string }): void {
   const packs = Number(product.purchase_factor) > 1
   const cost = Number(product.average_cost ?? 0) * (packs ? Number(product.purchase_factor) : 1)
@@ -155,6 +188,8 @@ function add(product: LineProduct & { average_cost?: string }): void {
     product,
     orderLineId: null,
     remaining: null,
+    remainingStock: null,
+    orderedInPacks: false,
     quantity: '1',
     inPacks: packs,
     unitCost: fromBase(cost, header.currency, header.exchange_rate),
@@ -185,6 +220,7 @@ async function submit(): Promise<void> {
             ? {
                 purchase_order_line_id: l.orderLineId,
                 quantity: String(l.quantity),
+                in_purchase_units: l.inPacks,
                 unit_cost: String(l.unitCost),
                 ...lotInput(l.product.tracks_lots, l),
               }
@@ -284,7 +320,9 @@ async function submit(): Promise<void> {
                   <span class="font-medium">{{ local(line.product.name_en, line.product.name_ar) }}</span>
                   <span class="block font-mono text-xs text-muted">{{ line.product.code }}</span>
                 </td>
-                <td v-if="order" class="px-3 py-3 text-end tabular-nums">{{ Number(line.remaining) }}</td>
+                <td v-if="order" class="px-3 py-3 text-end tabular-nums">
+                  {{ Number(line.inPacks || !line.orderedInPacks ? line.remaining : line.remainingStock) }}
+                </td>
                 <td class="px-3 py-2">
                   <div class="flex items-center gap-2">
                     <input
@@ -298,10 +336,11 @@ async function submit(): Promise<void> {
                       :class="{ 'border-danger': errors[`lines.${index}.quantity`] }"
                     />
                     <select
-                      v-if="!order && Number(line.product.purchase_factor) > 1"
+                      v-if="(!order || line.orderedInPacks) && Number(line.product.purchase_factor) > 1"
                       v-model="line.inPacks"
                       class="h-9 rounded-lg border border-line bg-surface px-2"
                       :aria-label="t('inventory.unit')"
+                      @change="unitSwitched(line)"
                     >
                       <option :value="true">{{ packName(line.product) }}</option>
                       <option :value="false">{{ t(`inventory.units.${line.product.unit}`) }}</option>

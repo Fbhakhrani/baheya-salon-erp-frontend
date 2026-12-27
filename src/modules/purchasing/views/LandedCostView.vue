@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toBase } from '@/modules/accounting/currency'
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -49,8 +50,7 @@ onMounted(async () => {
             <dd class="font-semibold tabular-nums">
               {{ inCurrency(cost.amount, cost.currency) }}
               <span v-if="cost.currency && cost.currency !== 'SAR'" class="block text-xs font-normal text-muted" dir="ltr">
-                {{ t('currency.rate') }} {{ Number(cost.exchange_rate) }} =
-                {{ amount(Number(cost.amount) * Number(cost.exchange_rate)) }} SAR
+                {{ t('currency.rate') }} {{ Number(cost.exchange_rate) }} = {{ amount(toBase(cost.amount, cost.exchange_rate)) }} SAR
               </span>
             </dd>
           </div>

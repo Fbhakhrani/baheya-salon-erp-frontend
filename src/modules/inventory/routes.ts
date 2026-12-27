@@ -35,6 +35,13 @@ export const inventoryRoutes: RouteRecordRaw[] = [
     meta: { permission: 'inventory.view', title: 'custody.tab', section: 'nav.inventory' },
   },
   {
+    path: 'inventory/issues/:id',
+    name: 'inventory.issues.show',
+    component: () => import('@/modules/inventory/views/IssueView.vue'),
+    props: true,
+    meta: { permission: 'inventory.view', title: 'issues.issue', section: 'nav.inventory' },
+  },
+  {
     path: 'inventory/expiry',
     name: 'inventory.expiry',
     component: () => import('@/modules/inventory/views/ExpiryView.vue'),

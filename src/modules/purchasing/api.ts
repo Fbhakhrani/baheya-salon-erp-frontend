@@ -37,6 +37,8 @@ export interface OrderLine {
   received: string
   returned: string
   remaining: string
+  /** Still to come in stock units (pieces, grams…). */
+  remaining_stock: string
   product: {
     id: string
     code: string

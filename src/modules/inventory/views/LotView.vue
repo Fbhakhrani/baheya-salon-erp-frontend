@@ -7,6 +7,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { inventoryApi } from '@/modules/inventory/api'
 import LotExpiry from '@/modules/inventory/components/LotExpiry.vue'
+import MoveReference from '@/modules/inventory/components/MoveReference.vue'
 import { quantity } from '@/modules/inventory/format'
 import type { LotHistory } from '@/types/api'
 
@@ -57,18 +58,7 @@ onMounted(async () => {
               <tr v-for="move in history.moves" :key="move.id" class="border-b border-line last:border-0">
                 <td class="px-5 py-2.5 text-muted">{{ format.dateTime(move.at) }}</td>
                 <td class="px-3 py-2.5">
-                  {{ t(`lots.events.${move.event}`) }}
-                  <RouterLink
-                    v-if="move.reference && (move.document_id || move.invoice_id)"
-                    :to="
-                      move.document_id
-                        ? { name: 'inventory.operations.show', params: { id: move.document_id } }
-                        : { name: 'invoice', params: { id: move.invoice_id } }
-                    "
-                    class="ms-1 font-mono text-xs text-primary hover:underline"
-                    >{{ move.reference }}</RouterLink
-                  >
-                  <span v-else-if="move.reference" class="ms-1 font-mono text-xs text-muted">{{ move.reference }}</span>
+                  <MoveReference :move="move" />
                 </td>
                 <td class="px-3 py-2.5">{{ local(move.warehouse.name_en, move.warehouse.name_ar) }}</td>
                 <td class="px-3 py-2.5 text-end font-medium" :class="Number(move.quantity) < 0 ? 'text-danger' : 'text-success'" dir="ltr">

@@ -159,8 +159,16 @@ function countedLot(line: Line) {
 }
 
 async function submit(): Promise<void> {
-  saving.value = true
   errors.value = {}
+  // A count line left blank was not counted: it stays as it is.
+  const sent = lines.value
+    .map((line, index) => ({ line, index }))
+    .filter(({ line }) => props.type !== 'adjustment' || String(line.quantity).trim() !== '')
+  if (!sent.length) {
+    toast.error(t('inventory.count_nothing'))
+    return
+  }
+  saving.value = true
   try {
     const document = await inventoryApi.postDocument({
       type: props.type,
@@ -170,7 +178,7 @@ async function submit(): Promise<void> {
       reference: header.reference || null,
       document_date: header.document_date,
       notes: header.notes || null,
-      lines: lines.value.map((line) => ({
+      lines: sent.map(({ line }) => ({
         product_id: line.product.id,
         quantity: String(line.quantity),
         in_purchase_units: line.inPacks,
@@ -182,9 +190,11 @@ async function submit(): Promise<void> {
     toast.success(t('inventory.posted', { code: document.code }))
     await router.push({ name: 'inventory.operations.show', params: { id: document.id } })
   } catch (error) {
+    // Messages name the lines sent; put each on its row on the page.
     const invalid = validationErrors(error)
-    if (invalid) errors.value = Object.fromEntries(Object.entries(invalid.errors).map(([key, value]) => [key, value[0] ?? '']))
-    else toast.error(errorMessage(error, t('common.something_wrong')))
+    const onPage = (key: string) => key.replace(/^lines\.(\d+)\./, (_, n: string) => `lines.${sent[Number(n)]?.index ?? n}.`)
+    if (invalid) errors.value = Object.fromEntries(Object.entries(invalid.errors).map(([key, value]) => [onPage(key), value[0] ?? '']))
+    toast.error(errorMessage(error, t('common.something_wrong')))
   } finally {
     saving.value = false
   }
@@ -252,7 +262,7 @@ async function submit(): Promise<void> {
               <tr v-for="(line, index) in lines" :key="line.key" class="border-b border-line align-top">
                 <td class="px-5 py-3">
                   <template v-if="lines[index - 1]?.product.id !== line.product.id">
-                    <span class="font-medium">{{ local(line.product.name_en, line.product.name_ar) }}</span>
+                    <span class="font-medium" dir="auto">{{ local(line.product.name_en, line.product.name_ar) }}</span>
                     <span class="block font-mono text-xs text-muted">{{ line.product.code }}</span>
                   </template>
                   <span v-if="errors[`lines.${index}.product_id`]" class="block text-xs text-danger">{{
@@ -285,6 +295,7 @@ async function submit(): Promise<void> {
                     </select>
                     <span v-else class="text-xs text-muted">{{ t(`inventory.units.${line.product.unit}`) }}</span>
                   </div>
+                  <p v-if="errors[`lines.${index}.quantity`]" class="mt-1 text-xs text-danger">{{ errors[`lines.${index}.quantity`] }}</p>
                 </td>
                 <td v-if="type === 'receipt'" class="px-3 py-2">
                   <input
@@ -303,7 +314,9 @@ async function submit(): Promise<void> {
                 </td>
                 <td v-if="withLots" class="px-3 py-2">
                   <template v-if="line.heldLot">
-                    <span v-if="line.heldLot.number" class="block font-mono text-xs" dir="ltr">{{ line.heldLot.number }}</span>
+                    <span v-if="line.heldLot.number" class="block font-mono text-xs"
+                      ><bdi>{{ line.heldLot.number }}</bdi></span
+                    >
                     <span v-else class="block text-xs font-medium">{{ t('lots.no_lot') }}</span>
                     <LotExpiry
                       v-if="line.heldLot.expiresOn && line.heldLot.status"

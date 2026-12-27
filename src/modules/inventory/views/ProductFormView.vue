@@ -18,6 +18,7 @@ import { useSession } from '@/modules/auth/session'
 import { inventoryApi, type ProductInput } from '@/modules/inventory/api'
 import InventoryTabs from '@/modules/inventory/components/InventoryTabs.vue'
 import ProductLotsCard from '@/modules/inventory/components/ProductLotsCard.vue'
+import MoveReference from '@/modules/inventory/components/MoveReference.vue'
 import { quantity } from '@/modules/inventory/format'
 import type { Paginated, Product, ProductCategory, StockMove } from '@/types/api'
 
@@ -87,9 +88,10 @@ async function save(): Promise<void> {
     if (props.id) product.value = saved
     else await router.replace({ name: 'inventory.products.edit', params: { id: saved.id } })
   } catch (error) {
+    // The field messages sit beside their fields, some far down the page: the toast is seen from Save.
     const invalid = validationErrors(error)
     if (invalid) errors.value = Object.fromEntries(Object.entries(invalid.errors).map(([key, value]) => [key, value[0] ?? '']))
-    else toast.error(errorMessage(error, t('common.something_wrong')))
+    toast.error(errorMessage(error, t('common.something_wrong')))
   } finally {
     saving.value = false
   }
@@ -196,13 +198,7 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
                 <tr v-for="move in moves.data" :key="move.id" class="border-b border-line last:border-0">
                   <td class="px-5 py-2.5 text-muted">{{ format.date(move.created_at) }}</td>
                   <td class="px-3 py-2.5">
-                    {{ t(`inventory.move_kinds.${move.kind}`) }}
-                    <RouterLink
-                      v-if="move.reference && move.source_id"
-                      :to="{ name: 'inventory.operations.show', params: { id: move.source_id } }"
-                      class="ms-1 font-mono text-xs text-muted hover:underline"
-                      >{{ move.reference }}</RouterLink
-                    >
+                    <MoveReference :move="move" />
                   </td>
                   <td class="px-3 py-2.5">{{ local(move.warehouse?.name_en, move.warehouse?.name_ar) }}</td>
                   <td

@@ -10,7 +10,7 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
 import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
-import { fromBase } from '@/modules/accounting/currency'
+import { fromBase, usePricesFollowCurrency } from '@/modules/accounting/currency'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import PageLoader from '@/components/ui/PageLoader.vue'
@@ -62,6 +62,12 @@ const header = reactive({
   exchange_rate: '1',
 })
 const lines = ref<Line[]>([])
+// Prices typed before the supplier's currency was set keep their value (a saved order keeps its own).
+usePricesFollowCurrency(
+  () => header.currency,
+  () => lines.value,
+  () => !props.id,
+)
 
 const editable = computed(() => !order.value || order.value.status === 'draft')
 /** A new order starts in the supplier's usual currency. */
