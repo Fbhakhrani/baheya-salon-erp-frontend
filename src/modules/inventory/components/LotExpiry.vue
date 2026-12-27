@@ -16,7 +16,9 @@ const label = computed(() =>
   props.status === 'expired'
     ? t('lots.status.expired')
     : props.status === 'expiring'
-      ? t('lots.status.days_left', { n: props.daysLeft })
+      ? props.daysLeft === 0
+        ? t('lots.status.today')
+        : t('lots.status.days_left', { n: props.daysLeft })
       : t('lots.status.good'),
 )
 </script>

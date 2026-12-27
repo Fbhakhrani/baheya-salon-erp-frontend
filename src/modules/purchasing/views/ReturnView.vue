@@ -16,6 +16,7 @@ import { useToast } from '@/composables/useToast'
 import { today, useBooks } from '@/modules/accounting/shared'
 import { inventoryApi } from '@/modules/inventory/api'
 import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
+import { lineKey } from '@/modules/inventory/lots'
 import type { Product, Warehouse } from '@/types/api'
 import { purchasingApi, type ReceiptOption } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
@@ -35,12 +36,16 @@ const format = useFormat()
 const { local, amount } = useBooks()
 
 interface Line {
+  key: string
   productId: string
   code: string
   name: string
   unit: string
   /** What can still go back from the receipt, in stock units. */
   returnable: string | null
+  /** From a receipt, the lot of the receipt line: the goods go back out of it. */
+  lotNumber: string | null
+  expiresOn: string | null
   quantity: string
   unitCost: string
 }
@@ -81,11 +86,14 @@ function fromReceipt(r: ReceiptOption | null): void {
   lines.value = r.lines
     .filter((l) => Number(l.returnable) > 0)
     .map((l) => ({
+      key: lineKey(),
       productId: l.product_id,
       code: l.code,
       name: local(l.name_en, l.name_ar),
       unit: l.unit,
       returnable: l.returnable,
+      lotNumber: l.lot_number,
+      expiresOn: l.expires_on,
       quantity: '',
       unitCost: Number(l.quantity) ? (Number(l.amount) / Number(l.quantity)).toFixed(4).replace(/\.?0+$/, '') : String(Number(l.unit_cost)),
     }))
@@ -120,11 +128,14 @@ watch(
 
 function add(product: Product): void {
   lines.value.push({
+    key: lineKey(),
     productId: product.id,
     code: product.code,
     name: local(product.name_en, product.name_ar),
     unit: product.unit,
     returnable: null,
+    lotNumber: null,
+    expiresOn: null,
     quantity: '1',
     unitCost: fromBase(product.average_cost, header.currency, header.exchange_rate),
   })
@@ -146,7 +157,13 @@ async function submit(): Promise<void> {
       exchange_rate: receipt.value || header.currency === 'SAR' ? undefined : header.exchange_rate,
       lines: lines.value
         .filter((l) => Number(l.quantity) > 0)
-        .map((l) => ({ product_id: l.productId, quantity: String(l.quantity), in_purchase_units: false, unit_cost: String(l.unitCost) })),
+        .map((l) => ({
+          product_id: l.productId,
+          lot_number: l.lotNumber,
+          quantity: String(l.quantity),
+          in_purchase_units: false,
+          unit_cost: String(l.unitCost),
+        })),
     })
     toast.success(t('purchasing.return.done', { code: done.code, note: done.bill?.code ?? '' }))
     await router.push({ name: 'inventory.operations.show', params: { id: done.id } })
@@ -225,10 +242,14 @@ async function submit(): Promise<void> {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(line, index) in lines" :key="line.productId" class="border-b border-line align-top">
+              <tr v-for="(line, index) in lines" :key="line.key" class="border-b border-line align-top">
                 <td class="px-5 py-3">
                   <span class="font-medium">{{ line.name }}</span>
                   <span class="block font-mono text-xs text-muted">{{ line.code }}</span>
+                  <span v-if="line.lotNumber" class="mt-0.5 block text-xs text-muted">
+                    {{ t('lots.lot') }} <span class="font-mono" dir="ltr">{{ line.lotNumber }}</span>
+                    <template v-if="line.expiresOn"> · {{ t('lots.expires') }} {{ format.date(line.expiresOn) }}</template>
+                  </span>
                 </td>
                 <td v-if="receipt" class="px-3 py-3 text-end tabular-nums">{{ Number(line.returnable) }}</td>
                 <td class="px-3 py-2">

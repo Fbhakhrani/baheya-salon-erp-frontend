@@ -111,14 +111,31 @@ export interface ProductLots {
   no_lot: (WarehouseRef & { id: string; quantity: string })[]
 }
 
+export type LotEvent =
+  | 'receipt'
+  | 'adjustment'
+  | 'transfer_in'
+  | 'transfer_out'
+  | 'supplier_return'
+  | 'sale'
+  | 'refund'
+  | 'service_use'
+  | 'issue'
+  | 'internal_use'
+  | 'issue_cancelled'
+  | 'custody_return'
+
 /** One move of a lot. */
 export interface LotMove {
   id: string
   at: string
-  kind: StockMove['kind'] | 'supplier_return'
+  /** What happened: a stock operation's kind, or a sale, refund, service use, issue … */
+  event: LotEvent
   reference: string | null
   /** The receipt, count, transfer or return it came from, when it opens on its own page. */
   document_id: string | null
+  /** The invoice or refund note, for sales, refunds and services. */
+  invoice_id: string | null
   quantity: string
   warehouse: WarehouseRef
   user: string | null

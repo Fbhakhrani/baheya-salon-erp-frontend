@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unitName } from '@/modules/inventory/format'
 import SortButton from '@/components/ui/SortButton.vue'
 import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { Building2, Check, Search, X } from 'lucide-vue-next'
@@ -313,7 +314,7 @@ const monthLabel = (m: string | null) =>
                   <span class="block font-mono text-xs text-subtle">{{ row.issue_code }}</span>
                 </td>
                 <td class="px-4 py-2.5 text-end whitespace-nowrap tabular-nums">
-                  {{ qty(row.held) }} <span class="text-xs text-muted">{{ row.product.unit }}</span>
+                  {{ qty(row.held) }} <span class="text-xs text-muted">{{ unitName(row.product.unit, t) }}</span>
                   <span v-if="row.held !== row.quantity" class="block text-xs text-muted">{{
                     t('custody.of', { n: qty(row.quantity) })
                   }}</span>

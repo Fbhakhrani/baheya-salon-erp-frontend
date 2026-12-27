@@ -115,6 +115,9 @@ export interface ReceiptOption {
     quantity: string
     unit_cost: string
     amount: string
+    /** For a product that tracks lots: the lot this line brought in. */
+    lot_number: string | null
+    expires_on: string | null
     returnable: string
   }[]
 }

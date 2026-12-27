@@ -292,7 +292,10 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
               :label="t('inventory.sale_price')"
               :error="errors.sale_price"
             />
-            <AppCheckbox v-model="form.tracks_lots" :label="t('lots.track')" :description="t('lots.track_hint')" />
+            <div>
+              <AppCheckbox v-model="form.tracks_lots" :label="t('lots.track')" :description="t('lots.track_hint')" />
+              <p v-if="errors.tracks_lots" class="mt-1 text-xs text-danger">{{ errors.tracks_lots }}</p>
+            </div>
             <AppCheckbox v-model="form.is_active" :label="t('common.active')" />
           </div>
         </AppCard>

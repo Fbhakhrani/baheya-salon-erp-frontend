@@ -3942,7 +3942,7 @@
     "another_lot": "Another lot",
     "none": "No stock of this product yet.",
     "no_lot": "No lot",
-    "no_lot_hint": "stock from before lots were tracked, used first",
+    "no_lot_hint": "stock from before lots were tracked, used after the lots",
     "track": "Track lots and expiry dates",
     "track_hint": "Each receipt asks for the lot number and expiry date. Stock is used earliest expiry first, and expired stock cannot be sold or used.",
     "expiry": "Expiry",
@@ -3962,7 +3962,23 @@
     "status": {
       "expired": "Expired",
       "days_left": "{n} days left",
-      "good": "Good"
+      "good": "Good",
+      "today": "Expires today"
+    },
+    "found_lot": "Found in another lot",
+    "events": {
+      "receipt": "Received",
+      "adjustment": "Count",
+      "transfer_in": "Transfer in",
+      "transfer_out": "Transfer out",
+      "supplier_return": "Returned to supplier",
+      "sale": "Sold",
+      "refund": "Refunded",
+      "service_use": "Used on service",
+      "issue": "Issued for a service",
+      "internal_use": "Internal use",
+      "issue_cancelled": "Issue cancelled",
+      "custody_return": "Back from custody"
     }
   }
 }

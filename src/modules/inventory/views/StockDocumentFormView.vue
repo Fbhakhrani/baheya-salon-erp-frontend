@@ -18,7 +18,8 @@ import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
 import LotFields from '@/modules/inventory/components/LotFields.vue'
 import { lineKey, lotInput, splitLine } from '@/modules/inventory/lots'
 import { quantity } from '@/modules/inventory/format'
-import type { Product, StockDocumentType, Warehouse } from '@/types/api'
+import LotExpiry from '@/modules/inventory/components/LotExpiry.vue'
+import type { LotStatus, Product, StockDocumentType, Warehouse } from '@/types/api'
 
 /**
  * New receipt, stock count or transfer. Validating posts it to stock straight away.
@@ -53,6 +54,8 @@ interface Line {
   available: string | null
   lotNumber: string
   expiresOn: string
+  /** On a count of a product that tracks lots: a lot the warehouse holds (fixed), or the stock in no lot. */
+  heldLot?: { number: string | null; expiresOn: string | null; status?: LotStatus; daysLeft?: number }
 }
 const lines = ref<Line[]>([])
 
@@ -69,8 +72,8 @@ async function availableAt(product: Product): Promise<string> {
   return detail.stock?.find((s) => s.warehouse.id === header.warehouse_id)?.quantity ?? '0'
 }
 
-async function add(product: Product): Promise<void> {
-  const line: Line = {
+function newLine(product: Product): Line {
+  return {
     key: lineKey(),
     product,
     quantity: props.type === 'adjustment' ? '' : '1',
@@ -80,25 +83,80 @@ async function add(product: Product): Promise<void> {
     lotNumber: '',
     expiresOn: '',
   }
+}
+
+/**
+ * A count of a product that tracks lots has a line for each lot the warehouse holds, and one for
+ * its stock in no lot if any; goods found in another lot get a line of their own.
+ */
+async function countLines(product: Product): Promise<Line[]> {
+  const held = await inventoryApi.lots(product.id)
+  const here = (rows: { id: string; quantity: string }[]) => rows.find((w) => w.id === header.warehouse_id)?.quantity
+  const counted: Line[] = held.lots.flatMap((lot) => {
+    const quantity = here(lot.warehouses)
+    if (quantity === undefined) return []
+    return [
+      {
+        ...newLine(product),
+        available: quantity,
+        heldLot: { number: lot.number, expiresOn: lot.expires_on, status: lot.status, daysLeft: lot.days_left },
+      },
+    ]
+  })
+  const noLot = here(held.no_lot)
+  if (noLot !== undefined && Number(noLot) !== 0)
+    counted.push({ ...newLine(product), available: noLot, heldLot: { number: null, expiresOn: null } })
+  return counted.length ? counted : [{ ...newLine(product), available: '0' }]
+}
+
+async function add(product: Product): Promise<void> {
+  if (props.type === 'adjustment' && product.tracks_lots) {
+    lines.value.push(...(await countLines(product)))
+    return
+  }
+  const line = newLine(product)
   lines.value.push(line)
   if (props.type !== 'receipt') line.available = await availableAt(product)
 }
 
-// Moving to another warehouse changes what is on hand.
+/** Goods found in a lot the count doesn't list yet: a line, after the product's others, to type its number and expiry. */
+function anotherLot(index: number): void {
+  const line = lines.value[index]
+  if (!line) return
+  let last = index
+  while (lines.value[last + 1]?.product.id === line.product.id) last += 1
+  lines.value.splice(last + 1, 0, { ...newLine(line.product), available: '0' })
+}
+
+// Moving to another warehouse changes what is on hand, and the lots a count lists.
 watch(
   () => header.warehouse_id,
   async () => {
     if (props.type === 'receipt') return
-    for (const line of lines.value) line.available = await availableAt(line.product)
+    const products = [...new Map(lines.value.map((l) => [l.product.id, l.product])).values()]
+    const next: Line[] = []
+    for (const product of products) {
+      if (props.type === 'adjustment' && product.tracks_lots) next.push(...(await countLines(product)))
+      else next.push(...lines.value.filter((l) => l.product.id === product.id).map((l) => ({ ...l, available: null })))
+    }
+    lines.value = next
+    for (const line of lines.value) if (line.available === null) line.available = await availableAt(line.product)
   },
 )
 
 const stockQuantity = (line: Line) => Number(line.quantity || 0) * (line.inPacks ? Number(line.product.purchase_factor) : 1)
 const lineTotal = (line: Line) => Number(line.quantity || 0) * Number(line.unitCost || 0)
 const total = computed(() => lines.value.reduce((sum, line) => sum + lineTotal(line), 0))
-/** A receipt with a product that tracks lots shows the lot and expiry column. */
-const withLots = computed(() => props.type === 'receipt' && lines.value.some((l) => l.product.tracks_lots))
+/** A receipt or count with a product that tracks lots shows the lot and expiry column. */
+const withLots = computed(() => props.type !== 'transfer' && lines.value.some((l) => l.product.tracks_lots))
 const packName = (p: Product) => local(p.purchase_unit_en, p.purchase_unit_ar) || t('inventory.pack')
+
+/** What a count line says of its lot: a held lot by number, a new one with its expiry, or none. */
+function countedLot(line: Line) {
+  if (!line.product.tracks_lots) return {}
+  if (line.heldLot) return { lot_number: line.heldLot.number, expires_on: null }
+  return lotInput(true, line)
+}
 
 async function submit(): Promise<void> {
   saving.value = true
@@ -118,6 +176,7 @@ async function submit(): Promise<void> {
         in_purchase_units: line.inPacks,
         unit_cost: props.type === 'receipt' ? String(line.unitCost) : undefined,
         ...(props.type === 'receipt' ? lotInput(line.product.tracks_lots, line) : {}),
+        ...(props.type === 'adjustment' ? countedLot(line) : {}),
       })),
     })
     toast.success(t('inventory.posted', { code: document.code }))
@@ -192,8 +251,13 @@ async function submit(): Promise<void> {
             <tbody>
               <tr v-for="(line, index) in lines" :key="line.key" class="border-b border-line align-top">
                 <td class="px-5 py-3">
-                  <span class="font-medium">{{ local(line.product.name_en, line.product.name_ar) }}</span>
-                  <span class="block font-mono text-xs text-muted">{{ line.product.code }}</span>
+                  <template v-if="lines[index - 1]?.product.id !== line.product.id">
+                    <span class="font-medium">{{ local(line.product.name_en, line.product.name_ar) }}</span>
+                    <span class="block font-mono text-xs text-muted">{{ line.product.code }}</span>
+                  </template>
+                  <span v-if="errors[`lines.${index}.product_id`]" class="block text-xs text-danger">{{
+                    errors[`lines.${index}.product_id`]
+                  }}</span>
                 </td>
                 <td v-if="type !== 'receipt'" class="px-3 py-3 text-end text-muted" dir="ltr">
                   {{ line.available === null ? '…' : quantity(line.available, line.product.unit, t) }}
@@ -238,14 +302,33 @@ async function submit(): Promise<void> {
                   }}</span>
                 </td>
                 <td v-if="withLots" class="px-3 py-2">
+                  <template v-if="line.heldLot">
+                    <span v-if="line.heldLot.number" class="block font-mono text-xs" dir="ltr">{{ line.heldLot.number }}</span>
+                    <span v-else class="block text-xs font-medium">{{ t('lots.no_lot') }}</span>
+                    <LotExpiry
+                      v-if="line.heldLot.expiresOn && line.heldLot.status"
+                      class="mt-1 text-xs"
+                      :expires-on="line.heldLot.expiresOn"
+                      :status="line.heldLot.status"
+                      :days-left="line.heldLot.daysLeft ?? 0"
+                    />
+                    <button
+                      v-if="lines[index + 1]?.product.id !== line.product.id"
+                      type="button"
+                      class="mt-1.5 block text-xs font-medium text-primary hover:underline"
+                      @click="anotherLot(index)"
+                    >
+                      {{ t('lots.found_lot') }}
+                    </button>
+                  </template>
                   <LotFields
-                    v-if="line.product.tracks_lots"
+                    v-else-if="line.product.tracks_lots"
                     v-model:lot="line.lotNumber"
                     v-model:expiry="line.expiresOn"
                     :lot-error="errors[`lines.${index}.lot_number`]"
                     :expiry-error="errors[`lines.${index}.expires_on`]"
-                    can-split
-                    @split="splitLine(lines, index)"
+                    :can-split="type === 'receipt' || lines[index + 1]?.product.id !== line.product.id"
+                    @split="type === 'receipt' ? splitLine(lines, index) : anotherLot(index)"
                   />
                   <span v-else class="text-muted">—</span>
                 </td>

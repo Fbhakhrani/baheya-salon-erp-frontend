@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unitName } from '@/modules/inventory/format'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import PageLoader from '@/components/ui/PageLoader.vue'
@@ -57,7 +58,7 @@ const today = computed(() => format.date(new Date().toISOString()))
             {{ local(row.product) }} <span class="font-mono text-[11px] text-muted">{{ row.product.code }}</span>
           </td>
           <td class="py-1.5">{{ format.date(row.issued_at) }} · {{ row.issue_code }}</td>
-          <td class="py-1.5 text-end tabular-nums">{{ format.number(Number(row.held)) }} {{ row.product.unit }}</td>
+          <td class="py-1.5 text-end tabular-nums">{{ format.number(Number(row.held)) }} {{ unitName(row.product.unit, t) }}</td>
           <td class="py-1.5 text-end tabular-nums" dir="ltr">{{ format.money(row.value_held) }}</td>
         </tr>
         <tr v-if="!custody.held.length">

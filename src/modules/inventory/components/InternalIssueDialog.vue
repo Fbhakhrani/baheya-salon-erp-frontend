@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unitName } from '@/modules/inventory/format'
 import { PackageCheck, Trash2 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -143,7 +144,7 @@ async function save(): Promise<void> {
                   class="h-9 w-24 rounded-lg border border-line px-2 text-end"
                   :aria-label="t('issues.quantity')"
                 />
-                <span class="w-10 text-start text-xs text-muted">{{ r.unit }}</span>
+                <span class="w-10 text-start text-xs text-muted">{{ unitName(r.unit, t) }}</span>
               </div>
             </td>
             <td class="w-8 py-1.5 text-end">

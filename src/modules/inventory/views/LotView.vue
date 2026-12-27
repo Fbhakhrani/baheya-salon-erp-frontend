@@ -57,11 +57,15 @@ onMounted(async () => {
               <tr v-for="move in history.moves" :key="move.id" class="border-b border-line last:border-0">
                 <td class="px-5 py-2.5 text-muted">{{ format.dateTime(move.at) }}</td>
                 <td class="px-3 py-2.5">
-                  {{ t(`inventory.move_kinds.${move.kind}`) }}
+                  {{ t(`lots.events.${move.event}`) }}
                   <RouterLink
-                    v-if="move.reference && move.document_id"
-                    :to="{ name: 'inventory.operations.show', params: { id: move.document_id } }"
-                    class="ms-1 font-mono text-xs text-muted hover:underline"
+                    v-if="move.reference && (move.document_id || move.invoice_id)"
+                    :to="
+                      move.document_id
+                        ? { name: 'inventory.operations.show', params: { id: move.document_id } }
+                        : { name: 'invoice', params: { id: move.invoice_id } }
+                    "
+                    class="ms-1 font-mono text-xs text-primary hover:underline"
                     >{{ move.reference }}</RouterLink
                   >
                   <span v-else-if="move.reference" class="ms-1 font-mono text-xs text-muted">{{ move.reference }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unitName } from '@/modules/inventory/format'
 import { PackagePlus, Printer } from 'lucide-vue-next'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -54,7 +55,7 @@ const statusTone = { pending: 'warning', approved: 'success', rejected: 'danger'
       <ul v-else class="divide-y divide-line">
         <li v-for="row in custody.held" :key="row.id" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
           <div>
-            <p class="font-medium">{{ local(row.product) }} × {{ qty(row.held) }} {{ row.product.unit }}</p>
+            <p class="font-medium">{{ local(row.product) }} × {{ qty(row.held) }} {{ unitName(row.product.unit, t) }}</p>
             <p class="text-xs text-muted">{{ row.issue_code }} · {{ format.date(row.issued_at) }} · {{ local(row.branch) }}</p>
           </div>
           <div class="flex items-center gap-2">

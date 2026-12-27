@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unitName } from '@/modules/inventory/format'
 import SortButton from '@/components/ui/SortButton.vue'
 import { useSort } from '@/composables/useSort'
 import { Building2, PackageCheck, Search } from 'lucide-vue-next'
@@ -335,8 +336,8 @@ watch(view, (v) => (v === 'desk' ? void loadDesk() : void loadUsage()))
                 </td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ format.number(r.services) }}</td>
                 <template v-if="usageFilters.group === 'product'">
-                  <td class="px-4 py-2.5 text-end tabular-nums">{{ qty(r.quantity) }} {{ r.unit }}</td>
-                  <td class="px-4 py-2.5 text-end tabular-nums">{{ qty(r.standard_quantity) }} {{ r.unit }}</td>
+                  <td class="px-4 py-2.5 text-end tabular-nums">{{ qty(r.quantity) }} {{ unitName(r.unit, t) }}</td>
+                  <td class="px-4 py-2.5 text-end tabular-nums">{{ qty(r.standard_quantity) }} {{ unitName(r.unit, t) }}</td>
                 </template>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ format.money(r.value) }}</td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ format.money(r.standard_value) }}</td>

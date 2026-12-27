@@ -23,6 +23,8 @@ const rows = ref<ExpiringLot[] | null>(null)
 
 const local = (en: string, ar: string | null) => (locale.value === 'ar' && ar) || en
 const expired = computed(() => (rows.value ?? []).filter((r) => r.status === 'expired'))
+/** A lot held in two warehouses is one lot. */
+const lotCount = (list: ExpiringLot[]) => new Set(list.map((r) => r.id)).size
 const totalValue = (list: ExpiringLot[]) => list.reduce((sum, r) => sum + Number(r.value ?? 0), 0)
 const showsValue = computed(() => (rows.value ?? []).some((r) => r.value !== null))
 
@@ -58,7 +60,7 @@ watch([days, warehouseId], load)
         </select>
       </label>
       <p v-if="rows" class="ms-auto text-sm text-muted">
-        {{ t('lots.summary', { expired: expired.length, all: rows.length }) }}
+        {{ t('lots.summary', { expired: lotCount(expired), all: lotCount(rows) }) }}
         <template v-if="showsValue"> · {{ t('lots.expired_value') }} {{ format.money(totalValue(expired)) }}</template>
       </p>
     </div>

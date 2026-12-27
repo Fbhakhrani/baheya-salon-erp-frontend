@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { unitName } from '@/modules/inventory/format'
 import { ask } from '@/composables/useAsk'
 import { PackageCheck, Plus, Trash2, Undo2 } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
@@ -189,7 +190,7 @@ async function noneUsed(): Promise<void> {
         <ul class="divide-y divide-line">
           <li v-for="l in item.lines" :key="l.product_id" class="flex items-center gap-3 px-3 py-1.5">
             <span class="flex-1">{{ local(l.name_en, l.name_ar) }}</span>
-            <span class="tabular-nums">{{ qty(l.quantity) }} {{ l.unit }}</span>
+            <span class="tabular-nums">{{ qty(l.quantity) }} {{ unitName(l.unit, t) }}</span>
             <span v-if="l.standard_quantity !== null" class="w-32 text-end text-xs text-muted tabular-nums"
               >{{ t('issues.recipe') }}: {{ qty(l.standard_quantity) }}</span
             >
@@ -237,7 +238,7 @@ async function noneUsed(): Promise<void> {
                     class="h-9 w-24 rounded-lg border border-line px-2 text-end"
                     :aria-label="t('issues.quantity')"
                   />
-                  <span class="w-8 text-start text-xs text-muted">{{ r.unit }}</span>
+                  <span class="w-8 text-start text-xs text-muted">{{ unitName(r.unit, t) }}</span>
                 </div>
               </td>
               <td class="py-1.5 text-end">
