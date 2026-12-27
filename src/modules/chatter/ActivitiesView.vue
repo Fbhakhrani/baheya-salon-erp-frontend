@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { today } from '@/modules/accounting/shared'
 import { Check, ExternalLink } from 'lucide-vue-next'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -41,8 +42,8 @@ async function load(): Promise<void> {
 watch([scope, when], load, { immediate: true })
 
 function tone(dueOn: string): string {
-  const today = new Date().toISOString().slice(0, 10)
-  return dueOn < today ? 'text-danger' : dueOn === today ? 'text-warning' : 'text-success'
+  const now = today()
+  return dueOn < now ? 'text-danger' : dueOn === now ? 'text-warning' : 'text-success'
 }
 
 async function open(a: MyActivity): Promise<void> {

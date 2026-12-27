@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { today } from '@/modules/accounting/shared'
 import SortButton from '@/components/ui/SortButton.vue'
 import { FilePlus2, Search } from 'lucide-vue-next'
 import { onMounted, reactive, ref, watch } from 'vue'
@@ -59,8 +60,7 @@ onMounted(async () => {
   suppliers.value = (await accountingApi.suppliers({ per_page: 200, all: 1 }).catch(() => null))?.data ?? []
 })
 const statuses = ['draft', 'unpaid', 'overdue', 'paid', 'cancelled']
-const overdue = (b: Bill) =>
-  b.status === 'posted' && Number(b.paid) < Number(b.total) && !!b.due_date && b.due_date < new Date().toISOString().slice(0, 10)
+const overdue = (b: Bill) => b.status === 'posted' && Number(b.paid) < Number(b.total) && !!b.due_date && b.due_date < today()
 </script>
 
 <template>

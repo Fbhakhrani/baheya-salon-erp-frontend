@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { today } from '@/modules/accounting/shared'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Bill } from '../api'
@@ -13,7 +14,7 @@ const status = computed(() => {
   const paid = Number(b.paid)
   const total = Number(b.total)
   if (paid >= total) return 'paid'
-  if (b.due_date && b.due_date < new Date().toISOString().slice(0, 10)) return 'overdue'
+  if (b.due_date && b.due_date < today()) return 'overdue'
   return paid > 0 ? 'partly_paid' : 'unpaid'
 })
 const tone: Record<string, string> = {

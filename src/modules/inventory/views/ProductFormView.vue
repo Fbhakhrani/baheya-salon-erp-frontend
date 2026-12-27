@@ -88,10 +88,11 @@ async function save(): Promise<void> {
     if (props.id) product.value = saved
     else await router.replace({ name: 'inventory.products.edit', params: { id: saved.id } })
   } catch (error) {
-    // The field messages sit beside their fields, some far down the page: the toast is seen from Save.
+    // The field messages sit beside their fields, some far down the page: the first also shows
+    // at the top, under Save, and stays there.
     const invalid = validationErrors(error)
     if (invalid) errors.value = Object.fromEntries(Object.entries(invalid.errors).map(([key, value]) => [key, value[0] ?? '']))
-    toast.error(errorMessage(error, t('common.something_wrong')))
+    else toast.error(errorMessage(error, t('common.something_wrong')))
   } finally {
     saving.value = false
   }
@@ -123,6 +124,9 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
       </template>
     </PageHeader>
     <InventoryTabs />
+    <p v-if="Object.keys(errors).length" class="mb-4 rounded-lg bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
+      {{ Object.values(errors)[0] }}
+    </p>
 
     <PageLoader v-if="loading" />
     <fieldset v-else :disabled="!canEdit" class="grid gap-6 xl:grid-cols-3 [&>*]:min-w-0">

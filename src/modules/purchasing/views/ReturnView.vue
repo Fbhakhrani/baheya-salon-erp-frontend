@@ -89,20 +89,19 @@ function fromReceipt(r: ReceiptOption | null): void {
   }
   header.warehouse_id = r.warehouse_id
   header.vat_rate = Number(r.vat_rate ?? 15)
-  lines.value = r.lines
-    .filter((l) => Number(l.returnable) > 0)
-    .map((l) => ({
-      key: lineKey(),
-      productId: l.product_id,
-      code: l.code,
-      name: local(l.name_en, l.name_ar),
-      unit: l.unit,
-      returnable: l.returnable,
-      lotNumber: l.lot_number,
-      expiresOn: l.expires_on,
-      quantity: '',
-      unitCost: Number(l.quantity) ? (Number(l.amount) / Number(l.quantity)).toFixed(4).replace(/\.?0+$/, '') : String(Number(l.unit_cost)),
-    }))
+  // Every line shows, 0 where nothing can go back (returned already, or used since).
+  lines.value = r.lines.map((l) => ({
+    key: lineKey(),
+    productId: l.product_id,
+    code: l.code,
+    name: local(l.name_en, l.name_ar),
+    unit: l.unit,
+    returnable: l.returnable,
+    lotNumber: l.lot_number,
+    expiresOn: l.expires_on,
+    quantity: '',
+    unitCost: Number(l.quantity) ? (Number(l.amount) / Number(l.quantity)).toFixed(4).replace(/\.?0+$/, '') : String(Number(l.unit_cost)),
+  }))
 }
 
 onMounted(async () => {
@@ -152,6 +151,8 @@ function add(product: Product): void {
 async function submit(): Promise<void> {
   saving.value = true
   errors.value = {}
+  // Only lines with a quantity go back.
+  const sent = lines.value.map((line, index) => ({ line, index })).filter(({ line }) => Number(line.quantity) > 0)
   try {
     const done = await purchasingApi.returnGoods({
       supplier_id: header.supplier_id ?? '',
@@ -163,20 +164,23 @@ async function submit(): Promise<void> {
       notes: header.notes,
       currency: receipt.value ? undefined : header.currency,
       exchange_rate: receipt.value || header.currency === 'SAR' ? undefined : header.exchange_rate,
-      lines: lines.value
-        .filter((l) => Number(l.quantity) > 0)
-        .map((l) => ({
-          product_id: l.productId,
-          lot_number: l.lotNumber,
-          quantity: String(l.quantity),
-          in_purchase_units: false,
-          unit_cost: String(l.unitCost),
-        })),
+      lines: sent.map(({ line: l }) => ({
+        product_id: l.productId,
+        lot_number: l.lotNumber,
+        quantity: String(l.quantity),
+        in_purchase_units: false,
+        unit_cost: String(l.unitCost),
+      })),
     })
     toast.success(t('purchasing.return.done', { code: done.code, note: done.bill?.code ?? '' }))
     await router.push({ name: 'inventory.operations.show', params: { id: done.id } })
   } catch (error) {
-    errors.value = formErrors(error, t('common.something_wrong'), toast.error)
+    errors.value = formErrors(
+      error,
+      t('common.something_wrong'),
+      toast.error,
+      sent.map(({ index }) => index),
+    )
   } finally {
     saving.value = false
   }
@@ -268,6 +272,7 @@ async function submit(): Promise<void> {
                       min="0"
                       step="0.001"
                       :max="line.returnable ?? undefined"
+                      :disabled="line.returnable !== null && Number(line.returnable) <= 0"
                       dir="ltr"
                       class="h-9 w-24 rounded-lg border border-line px-2"
                       :aria-label="t('purchasing.return.quantity')"
@@ -303,9 +308,10 @@ async function submit(): Promise<void> {
                 </td>
               </tr>
               <tr v-if="!lines.length">
-                <td colspan="6" class="px-5 py-6 text-center text-muted">
-                  {{ receipt ? t('purchasing.return.all_back') : t('purchasing.orders.no_lines') }}
-                </td>
+                <td colspan="6" class="px-5 py-6 text-center text-muted">{{ t('purchasing.orders.no_lines') }}</td>
+              </tr>
+              <tr v-else-if="receipt && lines.every((l) => Number(l.returnable) <= 0)">
+                <td colspan="6" class="px-5 py-3 text-center text-muted">{{ t('purchasing.return.all_back') }}</td>
               </tr>
             </tbody>
             <TotalsRows

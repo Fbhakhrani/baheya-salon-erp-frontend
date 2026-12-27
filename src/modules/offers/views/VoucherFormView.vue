@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { today } from '@/modules/accounting/shared'
 import { RefreshCw } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -58,7 +59,7 @@ const form = reactive<Form>({
   product_ids: [],
   with_offers: true,
   branch_ids: [],
-  starts_on: new Date().toISOString().slice(0, 10),
+  starts_on: today(),
   ends_on: null,
   usage_limit: null,
   per_client_limit: null,

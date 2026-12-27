@@ -3621,7 +3621,7 @@
       "note_total": "Debit note total",
       "reason": "Reason for the return",
       "post": "Post return and debit note",
-      "all_back": "Everything on this receipt has already gone back.",
+      "all_back": "Nothing on this receipt can go back now: it has been returned or used.",
       "returns": "Returns",
       "done": "Return {code} posted; debit note {note} made.",
       "books_note": "When the receipt's bill is still unpaid, the debit note settles it straight away; otherwise it waits on the supplier's account to be set against the next bill.",

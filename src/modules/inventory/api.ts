@@ -68,10 +68,11 @@ export const inventoryApi = {
     await http.delete(`/products/${id}`)
   },
   /** Products whose name or code contains the term, for pickers. */
-  async findProducts(term: string, filters: string[] = ['active']): Promise<Product[]> {
+  /** Products by name; with a branch, their stock is that branch's. */
+  async findProducts(term: string, filters: string[] = ['active'], branchId?: string | null): Promise<Product[]> {
     const fields = term.trim() ? [{ key: 'name', values: [{ label: term.trim() }] }] : []
     const { data } = await http.get<Paginated<Product>>('/products', {
-      params: { per_page: 12, sort: 'name_en', q: JSON.stringify({ filters, fields }) },
+      params: { per_page: 12, sort: 'name_en', q: JSON.stringify({ filters, fields }), ...(branchId ? { branch_id: branchId } : {}) },
     })
     return data.data
   },

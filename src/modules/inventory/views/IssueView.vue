@@ -99,8 +99,11 @@ onMounted(async () => {
                   >
                   <span class="block font-mono text-xs text-muted">{{ line.code }}</span>
                 </td>
-                <td class="px-3 py-2.5 font-mono text-xs">
-                  <bdi>{{ line.lots?.length ? line.lots.join(', ') : '—' }}</bdi>
+                <td class="px-3 py-2.5 text-xs">
+                  <span v-for="lot in line.lots ?? []" :key="lot.number" class="block">
+                    <bdi class="font-mono">{{ lot.number }}</bdi> · <bdi>{{ quantity(lot.quantity, line.unit as StockUnit, t) }}</bdi>
+                  </span>
+                  <span v-if="!line.lots?.length">—</span>
                 </td>
                 <td class="px-3 py-2.5 text-end" dir="ltr">{{ quantity(line.quantity, line.unit as StockUnit, t) }}</td>
                 <td class="px-5 py-2.5 text-end" dir="ltr">{{ format.money(line.value) }}</td>

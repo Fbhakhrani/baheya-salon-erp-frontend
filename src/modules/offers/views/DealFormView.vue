@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { today } from '@/modules/accounting/shared'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -48,7 +49,7 @@ const form = reactive<Form>({
   kind: 'discount',
   name_en: '',
   name_ar: '',
-  starts_on: new Date().toISOString().slice(0, 10),
+  starts_on: today(),
   ends_on: null,
   weekdays: [],
   branch_ids: [],

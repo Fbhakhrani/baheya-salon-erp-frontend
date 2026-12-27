@@ -162,6 +162,7 @@ async function save(): Promise<void> {
       </table>
       <ProductPicker
         :filters="['active']"
+        :branch-id="branch"
         :exclude="rows.map((r) => r.product_id)"
         :placeholder="t('issues.add_any_product')"
         @pick="add"

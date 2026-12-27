@@ -36,8 +36,8 @@ export interface IssueLine {
   standard_quantity: string | null
   unit_cost: string
   value: string
-  /** The lots the line took, on the issue's own page. */
-  lots?: string[]
+  /** The lots the line took and how much of each, on the issue's own page. */
+  lots?: { number: string; quantity: string }[]
 }
 
 type NameRef = { name_en: string; name_ar: string | null }

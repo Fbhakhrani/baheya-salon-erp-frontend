@@ -7,7 +7,8 @@ import { inventoryApi } from '@/modules/inventory/api'
 import type { Product } from '@/types/api'
 
 /** Type part of a product's name or code and pick it. Emits the product; the box clears. */
-const props = withDefaults(defineProps<{ filters?: string[]; exclude?: string[]; placeholder?: string }>(), {
+/** branchId: show each product's stock at that branch only. */
+const props = withDefaults(defineProps<{ filters?: string[]; exclude?: string[]; placeholder?: string; branchId?: string | null }>(), {
   filters: () => ['active'],
   exclude: () => [],
   placeholder: undefined,
@@ -21,7 +22,7 @@ const open = ref(false)
 const highlighted = ref(0)
 
 async function search(): Promise<void> {
-  const found = await inventoryApi.findProducts(term.value, props.filters)
+  const found = await inventoryApi.findProducts(term.value, props.filters, props.branchId)
   results.value = found.filter((p) => !props.exclude.includes(p.id))
   highlighted.value = 0
   open.value = true

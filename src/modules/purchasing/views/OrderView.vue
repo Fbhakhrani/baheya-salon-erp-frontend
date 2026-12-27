@@ -26,7 +26,7 @@ import { purchasingApi, type OrderDetail, type OrderLine, type SupplierOption } 
 import PurchasingTabs from '../components/PurchasingTabs.vue'
 import SupplierSelect from '../components/SupplierSelect.vue'
 import TotalsRows from '../components/TotalsRows.vue'
-import { formErrors, orderTone } from '../shared'
+import { formErrors, orderTone, type UnitLine, unitSwitched } from '../shared'
 
 /** A purchase order: drafted and changed until approved, then received against. */
 const props = defineProps<{ id?: string }>()
@@ -43,6 +43,7 @@ interface Line {
   product: LineProduct
   quantity: string
   inPacks: boolean
+  unitSwitch?: UnitLine['unitSwitch']
   unitCost: string
   vatRate: number
 }
@@ -82,6 +83,19 @@ const lineHalalas = (l: Line) => times(halalas(l.unitCost), l.quantity || 0)
 const lineAmount = (l: Line) => sar(lineHalalas(l))
 const subtotal = computed(() => sar(lines.value.reduce((s, l) => s + lineHalalas(l), 0)))
 const vat = computed(() => sar(lines.value.reduce((s, l) => s + percentOf(lineHalalas(l), l.vatRate), 0)))
+
+/**
+ * A quantity on a pack line, as packs when whole and as pieces when not: after a return, 0.417 of
+ * a box of 12 reads "5 pcs". `stock` is the pieces when the server gives them.
+ */
+function inUnits(line: Line, packs: string | undefined, stock?: string): string {
+  const value = Number(packs ?? 0)
+  if (!value) return ''
+  if (!line.inPacks || Number.isInteger(value)) return String(value)
+  const factor = Number(line.product.purchase_factor) || 1
+  const pieces = stock !== undefined ? Number(stock) : Math.round(value * factor)
+  return `${pieces} ${t(`inventory.units.${line.product.unit}`)}`
+}
 
 function fill(o: OrderDetail): void {
   order.value = o
@@ -281,6 +295,7 @@ async function act(action: 'approve' | 'close'): Promise<void> {
                       v-model="line.inPacks"
                       class="h-9 rounded-lg border border-line bg-surface px-2"
                       :aria-label="t('inventory.unit')"
+                      @change="unitSwitched(line)"
                     >
                       <option :value="true">{{ packName(line.product) }}</option>
                       <option :value="false">{{ t(`inventory.units.${line.product.unit}`) }}</option>
@@ -319,9 +334,11 @@ async function act(action: 'approve' | 'close'): Promise<void> {
                 </td>
                 <td class="px-3 py-3 text-end font-medium tabular-nums">{{ amount(lineAmount(line)) }}</td>
                 <template v-if="order && !editable">
-                  <td class="px-3 py-3 text-end tabular-nums">{{ Number(order.lines[index]?.received ?? 0) }}</td>
-                  <td class="px-3 py-3 text-end tabular-nums">{{ Number(order.lines[index]?.returned ?? 0) || '—' }}</td>
-                  <td class="px-3 py-3 text-end font-medium tabular-nums">{{ Number(order.lines[index]?.remaining ?? 0) || '—' }}</td>
+                  <td class="px-3 py-3 text-end tabular-nums">{{ inUnits(line, order.lines[index]?.received) || '0' }}</td>
+                  <td class="px-3 py-3 text-end tabular-nums">{{ inUnits(line, order.lines[index]?.returned) || '—' }}</td>
+                  <td class="px-3 py-3 text-end font-medium tabular-nums">
+                    {{ inUnits(line, order.lines[index]?.remaining, order.lines[index]?.remaining_stock) || '—' }}
+                  </td>
                 </template>
                 <td v-if="canEdit" class="px-2 py-2">
                   <button

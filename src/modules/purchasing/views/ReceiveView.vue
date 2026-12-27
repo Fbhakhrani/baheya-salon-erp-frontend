@@ -22,7 +22,7 @@ import { purchasingApi, type OrderDetail, type OrderLine, type PurchaseOrder, ty
 import PurchasingTabs from '../components/PurchasingTabs.vue'
 import SupplierSelect from '../components/SupplierSelect.vue'
 import TotalsRows from '../components/TotalsRows.vue'
-import { formErrors } from '../shared'
+import { formErrors, type UnitLine, unitSwitched } from '../shared'
 
 /**
  * Goods in from a supplier, against an approved order or without one. Posting it puts the goods in
@@ -44,6 +44,7 @@ interface Line {
   remainingStock: string | null
   quantity: string
   inPacks: boolean
+  unitSwitch?: UnitLine['unitSwitch']
   /** The order line counts packs: it may come in as packs or as pieces. */
   orderedInPacks: boolean
   unitCost: string
@@ -166,18 +167,6 @@ watch(
 /** A pack's price shared over its pieces. */
 function perPiece(packCost: string | number, factor: number): string {
   return String(Number((Number(packCost) / factor).toFixed(4)))
-}
-
-/** Packs to pieces or back: the quantity and price follow, so the line's total stays the same. */
-function unitSwitched(line: Line): void {
-  const factor = Number(line.product.purchase_factor) || 1
-  if (line.inPacks) {
-    line.quantity = String(Number((Number(line.quantity) / factor).toFixed(3)))
-    line.unitCost = String(Number((Number(line.unitCost) * factor).toFixed(4)))
-  } else {
-    line.quantity = String(Number((Number(line.quantity) * factor).toFixed(3)))
-    line.unitCost = perPiece(line.unitCost, factor)
-  }
 }
 
 function add(product: LineProduct & { average_cost?: string }): void {

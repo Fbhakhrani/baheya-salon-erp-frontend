@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { today } from '@/modules/accounting/shared'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -40,7 +41,7 @@ const header = reactive({
   to_warehouse_id: '',
   supplier: '',
   reference: '',
-  document_date: new Date().toISOString().slice(0, 10),
+  document_date: today(),
   notes: '',
 })
 
