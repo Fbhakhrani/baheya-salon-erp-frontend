@@ -14,6 +14,7 @@ export interface SupplierOption extends Named {
   code: string
   vat_number: string | null
   payment_days: number | null
+  currency?: string
 }
 
 export interface PayAccount {
@@ -59,6 +60,8 @@ export interface PurchaseOrder {
   subtotal: string
   vat: string
   total: string
+  currency?: string
+  exchange_rate?: string
   notes: string | null
   supplier: Named
   warehouse: Named & { branch_id: string }
@@ -78,6 +81,8 @@ export interface OrderInput {
   order_date: string
   expected_on?: string | null
   notes?: string | null
+  currency?: string
+  exchange_rate?: string | null
   lines: { product_id: string; quantity: string; in_purchase_units: boolean; unit_cost: string; vat_rate: number }[]
 }
 
@@ -98,6 +103,8 @@ export interface ReceiptOption {
   supplier_ar: string | null
   vat_rate: string | null
   total: string
+  currency?: string
+  exchange_rate?: string
   lines: {
     product_id: string
     code: string
@@ -120,13 +127,15 @@ export interface OpenRow {
   total: string
   paid: string
   balance: string
+  currency?: string
 }
 
 export interface OpenItems {
   balance: string
+  balances?: Record<string, string>
   bills: OpenRow[]
   debit_notes: OpenRow[]
-  advances: { id: string; code: string; date: string; amount: string; free: string }[]
+  advances: { id: string; code: string; date: string; amount: string; free: string; currency?: string }[]
 }
 
 export interface SupplierPayment {
@@ -240,6 +249,8 @@ export const purchasingApi = {
     reference?: string | null
     notes?: string | null
     payment_request_id?: string | null
+    currency?: string
+    exchange_rate?: string | null
     bills: { bill_id: string; amount: string }[]
   }) => http.post<PaymentDetail>(`${base}/payments`, data).then((r) => r.data),
   voidPayment: (id: string) => http.delete(`${base}/payments/${id}`),

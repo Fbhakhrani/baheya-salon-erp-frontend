@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -55,6 +56,8 @@ const header = reactive({
   due_date: '',
   vat_rate: 15,
   notes: '',
+  currency: 'SAR',
+  exchange_rate: '1',
 })
 const lines = ref<Line[]>([])
 
@@ -63,6 +66,11 @@ const packName = (p: LineProduct) => local(p.purchase_unit_en, p.purchase_unit_a
 const lineAmount = (l: Line) => Number(l.quantity || 0) * Number(l.unitCost || 0)
 const subtotal = computed(() => lines.value.reduce((s, l) => s + lineAmount(l), 0))
 const supplier = ref<SupplierOption | null>(null)
+/** A supplier who sells in another currency starts the receipt in it. */
+function pickedSupplier(s: SupplierOption | null): void {
+  supplier.value = s
+  if (s?.currency && !order.value) header.currency = s.currency
+}
 const dueHint = computed(() =>
   supplier.value?.payment_days ? t('purchasing.receive.due_hint', { days: supplier.value.payment_days }) : '',
 )
@@ -78,6 +86,9 @@ async function useOrder(id: string): Promise<void> {
   header.supplier_id = o.supplier_id
   header.warehouse_id = o.warehouse_id
   header.vat_rate = Number(o.lines[0]?.vat_rate ?? 15)
+  // Goods on an order come in at its currency and rate.
+  header.currency = o.currency ?? 'SAR'
+  header.exchange_rate = String(Number(o.exchange_rate ?? 1))
   lines.value = o.lines
     .filter((l) => Number(l.remaining) > 0)
     .map((l) => ({
@@ -144,6 +155,8 @@ async function submit(): Promise<void> {
       due_date: header.due_date || null,
       vat_rate: header.vat_rate,
       notes: header.notes || null,
+      currency: order.value ? undefined : header.currency,
+      exchange_rate: order.value || header.currency === 'SAR' ? undefined : header.exchange_rate,
       lines: lines.value
         .filter((l) => !order.value || Number(l.quantity) > 0)
         .map((l) =>
@@ -179,7 +192,7 @@ async function submit(): Promise<void> {
     <div class="space-y-6">
       <AppCard>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SupplierSelect v-model="header.supplier_id" :error="errors.supplier_id" @supplier="(s) => (supplier = s)" />
+          <SupplierSelect v-model="header.supplier_id" :error="errors.supplier_id" @supplier="pickedSupplier" />
           <AppSelect
             v-model="header.purchase_order_id"
             :label="t('purchasing.receive.from_order')"
@@ -199,6 +212,7 @@ async function submit(): Promise<void> {
           />
           <AppInput v-model="header.reference" :label="t('purchasing.receive.invoice_no')" dir="ltr" :error="errors.reference" />
           <AppInput v-model="header.document_date" type="date" :label="t('purchasing.receive.date')" :error="errors.document_date" />
+          <CurrencyPicker v-model:currency="header.currency" v-model:rate="header.exchange_rate" :errors="errors" :disabled="!!order" />
           <AppInput
             v-model="header.due_date"
             type="date"
@@ -303,6 +317,8 @@ async function submit(): Promise<void> {
               :subtotal="subtotal"
               :rate="header.vat_rate"
               :total-label="t('purchasing.receive.bill_total')"
+              :currency="header.currency"
+              :exchange-rate="header.exchange_rate"
             />
           </table>
         </div>

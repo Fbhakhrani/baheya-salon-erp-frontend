@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
 import { halalas, percentOf, sar, text, total } from '@/app/money'
 import { ask } from '@/composables/useAsk'
 import { Ban, Banknote, BookCheck, Plus, Trash2 } from 'lucide-vue-next'
@@ -64,7 +65,20 @@ const form = reactive<{
   notes: string
   lines: Line[]
   pay_from: string | null
-}>({ supplier_id: '', branch_id: '', number: '', bill_date: today(), due_date: '', notes: '', lines: [blank()], pay_from: null })
+  currency: string
+  exchange_rate: string
+}>({
+  supplier_id: '',
+  branch_id: '',
+  number: '',
+  bill_date: today(),
+  due_date: '',
+  notes: '',
+  lines: [blank()],
+  pay_from: null,
+  currency: 'SAR',
+  exchange_rate: '1',
+})
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 
@@ -87,6 +101,8 @@ function fill(b: BillDetail): void {
       vatTyped: true,
     })),
     pay_from: null,
+    currency: b.currency ?? 'SAR',
+    exchange_rate: String(Number(b.exchange_rate ?? 1)),
   })
 }
 
@@ -108,6 +124,8 @@ async function load(): Promise<void> {
         notes: '',
         lines: [blank()],
         pay_from: null,
+        currency: 'SAR',
+        exchange_rate: '1',
       })
     }
   } catch (error) {
@@ -155,6 +173,8 @@ function payload(post: boolean) {
     bill_date: form.bill_date,
     due_date: form.due_date || null,
     notes: form.notes || null,
+    currency: form.currency,
+    exchange_rate: form.currency === 'SAR' ? null : form.exchange_rate,
     lines: lines.map((l) => ({
       account_id: l.account_id!,
       description: l.description || null,
@@ -327,6 +347,7 @@ const accountName = (id: string | null) => {
             :hint="editable && !form.due_date ? t('accounting.bills.due_hint') : undefined"
             :disabled="!editable"
           />
+          <CurrencyPicker v-model:currency="form.currency" v-model:rate="form.exchange_rate" :errors="errors" :disabled="!editable" />
         </div>
       </AppCard>
 
@@ -434,7 +455,13 @@ const accountName = (id: string | null) => {
               <tr class="font-semibold">
                 <td />
                 <td colspan="2" class="px-4 py-2 text-end">{{ t('accounting.total') }}</td>
-                <td colspan="2" class="px-4 py-2 text-end text-base tabular-nums">{{ amount(totals.total) }}</td>
+                <td colspan="2" class="px-4 py-2 text-end text-base tabular-nums">
+                  {{ amount(totals.total)
+                  }}<span v-if="form.currency && form.currency !== 'SAR'" class="ms-1 text-xs text-muted">{{ form.currency }}</span>
+                  <span v-if="form.currency !== 'SAR'" class="block text-xs text-muted">
+                    {{ amount(Math.round(totals.total * Number(form.exchange_rate || 1) * 100) / 100) }} SAR
+                  </span>
+                </td>
                 <td v-if="editable" />
               </tr>
               <tr v-if="bill && bill.status === 'posted'">

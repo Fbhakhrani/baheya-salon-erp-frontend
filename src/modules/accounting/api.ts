@@ -94,6 +94,7 @@ export interface Supplier {
   address: string | null
   default_account_id: string | null
   payment_days: number | null
+  currency?: string
   notes: string | null
   is_active: boolean
   balance: string
@@ -122,6 +123,8 @@ export interface Bill {
   code: string
   number: string | null
   supplier_id: string
+  currency?: string
+  exchange_rate?: string
   branch_id: string | null
   bill_date: string
   due_date: string | null
@@ -440,8 +443,10 @@ export const accountingApi = {
   updateBill: (id: string, data: Partial<BillInput>) => http.patch<BillDetail>(`/accounting/bills/${id}`, data).then((r) => r.data),
   postBill: (id: string) => http.post<BillDetail>(`/accounting/bills/${id}/post`).then((r) => r.data),
   cancelBill: (id: string) => http.post<BillDetail>(`/accounting/bills/${id}/cancel`).then((r) => r.data),
-  payBill: (id: string, data: { date: string; account_id: string; amount: number; reference?: string | null }) =>
-    http.post<BillDetail>(`/accounting/bills/${id}/payments`, data).then((r) => r.data),
+  payBill: (
+    id: string,
+    data: { date: string; account_id: string; amount: number; reference?: string | null; exchange_rate?: string | null },
+  ) => http.post<BillDetail>(`/accounting/bills/${id}/payments`, data).then((r) => r.data),
   unpayBill: (id: string, payment: string) => http.delete<BillDetail>(`/accounting/bills/${id}/payments/${payment}`).then((r) => r.data),
 
   transfers: (query: Query) => http.get<Paged<MoneyTransfer>>('/accounting/transfers', { params: clean(query) }).then((r) => r.data),

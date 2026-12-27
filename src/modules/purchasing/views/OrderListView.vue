@@ -126,7 +126,9 @@ const statuses = computed(() =>
               <td class="px-4 py-2.5">{{ local(o.warehouse.name_en, o.warehouse.name_ar) }}</td>
               <td class="px-4 py-2.5 whitespace-nowrap">{{ format.date(o.order_date) }}</td>
               <td class="px-4 py-2.5 whitespace-nowrap">{{ o.expected_on ? format.date(o.expected_on) : '—' }}</td>
-              <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(o.total) }}</td>
+              <td class="px-4 py-2.5 text-end tabular-nums">
+                {{ amount(o.total) }}<span v-if="o.currency && o.currency !== 'SAR'" class="ms-1 text-xs text-muted">{{ o.currency }}</span>
+              </td>
               <td class="px-4 py-2.5">
                 <AppBadge :tone="orderTone[o.status]">{{ t(`purchasing.orders.status.${o.status}`) }}</AppBadge>
               </td>

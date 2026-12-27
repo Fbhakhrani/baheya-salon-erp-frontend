@@ -21,6 +21,7 @@ const tabs = [
   { name: 'accounting.suppliers', label: 'accounting.tabs.suppliers', match: ['accounting.suppliers'] },
   { name: 'accounting.accounts', label: 'accounting.tabs.accounts', match: ['accounting.accounts'] },
   { name: 'accounting.cost_centers', label: 'accounting.tabs.cost_centers', match: ['accounting.cost_centers'] },
+  { name: 'accounting.currencies', label: 'accounting.tabs.currencies', match: ['accounting.currencies'] },
   { name: 'accounting.reports', label: 'accounting.tabs.reports', match: ['accounting.reports'] },
   { name: 'accounting.settings', label: 'accounting.tabs.settings', match: ['accounting.settings'], permission: 'accounting.close' },
 ]

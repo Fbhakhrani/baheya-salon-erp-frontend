@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
@@ -39,6 +40,8 @@ const form = reactive({
   vat_rate: 15,
   split_by: 'value',
   reference: '',
+  currency: 'SAR',
+  exchange_rate: '1',
 })
 
 const receipt = computed(() => receipts.value.find((r) => r.id === form.receipt_id) ?? null)
@@ -66,7 +69,11 @@ async function submit(): Promise<void> {
   saving.value = true
   errors.value = {}
   try {
-    const done = await purchasingApi.createLandedCost({ ...form, reference: form.reference || null })
+    const done = await purchasingApi.createLandedCost({
+      ...form,
+      reference: form.reference || null,
+      exchange_rate: form.currency === 'SAR' ? null : form.exchange_rate,
+    })
     toast.success(t('purchasing.landed.saved', { code: done.code }))
     await router.replace({ name: 'purchasing.landed.show', params: { id: done.id } })
   } catch (error) {
@@ -118,6 +125,7 @@ async function submit(): Promise<void> {
             :error="errors.amount"
             required
           />
+          <CurrencyPicker v-model:currency="form.currency" v-model:rate="form.exchange_rate" :errors="errors" />
           <AppSelect
             v-model="form.vat_rate"
             :label="t('purchasing.vat')"

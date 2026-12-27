@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -55,6 +56,8 @@ const header = reactive({
   document_date: today(),
   vat_rate: 15,
   notes: '',
+  currency: 'SAR',
+  exchange_rate: '1',
 })
 const lines = ref<Line[]>([])
 
@@ -104,7 +107,14 @@ watch(
 )
 watch(
   () => header.return_of_id,
-  () => fromReceipt(receipt.value),
+  () => {
+    fromReceipt(receipt.value)
+    // Goods go back at the currency and rate they came in at.
+    if (receipt.value) {
+      header.currency = receipt.value.currency ?? 'SAR'
+      header.exchange_rate = String(Number(receipt.value.exchange_rate ?? 1))
+    }
+  },
 )
 
 function add(product: Product): void {
@@ -131,6 +141,8 @@ async function submit(): Promise<void> {
       document_date: header.document_date,
       vat_rate: header.vat_rate,
       notes: header.notes,
+      currency: receipt.value ? undefined : header.currency,
+      exchange_rate: receipt.value || header.currency === 'SAR' ? undefined : header.exchange_rate,
       lines: lines.value
         .filter((l) => Number(l.quantity) > 0)
         .map((l) => ({ product_id: l.productId, quantity: String(l.quantity), in_purchase_units: false, unit_cost: String(l.unitCost) })),
@@ -180,6 +192,7 @@ async function submit(): Promise<void> {
             :error="errors.warehouse_id"
           />
           <AppInput v-model="header.document_date" type="date" :label="t('purchasing.receive.date')" :error="errors.document_date" />
+          <CurrencyPicker v-model:currency="header.currency" v-model:rate="header.exchange_rate" :errors="errors" :disabled="!!receipt" />
           <AppInput v-model="header.reference" :label="t('purchasing.return.reference')" dir="ltr" :error="errors.reference" />
           <AppSelect
             v-model="header.vat_rate"
@@ -267,6 +280,8 @@ async function submit(): Promise<void> {
               :subtotal="subtotal"
               :rate="header.vat_rate"
               :total-label="t('purchasing.return.note_total')"
+              :currency="header.currency"
+              :exchange-rate="header.exchange_rate"
             />
           </table>
         </div>

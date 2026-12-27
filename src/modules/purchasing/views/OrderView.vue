@@ -9,6 +9,7 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
+import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import PageLoader from '@/components/ui/PageLoader.vue'
@@ -50,7 +51,15 @@ const warehouses = ref<Warehouse[]>([])
 const loading = ref(!!props.id)
 const saving = ref(false)
 const errors = ref<Record<string, string>>({})
-const header = reactive({ supplier_id: null as string | null, warehouse_id: '', order_date: today(), expected_on: '', notes: '' })
+const header = reactive({
+  supplier_id: null as string | null,
+  warehouse_id: '',
+  order_date: today(),
+  expected_on: '',
+  notes: '',
+  currency: 'SAR',
+  exchange_rate: '1',
+})
 const lines = ref<Line[]>([])
 
 const editable = computed(() => !order.value || order.value.status === 'draft')
@@ -71,6 +80,8 @@ function fill(o: OrderDetail): void {
     order_date: o.order_date,
     expected_on: o.expected_on ?? '',
     notes: o.notes ?? '',
+    currency: o.currency ?? 'SAR',
+    exchange_rate: String(Number(o.exchange_rate ?? 1)),
   })
   lines.value = o.lines.map((l) => ({
     product: l.product,
@@ -109,6 +120,8 @@ async function save(): Promise<void> {
     order_date: header.order_date,
     expected_on: header.expected_on || null,
     notes: header.notes || null,
+    currency: header.currency,
+    exchange_rate: header.currency === 'SAR' ? null : header.exchange_rate,
     lines: lines.value.map((l) => ({
       product_id: l.product.id,
       quantity: String(l.quantity),
@@ -211,6 +224,7 @@ async function act(action: 'approve' | 'close'): Promise<void> {
             :error="errors.expected_on"
             :disabled="!canEdit"
           />
+          <CurrencyPicker v-model:currency="header.currency" v-model:rate="header.exchange_rate" :errors="errors" :disabled="!canEdit" />
         </div>
       </AppCard>
 
@@ -313,7 +327,15 @@ async function act(action: 'approve' | 'close'): Promise<void> {
                 <td colspan="9" class="px-5 py-6 text-center text-muted">{{ t('purchasing.orders.no_lines') }}</td>
               </tr>
             </tbody>
-            <TotalsRows v-if="lines.length" :span="4" :subtotal="subtotal" :vat="vat" :total-label="t('purchasing.total')" />
+            <TotalsRows
+              v-if="lines.length"
+              :span="4"
+              :subtotal="subtotal"
+              :vat="vat"
+              :total-label="t('purchasing.total')"
+              :currency="header.currency"
+              :exchange-rate="header.exchange_rate"
+            />
           </table>
         </div>
         <div v-if="canEdit" class="p-4">

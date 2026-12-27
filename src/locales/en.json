@@ -2590,7 +2590,8 @@
       "reports": "Financial reports",
       "settings": "Settings",
       "branch_settlements": "Branch settlements",
-      "cost_centers": "Cost centers"
+      "cost_centers": "Cost centers",
+      "currencies": "Currencies"
     },
     "types": {
       "asset": "Assets",
@@ -3886,5 +3887,42 @@
     "from_bank": "Paid from ({branch})",
     "to_bank": "Received in ({branch})",
     "commission": "Commission"
+  },
+  "currency": {
+    "currency": "Currency",
+    "rate_label": "Rate (SAR per 1 {code})",
+    "in_base": "In SAR (at {rate})",
+    "title": "Currencies and exchange rates",
+    "intro": "How many SAR one unit of each currency is worth. A new purchase order, receipt, bill or payment in that currency starts with this rate; it can be changed on the document (an old order keeps the rate of its day). The books are kept in SAR.",
+    "rate": "Exchange rate",
+    "changed": "Last changed",
+    "status": "Status",
+    "base": "Base",
+    "active": "In use",
+    "off": "Off",
+    "history": "Rate history",
+    "history_of": "{code} rate history",
+    "no_history": "No changes yet.",
+    "switch_off": "Switch off",
+    "switch_on": "Switch on",
+    "add": "Add currency",
+    "code": "Code (3 letters)",
+    "symbol": "Symbol",
+    "saved": "{code} saved.",
+    "supplier_currency": "Usual currency",
+    "revaluation": "Month-end revaluation",
+    "revaluation_intro": "What is still owed to suppliers in other currencies, valued again at the month-end rate. The difference is a gain or loss on exchange for the month, taken back the next day.",
+    "month_end": "Month end",
+    "preview": "Preview",
+    "nothing_to_revalue": "Nothing is owed in another currency on this day, or its value has not changed.",
+    "owed": "Still owed",
+    "carried": "In the books (SAR)",
+    "valued": "At this rate (SAR)",
+    "difference": "Difference",
+    "loss": "Loss on exchange",
+    "gain": "Gain on exchange",
+    "post": "Post revaluation",
+    "revalued": "Revaluation posted.",
+    "done": "Revaluation"
   }
 }

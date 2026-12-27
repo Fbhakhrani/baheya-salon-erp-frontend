@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
 import { halalas as cents, money2, text } from '@/app/money'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -41,7 +42,11 @@ const form = reactive({
   reference: '',
   notes: '',
   payment_request_id: '',
+  currency: 'SAR',
+  exchange_rate: '1',
 })
+/** Only bills in the payment's currency can be settled by it. */
+const bills = computed(() => (open.value?.bills ?? []).filter((b) => (b.currency ?? 'SAR') === form.currency))
 /** bill id => amount set against it */
 const shares = ref<Record<string, string>>({})
 /** Set while a payment request fills the form, so choosing its supplier does not clear it. */
@@ -61,6 +66,9 @@ async function loadOpen(): Promise<void> {
   ])
   open.value = items
   requests.value = approved?.data ?? []
+  // Paid in the currency most of what is owed is in.
+  const owed = Object.entries(items.balances ?? {}).filter(([, v]) => Number(v) > 0)
+  if (owed.length === 1 && owed[0]) form.currency = owed[0][0]
 }
 
 onMounted(async () => {
@@ -84,6 +92,14 @@ watch(
   },
 )
 
+// Another currency settles other bills.
+watch(
+  () => form.currency,
+  () => {
+    if (!prefilling) shares.value = {}
+  },
+)
+
 // An approved request fills in what it asked for.
 watch(
   () => form.payment_request_id,
@@ -99,7 +115,7 @@ watch(
 function spread(): void {
   let left = cents(form.amount)
   const next: Record<string, string> = {}
-  for (const bill of open.value?.bills ?? []) {
+  for (const bill of bills.value) {
     if (left <= 0) break
     const take = Math.min(left, cents(bill.balance))
     next[bill.id] = text(take)
@@ -109,7 +125,7 @@ function spread(): void {
 }
 /** Every open bill in full; the amount follows. */
 function payAll(): void {
-  shares.value = Object.fromEntries((open.value?.bills ?? []).map((b) => [b.id, money2(b.balance)]))
+  shares.value = Object.fromEntries(bills.value.map((b) => [b.id, money2(b.balance)]))
   form.amount = money2(allocated.value)
 }
 function toggle(billId: string, balance: string): void {
@@ -135,6 +151,8 @@ async function submit(): Promise<void> {
       reference: form.reference || null,
       notes: form.notes || null,
       payment_request_id: form.payment_request_id || null,
+      currency: form.currency,
+      exchange_rate: form.currency === 'SAR' ? null : form.exchange_rate,
       bills,
     })
     toast.success(t('purchasing.payments.saved', { code: done.code }))
@@ -178,6 +196,7 @@ async function submit(): Promise<void> {
             required
           />
           <AppInput v-model="form.date" type="date" :label="t('purchasing.date')" :error="errors.date" />
+          <CurrencyPicker v-model:currency="form.currency" v-model:rate="form.exchange_rate" :errors="errors" />
           <AppInput
             v-model="form.amount"
             type="number"
@@ -204,8 +223,8 @@ async function submit(): Promise<void> {
 
       <AppCard v-if="open" :title="t('purchasing.payments.open_bills')" :padded="false">
         <template #actions>
-          <AppButton size="sm" :disabled="!open.bills.length" @click="payAll">{{ t('purchasing.payments.pay_all') }}</AppButton>
-          <AppButton size="sm" :disabled="!open.bills.length || !Number(form.amount)" @click="spread">
+          <AppButton size="sm" :disabled="!bills.length" @click="payAll">{{ t('purchasing.payments.pay_all') }}</AppButton>
+          <AppButton size="sm" :disabled="!bills.length || !Number(form.amount)" @click="spread">
             {{ t('purchasing.payments.spread') }}
           </AppButton>
         </template>
@@ -224,7 +243,7 @@ async function submit(): Promise<void> {
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
-              <tr v-for="b in open.bills" :key="b.id">
+              <tr v-for="b in bills" :key="b.id">
                 <td class="ps-4">
                   <input
                     type="checkbox"
@@ -257,7 +276,7 @@ async function submit(): Promise<void> {
                   <span v-if="errors[`bill:${b.id}`]" class="mt-1 block text-xs text-danger">{{ errors[`bill:${b.id}`] }}</span>
                 </td>
               </tr>
-              <tr v-if="!open.bills.length">
+              <tr v-if="!bills.length">
                 <td colspan="8" class="px-4 py-6 text-center text-muted">{{ t('purchasing.payments.no_open') }}</td>
               </tr>
             </tbody>

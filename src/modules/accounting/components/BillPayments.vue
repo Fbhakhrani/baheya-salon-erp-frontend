@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { useCurrencies } from '@/modules/accounting/currency'
 import { Trash2 } from 'lucide-vue-next'
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { errorMessage, validationErrors } from '@/app/http'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -24,11 +25,14 @@ const toast = useToast()
 const { local, amount } = useBooks()
 
 const payOpen = ref(false)
-const payForm = reactive({ date: today(), account_id: null as string | null, amount: '', reference: '' })
+const payForm = reactive({ date: today(), account_id: null as string | null, amount: '', reference: '', exchange_rate: '1' })
+const { rateOf } = useCurrencies()
+const foreign = computed(() => (props.bill.currency ?? 'SAR') !== 'SAR')
 const payErrors = ref<Record<string, string>>({})
 const paying = ref(false)
 function openPay(): void {
-  Object.assign(payForm, { date: today(), amount: props.bill.balance, reference: '' })
+  // In another currency, paid at today's rate (changeable).
+  Object.assign(payForm, { date: today(), amount: props.bill.balance, reference: '', exchange_rate: rateOf(props.bill.currency ?? 'SAR') })
   payErrors.value = {}
   payOpen.value = true
 }
@@ -47,6 +51,7 @@ async function pay(): Promise<void> {
         account_id: payForm.account_id,
         amount: Number(payForm.amount),
         reference: payForm.reference || null,
+        exchange_rate: foreign.value ? payForm.exchange_rate : null,
       }),
     )
     toast.success(t('accounting.bills.paid_toast'))
@@ -103,7 +108,22 @@ defineExpose({ openPay })
         <AccountSelect v-model="payForm.account_id" :accounts="accounts" :types="['asset']" :invalid="!!payErrors.account_id" />
         <span v-if="payErrors.account_id" class="text-xs text-danger">{{ payErrors.account_id }}</span>
       </label>
-      <AppInput v-model="payForm.amount" type="number" :label="t('accounting.amount')" :error="payErrors.amount" dir="ltr" />
+      <AppInput
+        v-model="payForm.amount"
+        type="number"
+        :label="foreign ? `${t('accounting.amount')} (${bill.currency})` : t('accounting.amount')"
+        :error="payErrors.amount"
+        dir="ltr"
+      />
+      <AppInput
+        v-if="foreign"
+        v-model="payForm.exchange_rate"
+        type="number"
+        step="0.00000001"
+        :label="t('currency.rate_label', { code: bill.currency })"
+        :error="payErrors.exchange_rate"
+        dir="ltr"
+      />
       <AppInput
         v-model="payForm.date"
         type="date"

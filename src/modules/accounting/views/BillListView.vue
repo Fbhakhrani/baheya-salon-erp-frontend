@@ -162,7 +162,9 @@ const overdue = (b: Bill) =>
               <td class="px-4 py-2.5 whitespace-nowrap" :class="overdue(b) ? 'font-medium text-danger' : ''">
                 {{ format.date(b.due_date) }}
               </td>
-              <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(b.total) }}</td>
+              <td class="px-4 py-2.5 text-end tabular-nums">
+                {{ amount(b.total) }}<span v-if="b.currency && b.currency !== 'SAR'" class="ms-1 text-xs text-muted">{{ b.currency }}</span>
+              </td>
               <td class="px-4 py-2.5 text-end tabular-nums">
                 {{ b.status === 'posted' ? amount(Number(b.total) - Number(b.paid), true) : '—' }}
               </td>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCurrencies } from '@/modules/accounting/currency'
 import SortButton from '@/components/ui/SortButton.vue'
 import ChatterButton from '@/modules/chatter/ChatterButton.vue'
 import { Plus, ReceiptText, Search } from 'lucide-vue-next'
@@ -9,6 +10,7 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppInput from '@/components/ui/AppInput.vue'
+import AppSelect from '@/components/ui/AppSelect.vue'
 import AppSpinner from '@/components/ui/AppSpinner.vue'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
 import ListPager from '@/components/ui/ListPager.vue'
@@ -26,6 +28,7 @@ const { t } = useI18n()
 const toast = useToast()
 const session = useSession()
 const { local, amount } = useBooks()
+const { currencies } = useCurrencies()
 const canManage = computed(() => session.can('accounting.manage'))
 
 const filters = reactive({ q: '', all: false, sort: '' })
@@ -68,6 +71,7 @@ const empty = {
   address: '',
   default_account_id: null as string | null,
   payment_days: '30',
+  currency: 'SAR',
   notes: '',
   is_active: true,
 }
@@ -85,6 +89,7 @@ function edit(supplier: Supplier | null): void {
         Object.keys(empty).map((k) => [k, (supplier as unknown as Record<string, unknown>)[k] ?? (empty as Record<string, unknown>)[k]]),
       ),
       payment_days: String(supplier.payment_days ?? 0),
+      currency: supplier.currency ?? 'SAR',
     })
   }
   open.value = true
@@ -104,6 +109,7 @@ async function save(): Promise<void> {
     address: nul(form.address),
     default_account_id: form.default_account_id,
     payment_days: Number(form.payment_days) || 0,
+    currency: form.currency,
     notes: nul(form.notes),
     is_active: form.is_active,
   }
@@ -225,6 +231,15 @@ async function save(): Promise<void> {
           <span class="text-xs text-muted">{{ t('accounting.suppliers.default_account_hint') }}</span>
         </label>
         <AppInput v-model="form.payment_days" type="number" :label="t('accounting.suppliers.payment_days')" :error="errors.payment_days" />
+        <AppSelect
+          v-model="form.currency"
+          :label="t('currency.supplier_currency')"
+          :options="
+            currencies
+              .filter((c) => c.is_active || c.code === form.currency)
+              .map((c) => ({ value: c.code, label: `${c.code} · ${local(c.name_en, c.name_ar)}` }))
+          "
+        />
         <AppTextarea v-model="form.notes" :label="t('accounting.suppliers.notes')" class="sm:col-span-2" />
         <AppCheckbox v-model="form.is_active" :label="t('common.active')" />
       </form>
