@@ -112,7 +112,12 @@ async function submit(): Promise<void> {
             :error="errors.receipt_id"
             required
           />
-          <SupplierSelect v-model="form.supplier_id" :label="t('purchasing.landed.charged_by')" :error="errors.supplier_id" />
+          <SupplierSelect
+            v-model="form.supplier_id"
+            :label="t('purchasing.landed.charged_by')"
+            :error="errors.supplier_id"
+            @supplier="(s) => s?.currency && (form.currency = s.currency)"
+          />
           <AppInput v-model="form.date" type="date" :label="t('purchasing.date')" :error="errors.date" />
           <AppInput v-model="form.description" :label="t('purchasing.landed.description')" :error="errors.description" required />
           <AppInput

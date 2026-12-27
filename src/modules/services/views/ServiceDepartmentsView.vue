@@ -82,9 +82,15 @@ async function remove(department: ServiceDepartment): Promise<void> {
   }
 }
 
-async function saveSeats(department: ServiceDepartment, branchId: string, value: string): Promise<void> {
-  const seats = value.trim() === '' ? null : Math.max(0, Math.round(Number(value)))
-  if (seats !== null && Number.isNaN(seats)) return
+async function saveSeats(department: ServiceDepartment, branchId: string, input: HTMLInputElement): Promise<void> {
+  const value = input.value.trim()
+  const seats = value === '' ? null : Number(value)
+  // Whole seats from 0 to 500; anything else is refused and the box goes back to what is saved.
+  if (seats !== null && (!Number.isInteger(seats) || seats < 0 || seats > 500)) {
+    toast.error(t('capacity.seats_invalid'))
+    input.value = String(department.seats[branchId] ?? '')
+    return
+  }
   try {
     department.seats = await servicesApi.saveSeats(department.id, { [branchId]: seats })
     toast.success(t('capacity.saved'))
@@ -165,7 +171,7 @@ async function saveSeats(department: ServiceDepartment, branchId: string, value:
                   class="h-9 w-24 rounded-lg border border-line px-2"
                   :disabled="!canEdit"
                   :aria-label="`${d.name_en}: ${t('capacity.seats_at', { branch: local(b) })}`"
-                  @change="saveSeats(d, b.id, ($event.target as HTMLInputElement).value)"
+                  @change="saveSeats(d, b.id, $event.target as HTMLInputElement)"
                 />
               </td>
               <td class="px-4 py-2">

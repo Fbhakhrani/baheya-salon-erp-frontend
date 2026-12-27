@@ -9,6 +9,7 @@ import AppInput from '@/components/ui/AppInput.vue'
 import AppSpinner from '@/components/ui/AppSpinner.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import { http, errorMessage } from '@/app/http'
+import { ask } from '@/composables/useAsk'
 import { formErrors } from '@/modules/purchasing/shared'
 import { useToast } from '@/composables/useToast'
 import { useFormat } from '@/composables/useFormat'
@@ -61,9 +62,17 @@ async function save(c: Currency, patch: Record<string, unknown>): Promise<void> 
 // History of a currency's rates.
 const history = ref<{ code: string; rows: { rate: string; created_at: string; user: string | null }[] } | null>(null)
 async function showHistory(c: Currency): Promise<void> {
-  const r = await http.get<{ data: { rate: string; created_at: string; user: string | null }[] }>(`/accounting/currencies/${c.code}/rates`)
-  history.value = { code: c.code, rows: r.data.data }
+  try {
+    const r = await http.get<{ data: { rate: string; created_at: string; user: string | null }[] }>(
+      `/accounting/currencies/${c.code}/rates`,
+    )
+    history.value = { code: c.code, rows: r.data.data }
+  } catch (error) {
+    toast.error(errorMessage(error, t('common.something_wrong')))
+  }
 }
+/** A rate as typed: 3.75, not 3.75000000. */
+const rateText = (rate: string | number) => Number(rate).toLocaleString('en', { maximumFractionDigits: 8 })
 
 // Adding a currency.
 const adding = ref(false)
@@ -134,6 +143,7 @@ async function post(): Promise<void> {
   }
 }
 async function cancel(r: Revaluation): Promise<void> {
+  if (!(await ask.confirm(t('currency.cancel_confirm', { date: format.date(r.date) })))) return
   await http.post(`/accounting/fx-revaluations/${r.id}/cancel`).catch((e) => toast.error(errorMessage(e, t('common.something_wrong'))))
   await loadRevaluations()
 }
@@ -196,7 +206,7 @@ async function cancel(r: Revaluation): Promise<void> {
                   </div>
                 </td>
                 <td class="px-3 py-3 text-xs text-muted">
-                  <template v-if="c.rate_changed_at">{{ format.date(c.rate_changed_at) }} · {{ c.rate_changed_by ?? '—' }}</template>
+                  <template v-if="c.rate_changed_at">{{ format.dateTime(c.rate_changed_at) }} · {{ c.rate_changed_by ?? '—' }}</template>
                 </td>
                 <td class="px-3 py-3">
                   <AppBadge :tone="c.is_active ? 'success' : 'neutral'">{{
@@ -238,7 +248,7 @@ async function cancel(r: Revaluation): Promise<void> {
           <table v-else class="w-full text-sm">
             <thead>
               <tr class="border-b border-line text-xs text-muted">
-                <th class="px-3 py-2 text-start font-semibold">{{ t('accounting.suppliers.title') }}</th>
+                <th class="px-3 py-2 text-start font-semibold">{{ t('accounting.bills.supplier') }}</th>
                 <th class="px-3 py-2 text-end font-semibold">{{ t('currency.owed') }}</th>
                 <th class="px-3 py-2 text-end font-semibold">{{ t('currency.carried') }}</th>
                 <th class="px-3 py-2 text-end font-semibold">{{ t('currency.valued') }}</th>
@@ -312,8 +322,8 @@ async function cancel(r: Revaluation): Promise<void> {
       <table v-if="history" class="w-full text-sm">
         <tbody>
           <tr v-for="(h, i) in history.rows" :key="i" class="border-b border-line">
-            <td class="py-2 tabular-nums">{{ h.rate }}</td>
-            <td class="py-2 text-muted">{{ format.date(h.created_at) }}</td>
+            <td class="py-2 tabular-nums">{{ rateText(h.rate) }}</td>
+            <td class="py-2 text-muted">{{ format.dateTime(h.created_at) }}</td>
             <td class="py-2 text-muted">{{ h.user ?? '—' }}</td>
           </tr>
           <tr v-if="!history.rows.length">
@@ -327,8 +337,8 @@ async function cancel(r: Revaluation): Promise<void> {
       <form class="grid gap-3 sm:grid-cols-2" @submit.prevent="add">
         <AppInput v-model="draft.code" :label="t('currency.code')" dir="ltr" maxlength="3" :error="draftErrors.code" required />
         <AppInput v-model="draft.symbol" :label="t('currency.symbol')" :error="draftErrors.symbol" />
-        <AppInput v-model="draft.name_en" :label="t('accounting.name_en')" :error="draftErrors.name_en" required />
-        <AppInput v-model="draft.name_ar" :label="t('accounting.name_ar')" :error="draftErrors.name_ar" required />
+        <AppInput v-model="draft.name_en" :label="t('accounting.suppliers.name_en')" :error="draftErrors.name_en" required />
+        <AppInput v-model="draft.name_ar" :label="t('accounting.suppliers.name_ar')" :error="draftErrors.name_ar" required />
         <AppInput
           v-model="draft.rate"
           type="number"

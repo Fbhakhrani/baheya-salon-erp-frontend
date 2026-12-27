@@ -26,7 +26,7 @@ const router = useRouter()
 const toast = useToast()
 const format = useFormat()
 const session = useSession()
-const { local, amount } = useBooks()
+const { local, amount, inCurrency } = useBooks()
 const { suppliers, load: loadSuppliers } = useSuppliers()
 
 const supplierId = ref(String(route.query.supplier ?? ''))
@@ -39,8 +39,22 @@ const applying = reactive({ kind: '', id: '', code: '', free: 0, bill: '', amoun
 const saving = ref(false)
 
 const credits = computed(() => [
-  ...(open.value?.advances ?? []).map((a) => ({ kind: 'payment' as const, id: a.id, code: a.code, date: a.date, free: a.free })),
-  ...(open.value?.debit_notes ?? []).map((n) => ({ kind: 'note' as const, id: n.id, code: n.code, date: n.date, free: n.balance })),
+  ...(open.value?.advances ?? []).map((a) => ({
+    kind: 'payment' as const,
+    id: a.id,
+    code: a.code,
+    date: a.date,
+    free: a.free,
+    currency: a.currency,
+  })),
+  ...(open.value?.debit_notes ?? []).map((n) => ({
+    kind: 'note' as const,
+    id: n.id,
+    code: n.code,
+    date: n.date,
+    free: n.balance,
+    currency: n.currency,
+  })),
 ])
 
 async function load(): Promise<void> {
@@ -186,18 +200,22 @@ function rowLink(line: StatementLine) {
           <tbody class="divide-y divide-line">
             <tr v-for="b in open.bills" :key="b.id">
               <td class="px-4 py-2.5">
-                <RouterLink
-                  :to="{ name: 'accounting.bill', params: { id: b.id } }"
-                  class="font-mono text-xs text-primary hover:underline"
-                  >{{ b.code }}</RouterLink
-                >
-                <span v-if="b.number" class="ms-2 font-mono text-xs text-muted">{{ b.number }}</span>
+                <!-- Each code in its own box: in Arabic two Latin codes side by side would run together. -->
+                <span class="inline-flex flex-wrap items-baseline gap-x-2">
+                  <RouterLink
+                    :to="{ name: 'accounting.bill', params: { id: b.id } }"
+                    class="font-mono text-xs text-primary hover:underline"
+                    dir="ltr"
+                    >{{ b.code }}</RouterLink
+                  >
+                  <span v-if="b.number" class="font-mono text-xs text-muted" dir="ltr">{{ b.number }}</span>
+                </span>
               </td>
               <td class="px-4 py-2.5" :class="b.due_date && b.due_date < today() ? 'font-medium text-danger' : ''">
                 {{ b.due_date ? format.date(b.due_date) : '—' }}
               </td>
-              <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(b.total) }}</td>
-              <td class="px-4 py-2.5 text-end font-medium tabular-nums">{{ amount(b.balance) }}</td>
+              <td class="px-4 py-2.5 text-end tabular-nums">{{ inCurrency(b.total, b.currency) }}</td>
+              <td class="px-4 py-2.5 text-end font-medium tabular-nums">{{ inCurrency(b.balance, b.currency) }}</td>
             </tr>
             <tr v-if="!open.bills.length">
               <td colspan="4" class="px-4 py-6 text-center text-muted">{{ t('purchasing.payments.no_open') }}</td>
@@ -226,7 +244,7 @@ function rowLink(line: StatementLine) {
                   }}</span>
                 </td>
                 <td class="px-4 py-2.5">{{ format.date(c.date) }}</td>
-                <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(c.free) }}</td>
+                <td class="px-4 py-2.5 text-end tabular-nums">{{ inCurrency(c.free, c.currency) }}</td>
                 <td class="px-4 py-2 text-end">
                   <AppButton
                     v-if="session.can('purchasing.pay') && open.bills.length"
@@ -244,7 +262,9 @@ function rowLink(line: StatementLine) {
                     <label class="grid gap-1 text-xs">
                       <span class="text-ink-soft">{{ t('purchasing.bill') }}</span>
                       <select v-model="applying.bill" class="h-9 rounded-lg border border-line bg-surface px-2 text-sm">
-                        <option v-for="b in open.bills" :key="b.id" :value="b.id">{{ b.code }} · {{ amount(b.balance) }}</option>
+                        <option v-for="b in open.bills" :key="b.id" :value="b.id">
+                          {{ b.code }} · {{ inCurrency(b.balance, b.currency) }}
+                        </option>
                       </select>
                     </label>
                     <label class="grid gap-1 text-xs">
@@ -299,7 +319,12 @@ function rowLink(line: StatementLine) {
                   }}</RouterLink>
                   <span v-else class="font-mono text-xs">{{ line.code }}</span>
                 </td>
-                <td class="px-4 py-2.5 font-mono text-xs">{{ line.reference || '—' }}</td>
+                <td class="px-4 py-2.5 font-mono text-xs">
+                  {{ line.reference || '—' }}
+                  <span v-if="line.currency && line.currency !== 'SAR'" class="ms-1 font-sans text-muted" dir="ltr">
+                    ({{ inCurrency(Math.abs(Number(line.amount_currency)), line.currency) }})</span
+                  >
+                </td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ Number(line.amount) > 0 ? amount(line.amount) : '' }}</td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ Number(line.amount) < 0 ? amount(-Number(line.amount)) : '' }}</td>
                 <td class="px-4 py-2.5 text-end font-medium tabular-nums">{{ amount(line.balance) }}</td>

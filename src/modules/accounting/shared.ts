@@ -16,7 +16,13 @@ export function useBooks() {
     return n < 0 ? `(${text})` : text
   }
 
-  return { local, amount }
+  /** An amount with its currency code after it when it is not in SAR, the currency of the books. */
+  const inCurrency = (value: string | number | null | undefined, currency?: string | null, dashZero = false): string => {
+    const text = amount(value, dashZero)
+    return currency && currency !== 'SAR' && text !== '—' ? `${text} ${currency}` : text
+  }
+
+  return { local, amount, inCurrency }
 }
 
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -50,6 +56,9 @@ export function sourceRoute(type: string | null, id: string | null): RouteLocati
       return { name: 'purchasing.landed.show', params: { id } }
     case 'money_transfer':
       return { name: 'accounting.transfers' }
+    case 'fx_revaluation':
+    case 'fx_revaluation_reversal':
+      return { name: 'accounting.currencies' }
     default:
       return null
   }

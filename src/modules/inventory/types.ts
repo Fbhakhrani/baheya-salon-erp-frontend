@@ -63,6 +63,8 @@ export interface StockDocument {
   supplier: string | null
   supplier_id?: string | null
   vat_rate?: string | null
+  currency?: string
+  exchange_rate?: string
   reference: string | null
   document_date: string
   notes: string | null
@@ -73,8 +75,8 @@ export interface StockDocument {
     order: { id: string; code: string } | null
     return_of: { id: string; code: string } | null
     returns: { id: string; code: string }[]
-    bill: { id: string; code: string; kind: 'bill' | 'debit_note'; total: string; paid: string } | null
-    landed_costs: { id: string; code: string; amount: string }[]
+    bill: { id: string; code: string; kind: 'bill' | 'debit_note'; total: string; paid: string; currency?: string } | null
+    landed_costs: { id: string; code: string; amount: string; currency?: string }[]
   }
   lines?: {
     product: Pick<Product, 'id' | 'code' | 'name_en' | 'name_ar' | 'unit' | 'purchase_unit_en' | 'purchase_unit_ar'>

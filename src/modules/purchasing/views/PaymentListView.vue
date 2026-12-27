@@ -23,7 +23,7 @@ const format = useFormat()
 const session = useSession()
 const route = useRoute()
 const router = useRouter()
-const { local, amount } = useBooks()
+const { local, inCurrency } = useBooks()
 const { suppliers, load: loadSuppliers } = useSuppliers()
 
 const filters = reactive({
@@ -121,9 +121,9 @@ onMounted(loadSuppliers)
               <td class="px-4 py-2.5 whitespace-nowrap">{{ format.date(p.date) }}</td>
               <td class="px-4 py-2.5">{{ local(p.account.name_en, p.account.name_ar) }}</td>
               <td class="px-4 py-2.5 font-mono text-xs">{{ p.reference || '—' }}</td>
-              <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(p.amount) }}</td>
+              <td class="px-4 py-2.5 text-end tabular-nums">{{ inCurrency(p.amount, p.currency) }}</td>
               <td class="px-4 py-2.5 text-end tabular-nums">
-                {{ amount(Number(p.amount) - Number(p.allocations_sum_amount ?? 0), true) }}
+                {{ inCurrency(Number(p.amount) - Number(p.allocations_sum_amount ?? 0), p.currency, true) }}
               </td>
             </tr>
             <tr v-if="!loading && page && !page.data.length">

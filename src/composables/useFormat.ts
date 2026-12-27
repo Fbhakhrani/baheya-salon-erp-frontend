@@ -14,6 +14,23 @@ export function useFormat() {
       .replace('Sept', 'Sep')
   }
 
+  /** A date with its time in Riyadh: 24 Dec 2026, 13:27. */
+  function dateTime(value: string | null | undefined): string {
+    if (!value) return '—'
+    return new Intl.DateTimeFormat(tag(), {
+      calendar: 'gregory',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: 'Asia/Riyadh',
+    })
+      .format(new Date(value))
+      .replace('Sept', 'Sep')
+  }
+
   function hijri(value: string | null | undefined): string {
     if (!value) return '—'
     return new Intl.DateTimeFormat(`${locale.value === 'ar' ? 'ar' : 'en'}-u-ca-islamic-umalqura-nu-latn`, {
@@ -50,5 +67,5 @@ export function useFormat() {
     return rtf.format(Math.round(minutes / 1440), 'day')
   }
 
-  return { date, hijri, money, number, phone, relative }
+  return { date, dateTime, hijri, money, number, phone, relative }
 }

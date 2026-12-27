@@ -25,7 +25,7 @@ const toast = useToast()
 const session = useSession()
 const route = useRoute()
 const router = useRouter()
-const { local, amount } = useBooks()
+const { local, amount, inCurrency } = useBooks()
 
 const filters = reactive({
   sort: '',
@@ -166,7 +166,7 @@ const overdue = (b: Bill) =>
                 {{ amount(b.total) }}<span v-if="b.currency && b.currency !== 'SAR'" class="ms-1 text-xs text-muted">{{ b.currency }}</span>
               </td>
               <td class="px-4 py-2.5 text-end tabular-nums">
-                {{ b.status === 'posted' ? amount(Number(b.total) - Number(b.paid), true) : '—' }}
+                {{ b.status === 'posted' ? inCurrency(Number(b.total) - Number(b.paid), b.currency, true) : '—' }}
               </td>
               <td class="px-4 py-2.5"><BillStatus :bill="b" /></td>
             </tr>

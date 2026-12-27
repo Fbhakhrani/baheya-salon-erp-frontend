@@ -150,6 +150,8 @@ watch(
   (id) => {
     const supplier = suppliers.value.find((s) => s.id === id)
     if (!supplier || !editable.value) return
+    // A new bill starts in the supplier's usual currency.
+    if (!props.id && supplier.currency) form.currency = supplier.currency
     for (const line of form.lines) if (!line.account_id) line.account_id = supplier.default_account_id
   },
 )
@@ -472,7 +474,8 @@ const accountName = (id: string | null) => {
                   class="px-4 pt-0 pb-3 text-end font-semibold tabular-nums"
                   :class="Number(bill.balance) > 0 ? 'text-danger' : 'text-success'"
                 >
-                  {{ amount(bill.balance) }}
+                  {{ amount(bill.balance)
+                  }}<span v-if="bill.currency && bill.currency !== 'SAR'" class="ms-1 text-xs">{{ bill.currency }}</span>
                 </td>
               </tr>
             </tfoot>

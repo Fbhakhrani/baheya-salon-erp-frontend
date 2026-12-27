@@ -21,7 +21,7 @@ const { t } = useI18n()
 const format = useFormat()
 const session = useSession()
 const router = useRouter()
-const { local, amount } = useBooks()
+const { local, inCurrency } = useBooks()
 
 const filters = reactive({ sort: '' })
 const { page, loading, changePage } = usePagedList(purchasingApi.landedCosts, filters)
@@ -76,7 +76,7 @@ const { page, loading, changePage } = usePagedList(purchasingApi.landedCosts, fi
               <td class="px-4 py-2.5 font-mono text-xs">{{ c.receipt.code }}</td>
               <td class="px-4 py-2.5">{{ c.description }}</td>
               <td class="px-4 py-2.5">{{ local(c.supplier.name_en, c.supplier.name_ar) }}</td>
-              <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(c.amount) }}</td>
+              <td class="px-4 py-2.5 text-end tabular-nums">{{ inCurrency(c.amount, c.currency) }}</td>
             </tr>
             <tr v-if="!loading && page && !page.data.length">
               <td colspan="6" class="px-4 py-10 text-center text-ink-soft">{{ t('purchasing.landed.empty') }}</td>

@@ -144,6 +144,8 @@ export interface SupplierPayment {
   supplier_id: string
   date: string
   amount: string
+  currency?: string
+  exchange_rate?: string
   reference: string | null
   notes: string | null
   allocations_sum_amount?: string | null
@@ -171,8 +173,12 @@ export interface StatementLine {
   id: string
   code: string
   reference: string | null
+  /** In SAR, at the rate it stands at on the payable. */
   amount: string
   balance: string
+  /** The document's own currency and amount. */
+  currency?: string
+  amount_currency?: string
 }
 
 export type RequestStatus = 'pending' | 'approved' | 'rejected' | 'paid' | 'cancelled'
@@ -208,6 +214,8 @@ export interface LandedCost {
   date: string
   description: string
   amount: string
+  currency?: string
+  exchange_rate?: string
   vat_rate: string
   split_by: 'value' | 'quantity'
   reference: string | null

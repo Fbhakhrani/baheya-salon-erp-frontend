@@ -25,7 +25,7 @@ const list = useListView<Client>({ endpoint: '/clients', searchBase: '/search/cl
 const columns = computed<Column[]>(() => [
   { key: 'code', label: t('clients.code'), sortable: true, class: 'w-32 whitespace-nowrap' },
   { key: 'first_name', label: t('clients.name'), sortable: true },
-  { key: 'mobile', label: t('clients.mobile') },
+  { key: 'mobile', label: t('clients.mobile'), class: 'whitespace-nowrap' },
   { key: 'branch', label: t('clients.preferred_branch'), class: 'hidden md:table-cell' },
   { key: 'last_visit_at', label: t('clients.last_visit'), sortable: true, class: 'hidden lg:table-cell' },
   { key: 'is_active', label: t('common.status') },
@@ -73,7 +73,7 @@ onMounted(() => void list.init())
           <span class="font-medium text-ink">{{ displayName(row) }}</span>
         </template>
         <template #cell-mobile="{ row }"
-          ><span dir="ltr">{{ format.phone(row.mobile) }}</span></template
+          ><span dir="ltr" class="whitespace-nowrap">{{ format.phone(row.mobile) }}</span></template
         >
         <template #cell-branch="{ row }">{{
           row.preferred_branch ? (locale === 'ar' ? row.preferred_branch.name_ar : row.preferred_branch.name_en) : '—'

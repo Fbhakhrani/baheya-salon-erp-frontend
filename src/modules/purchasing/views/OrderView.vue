@@ -21,7 +21,7 @@ import { today, useBooks } from '@/modules/accounting/shared'
 import { inventoryApi } from '@/modules/inventory/api'
 import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
 import type { Warehouse } from '@/types/api'
-import { purchasingApi, type OrderDetail, type OrderLine } from '../api'
+import { purchasingApi, type OrderDetail, type OrderLine, type SupplierOption } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
 import SupplierSelect from '../components/SupplierSelect.vue'
 import TotalsRows from '../components/TotalsRows.vue'
@@ -63,6 +63,10 @@ const header = reactive({
 const lines = ref<Line[]>([])
 
 const editable = computed(() => !order.value || order.value.status === 'draft')
+/** A new order starts in the supplier's usual currency. */
+function usualCurrency(s: SupplierOption | null): void {
+  if (s?.currency && !props.id && canEdit.value) header.currency = s.currency
+}
 const canEdit = computed(() => editable.value && session.can('purchasing.order'))
 const usable = computed(() => warehouses.value.filter((w) => w.can_use && w.is_active))
 const packName = (p: LineProduct) => local(p.purchase_unit_en, p.purchase_unit_ar) || t('inventory.pack')
@@ -201,7 +205,7 @@ async function act(action: 'approve' | 'close'): Promise<void> {
     <div class="space-y-6">
       <AppCard>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SupplierSelect v-model="header.supplier_id" :error="errors.supplier_id" :disabled="!canEdit" />
+          <SupplierSelect v-model="header.supplier_id" :error="errors.supplier_id" :disabled="!canEdit" @supplier="usualCurrency" />
           <AppSelect
             v-model="header.warehouse_id"
             :label="t('purchasing.deliver_to')"

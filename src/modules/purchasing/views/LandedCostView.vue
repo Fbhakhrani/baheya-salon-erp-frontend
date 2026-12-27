@@ -15,7 +15,7 @@ const props = defineProps<{ id: string }>()
 
 const { t } = useI18n()
 const format = useFormat()
-const { local, amount } = useBooks()
+const { local, amount, inCurrency } = useBooks()
 
 const cost = ref<LandedCostDetail | null>(null)
 onMounted(async () => {
@@ -46,7 +46,13 @@ onMounted(async () => {
           </div>
           <div>
             <dt class="text-xs text-muted">{{ t('purchasing.landed.before_vat') }}</dt>
-            <dd class="font-semibold tabular-nums">{{ amount(cost.amount) }}</dd>
+            <dd class="font-semibold tabular-nums">
+              {{ inCurrency(cost.amount, cost.currency) }}
+              <span v-if="cost.currency && cost.currency !== 'SAR'" class="block text-xs font-normal text-muted" dir="ltr">
+                {{ t('currency.rate') }} {{ Number(cost.exchange_rate) }} =
+                {{ amount(Number(cost.amount) * Number(cost.exchange_rate)) }} SAR
+              </span>
+            </dd>
           </div>
           <div>
             <dt class="text-xs text-muted">{{ t('purchasing.landed.split_by') }}</dt>
@@ -63,7 +69,9 @@ onMounted(async () => {
           <thead class="border-b border-line text-xs text-ink-soft">
             <tr>
               <th class="px-4 py-3 text-start font-medium">{{ t('inventory.product') }}</th>
-              <th class="px-4 py-3 text-end font-medium">{{ t('purchasing.landed.share') }}</th>
+              <th class="px-4 py-3 text-end font-medium">
+                {{ t('purchasing.landed.share') }}<template v-if="cost.currency && cost.currency !== 'SAR'"> (SAR)</template>
+              </th>
             </tr>
           </thead>
           <tbody class="divide-y divide-line">

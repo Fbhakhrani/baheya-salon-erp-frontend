@@ -24,7 +24,7 @@ const router = useRouter()
 const toast = useToast()
 const format = useFormat()
 const session = useSession()
-const { local, amount } = useBooks()
+const { local, inCurrency } = useBooks()
 
 const payment = ref<PaymentDetail | null>(null)
 const saving = ref(false)
@@ -82,15 +82,15 @@ async function voidIt(): Promise<void> {
           </div>
           <div>
             <dt class="text-xs text-muted">{{ t('purchasing.amount') }}</dt>
-            <dd class="font-semibold tabular-nums">{{ amount(payment.amount) }}</dd>
+            <dd class="font-semibold tabular-nums">{{ inCurrency(payment.amount, payment.currency) }}</dd>
           </div>
           <div>
             <dt class="text-xs text-muted">{{ t('purchasing.payments.allocated') }}</dt>
-            <dd class="tabular-nums">{{ amount(payment.allocated) }}</dd>
+            <dd class="tabular-nums">{{ inCurrency(payment.allocated, payment.currency) }}</dd>
           </div>
           <div>
             <dt class="text-xs text-muted">{{ t('purchasing.payments.advance') }}</dt>
-            <dd class="tabular-nums">{{ amount(payment.unallocated, true) }}</dd>
+            <dd class="tabular-nums">{{ inCurrency(payment.unallocated, payment.currency, true) }}</dd>
           </div>
         </dl>
         <p v-if="payment.notes" class="mt-4 text-sm whitespace-pre-line text-ink-soft">{{ payment.notes }}</p>
@@ -118,8 +118,8 @@ async function voidIt(): Promise<void> {
               </td>
               <td class="px-4 py-2.5 font-mono text-xs">{{ a.bill.number || '—' }}</td>
               <td class="px-4 py-2.5">{{ format.date(a.bill.bill_date) }}</td>
-              <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(a.bill.total) }}</td>
-              <td class="px-4 py-2.5 text-end font-medium tabular-nums">{{ amount(a.amount) }}</td>
+              <td class="px-4 py-2.5 text-end tabular-nums">{{ inCurrency(a.bill.total, payment.currency) }}</td>
+              <td class="px-4 py-2.5 text-end font-medium tabular-nums">{{ inCurrency(a.amount, payment.currency) }}</td>
             </tr>
             <tr v-if="!payment.allocations.length">
               <td colspan="5" class="px-4 py-6 text-center text-muted">{{ t('purchasing.payments.all_advance') }}</td>

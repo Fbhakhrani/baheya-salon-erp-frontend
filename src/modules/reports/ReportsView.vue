@@ -151,8 +151,8 @@ function open(row: Record<string, string | number | null>): void {
               <th
                 v-for="(col, i) in cols"
                 :key="col.key"
-                class="px-4 py-3 font-medium whitespace-nowrap"
-                :class="i === 0 || col.kind === 'text' ? 'text-start' : 'text-end'"
+                class="px-3 py-3 align-bottom font-medium"
+                :class="i === 0 || col.kind === 'text' ? 'text-start whitespace-nowrap' : 'min-w-20 text-end leading-tight'"
               >
                 {{ t(`reports.columns.${col.key}`) }}
               </th>
@@ -168,7 +168,7 @@ function open(row: Record<string, string | number | null>): void {
               <td
                 v-for="(col, i) in cols"
                 :key="col.key"
-                class="px-4 py-2.5 whitespace-nowrap"
+                class="px-3 py-2.5 whitespace-nowrap"
                 :class="[
                   i === 0 || col.kind === 'text' ? 'text-start' : 'text-end tabular-nums',
                   col.kind !== 'text' && Number(row[col.key]) < 0 ? 'text-danger' : '',
@@ -190,7 +190,7 @@ function open(row: Record<string, string | number | null>): void {
               <td
                 v-for="(col, i) in cols"
                 :key="col.key"
-                class="px-4 py-3 whitespace-nowrap"
+                class="px-3 py-3 whitespace-nowrap"
                 :class="i === 0 || col.kind === 'text' ? 'text-start' : 'text-end tabular-nums'"
               >
                 {{ total(col, i) }}
@@ -204,7 +204,7 @@ function open(row: Record<string, string | number | null>): void {
       {{ t('reports.shown', { shown: format.number(report.shown), count: format.number(report.count) }) }}
     </p>
     <p class="mt-3 text-xs text-ink-soft">
-      {{ t('reports.in_sar') }}<template v-if="tab === 'vat'"> {{ t('reports.vat_note') }}</template>
+      {{ tab === 'vat' ? `${t('reports.in_sar')} ${t('reports.vat_note')}` : t('reports.in_sar') }}
     </p>
   </div>
 </template>

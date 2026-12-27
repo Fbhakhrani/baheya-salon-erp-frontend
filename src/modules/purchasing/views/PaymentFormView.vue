@@ -51,6 +51,8 @@ const bills = computed(() => (open.value?.bills ?? []).filter((b) => (b.currency
 const shares = ref<Record<string, string>>({})
 /** Set while a payment request fills the form, so choosing its supplier does not clear it. */
 let prefilling = false
+/** The supplier's usual currency, for a payment when nothing is owed in one currency. */
+const usual = ref<string | null>(null)
 
 const allocated = computed(() => Object.values(shares.value).reduce((s, v) => s + cents(v), 0) / 100)
 const advance = computed(() => (cents(form.amount) - cents(allocated.value)) / 100)
@@ -69,6 +71,8 @@ async function loadOpen(): Promise<void> {
   // Paid in the currency most of what is owed is in.
   const owed = Object.entries(items.balances ?? {}).filter(([, v]) => Number(v) > 0)
   if (owed.length === 1 && owed[0]) form.currency = owed[0][0]
+  // Nothing owed in one currency: the supplier's usual one.
+  else if (!owed.length && usual.value && !prefilling) form.currency = usual.value
 }
 
 onMounted(async () => {
@@ -187,7 +191,7 @@ async function submit(): Promise<void> {
     <div class="space-y-6">
       <AppCard>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <SupplierSelect v-model="form.supplier_id" :error="errors.supplier_id" />
+          <SupplierSelect v-model="form.supplier_id" :error="errors.supplier_id" @supplier="(s) => (usual = s?.currency ?? null)" />
           <AppSelect
             v-model="form.account_id"
             :label="t('purchasing.payments.paid_from')"

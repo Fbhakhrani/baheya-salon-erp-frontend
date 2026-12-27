@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -21,6 +21,13 @@ const session = useSession()
 const document = ref<StockDocument | null>(null)
 
 const local = (en: string | null | undefined, ar: string | null | undefined) => (locale.value === 'ar' && ar) || en || ''
+// A receipt or return in another currency shows its amounts in that currency, and the SAR value beside.
+const currency = computed(() => document.value?.currency ?? 'SAR')
+const lineTotal = computed(() => {
+  const lines = document.value?.lines
+  if (!lines?.length || lines.some((l) => l.unit_cost === null)) return null
+  return lines.reduce((sum, l) => sum + Number(l.quantity) * Number(l.unit_cost), 0)
+})
 const tones = { receipt: 'success', adjustment: 'warning', transfer: 'info', return: 'danger' } as const
 
 onMounted(async () => {
@@ -79,6 +86,15 @@ onMounted(async () => {
             <dt class="text-muted">{{ t('inventory.supplier') }}</dt>
             <dd class="mt-1">{{ document.supplier }}</dd>
           </div>
+          <div v-if="currency !== 'SAR'">
+            <dt class="text-muted">{{ t('currency.currency') }}</dt>
+            <dd class="mt-1 tabular-nums" dir="ltr">
+              {{ currency }} · {{ t('currency.rate') }} {{ Number(document.exchange_rate) }}
+              <span v-if="lineTotal !== null" class="ms-1 text-muted"
+                >= {{ format.money(lineTotal * Number(document.exchange_rate)) }}</span
+              >
+            </dd>
+          </div>
           <div v-if="document.reference">
             <dt class="text-muted">{{ t('inventory.supplier_reference') }}</dt>
             <dd class="mt-1" dir="ltr">{{ document.reference }}</dd>
@@ -92,7 +108,9 @@ onMounted(async () => {
               >
                 {{ document.links.bill.code }}
               </RouterLink>
-              <span class="ms-2 text-muted tabular-nums">{{ format.money(document.links.bill.total) }}</span>
+              <span class="ms-2 text-muted tabular-nums">{{
+                format.money(document.links.bill.total, document.links.bill.currency ?? 'SAR')
+              }}</span>
             </dd>
           </div>
           <div v-if="document.links?.order">
@@ -188,7 +206,7 @@ onMounted(async () => {
                 {{ quantity(line.stock_quantity, line.product.unit, t) }}
               </td>
               <td v-if="['receipt', 'return'].includes(document.type) && line.unit_cost !== null" class="px-5 py-2.5 text-end" dir="ltr">
-                {{ format.money(Number(line.quantity) * Number(line.unit_cost)) }}
+                {{ format.money(Number(line.quantity) * Number(line.unit_cost), currency) }}
               </td>
             </tr>
           </tbody>
