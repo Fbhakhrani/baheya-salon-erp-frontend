@@ -893,7 +893,8 @@
       "paid_hint": "Paid: it keeps its price and invoice. It can only go to a branch that invoices under the same VAT number.",
       "no_one": "No one does {service} at {branch}.",
       "done": "{service} moved to {branch}, {day} at {time}"
-    }
+    },
+    "night_of": "Working day {date}"
   },
   "hours": {
     "same_as_branch": "Same as the branch opening hours",

@@ -55,6 +55,10 @@ function edit(a: Appointment): void {
 }
 
 onMounted(() => void list.init())
+/** The calendar date a time falls on in the branch's time zone (YYYY-MM-DD). */
+function calendarDate(at: string, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(at))
+}
 </script>
 
 <template>
@@ -86,7 +90,12 @@ onMounted(() => void list.init())
           ><span class="font-mono text-xs">{{ row.code }}</span></template
         >
         <template #cell-starts_at="{ row }">
-          {{ format.date(row.date) }} <span class="text-muted" dir="ltr">{{ clock(row.starts_at, zone(row)) }}</span>
+          <!-- A visit after midnight shows its own date, and the working day it belongs to. -->
+          {{ format.date(calendarDate(row.starts_at, zone(row))) }}
+          <span class="text-muted" dir="ltr">{{ clock(row.starts_at, zone(row)) }}</span>
+          <span v-if="calendarDate(row.starts_at, zone(row)) !== row.date" class="block text-xs text-muted">
+            {{ t('bookings.night_of', { date: format.date(row.date) }) }}
+          </span>
         </template>
         <template #cell-client="{ row }">
           {{ clientName(row) }}
