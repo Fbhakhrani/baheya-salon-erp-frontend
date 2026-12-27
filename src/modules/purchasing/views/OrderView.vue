@@ -10,6 +10,7 @@ import AppCard from '@/components/ui/AppCard.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
 import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
+import { fromBase } from '@/modules/accounting/currency'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import PageLoader from '@/components/ui/PageLoader.vue'
@@ -111,10 +112,8 @@ onMounted(async () => {
 
 function add(product: LineProduct & { average_cost?: string }): void {
   const packs = Number(product.purchase_factor) > 1
-  // The product's cost is in SAR: a line in another currency starts at that cost converted at the rate.
-  const rate = header.currency === 'SAR' ? 1 : Number(header.exchange_rate) || 1
-  const cost = (Number(product.average_cost ?? 0) * (packs ? Number(product.purchase_factor) : 1)) / rate
-  lines.value.push({ product, quantity: '1', inPacks: packs, unitCost: cost ? cost.toFixed(2) : '', vatRate: 15 })
+  const cost = Number(product.average_cost ?? 0) * (packs ? Number(product.purchase_factor) : 1)
+  lines.value.push({ product, quantity: '1', inPacks: packs, unitCost: fromBase(cost, header.currency, header.exchange_rate), vatRate: 15 })
 }
 
 async function save(): Promise<void> {

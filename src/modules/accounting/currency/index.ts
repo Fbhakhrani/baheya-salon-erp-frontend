@@ -38,3 +38,14 @@ export function useCurrencies() {
 
 /** An amount in a currency, in SAR at a rate, rounded to halalas. */
 export const toBase = (amount: number | string, rate: number | string) => Math.round(Number(amount) * Number(rate || 1) * 100) / 100
+
+/**
+ * A SAR amount in a document's currency, as the starting price of a line (a product's cost is
+ * kept in SAR): "" when there is nothing to start from.
+ */
+export function fromBase(amountSar: number | string | null | undefined, currency: string, rate: number | string): string {
+  const amount = Number(amountSar ?? 0)
+  if (!amount) return ''
+  const perUnit = currency === BASE ? 1 : Number(rate) || 1
+  return (amount / perUnit).toFixed(2)
+}

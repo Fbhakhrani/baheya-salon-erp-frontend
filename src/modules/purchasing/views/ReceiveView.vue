@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
+import { fromBase } from '@/modules/accounting/currency'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -138,10 +139,15 @@ watch(
 
 function add(product: LineProduct & { average_cost?: string }): void {
   const packs = Number(product.purchase_factor) > 1
-  // The product's cost is in SAR: a line in another currency starts at that cost converted at the rate.
-  const rate = header.currency === 'SAR' ? 1 : Number(header.exchange_rate) || 1
-  const cost = (Number(product.average_cost ?? 0) * (packs ? Number(product.purchase_factor) : 1)) / rate
-  lines.value.push({ product, orderLineId: null, remaining: null, quantity: '1', inPacks: packs, unitCost: cost ? cost.toFixed(2) : '' })
+  const cost = Number(product.average_cost ?? 0) * (packs ? Number(product.purchase_factor) : 1)
+  lines.value.push({
+    product,
+    orderLineId: null,
+    remaining: null,
+    quantity: '1',
+    inPacks: packs,
+    unitCost: fromBase(cost, header.currency, header.exchange_rate),
+  })
 }
 
 async function submit(): Promise<void> {
