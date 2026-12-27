@@ -15,6 +15,8 @@ import { useToast } from '@/composables/useToast'
 import { inventoryApi } from '@/modules/inventory/api'
 import InventoryTabs from '@/modules/inventory/components/InventoryTabs.vue'
 import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
+import LotFields from '@/modules/inventory/components/LotFields.vue'
+import { lineKey, lotInput, splitLine } from '@/modules/inventory/lots'
 import { quantity } from '@/modules/inventory/format'
 import type { Product, StockDocumentType, Warehouse } from '@/types/api'
 
@@ -42,12 +44,15 @@ const header = reactive({
 })
 
 interface Line {
+  key: string
   product: Product
   quantity: string
   inPacks: boolean
   unitCost: string
   /** On hand in the chosen warehouse, for counts and transfers. */
   available: string | null
+  lotNumber: string
+  expiresOn: string
 }
 const lines = ref<Line[]>([])
 
@@ -66,11 +71,14 @@ async function availableAt(product: Product): Promise<string> {
 
 async function add(product: Product): Promise<void> {
   const line: Line = {
+    key: lineKey(),
     product,
     quantity: props.type === 'adjustment' ? '' : '1',
     inPacks: props.type === 'receipt' && Number(product.purchase_factor) > 1,
     unitCost: '',
     available: null,
+    lotNumber: '',
+    expiresOn: '',
   }
   lines.value.push(line)
   if (props.type !== 'receipt') line.available = await availableAt(product)
@@ -88,6 +96,8 @@ watch(
 const stockQuantity = (line: Line) => Number(line.quantity || 0) * (line.inPacks ? Number(line.product.purchase_factor) : 1)
 const lineTotal = (line: Line) => Number(line.quantity || 0) * Number(line.unitCost || 0)
 const total = computed(() => lines.value.reduce((sum, line) => sum + lineTotal(line), 0))
+/** A receipt with a product that tracks lots shows the lot and expiry column. */
+const withLots = computed(() => props.type === 'receipt' && lines.value.some((l) => l.product.tracks_lots))
 const packName = (p: Product) => local(p.purchase_unit_en, p.purchase_unit_ar) || t('inventory.pack')
 
 async function submit(): Promise<void> {
@@ -107,6 +117,7 @@ async function submit(): Promise<void> {
         quantity: String(line.quantity),
         in_purchase_units: line.inPacks,
         unit_cost: props.type === 'receipt' ? String(line.unitCost) : undefined,
+        ...(props.type === 'receipt' ? lotInput(line.product.tracks_lots, line) : {}),
       })),
     })
     toast.success(t('inventory.posted', { code: document.code }))
@@ -170,6 +181,7 @@ async function submit(): Promise<void> {
                   {{ type === 'adjustment' ? t('inventory.counted') : t('inventory.quantity') }}
                 </th>
                 <th v-if="type === 'receipt'" class="px-3 py-2.5 text-start font-semibold">{{ t('inventory.cost_per', { unit: '' }) }}</th>
+                <th v-if="withLots" class="px-3 py-2.5 text-start font-semibold">{{ t('lots.lot_and_expiry') }}</th>
                 <th class="px-3 py-2.5 text-end font-semibold">
                   {{ type === 'adjustment' ? t('inventory.difference') : t('inventory.in_stock_units') }}
                 </th>
@@ -178,7 +190,7 @@ async function submit(): Promise<void> {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(line, index) in lines" :key="line.product.id" class="border-b border-line align-top">
+              <tr v-for="(line, index) in lines" :key="line.key" class="border-b border-line align-top">
                 <td class="px-5 py-3">
                   <span class="font-medium">{{ local(line.product.name_en, line.product.name_ar) }}</span>
                   <span class="block font-mono text-xs text-muted">{{ line.product.code }}</span>
@@ -225,6 +237,18 @@ async function submit(): Promise<void> {
                     line.inPacks ? packName(line.product) : t(`inventory.units.${line.product.unit}`)
                   }}</span>
                 </td>
+                <td v-if="withLots" class="px-3 py-2">
+                  <LotFields
+                    v-if="line.product.tracks_lots"
+                    v-model:lot="line.lotNumber"
+                    v-model:expiry="line.expiresOn"
+                    :lot-error="errors[`lines.${index}.lot_number`]"
+                    :expiry-error="errors[`lines.${index}.expires_on`]"
+                    can-split
+                    @split="splitLine(lines, index)"
+                  />
+                  <span v-else class="text-muted">—</span>
+                </td>
                 <td class="px-3 py-3 text-end" dir="ltr">
                   <template v-if="type === 'adjustment'">
                     <span
@@ -252,7 +276,7 @@ async function submit(): Promise<void> {
             </tbody>
             <tfoot v-if="type === 'receipt' && lines.length">
               <tr>
-                <td :colspan="4" class="px-5 py-3 text-end text-sm text-muted">{{ t('inventory.total_before_vat') }}</td>
+                <td :colspan="withLots ? 5 : 4" class="px-5 py-3 text-end text-sm text-muted">{{ t('inventory.total_before_vat') }}</td>
                 <td colspan="2" class="px-3 py-3 text-end font-semibold" dir="ltr">{{ format.money(total) }}</td>
                 <td />
               </tr>

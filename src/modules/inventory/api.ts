@@ -1,6 +1,9 @@
 import { http } from '@/app/http'
 import type {
+  ExpiringLot,
+  LotHistory,
   Paginated,
+  ProductLots,
   Product,
   ProductCategory,
   RecipeLine,
@@ -27,6 +30,7 @@ export interface ProductInput {
   sale_price: string | null
   reorder_level: string | null
   is_active: boolean
+  tracks_lots: boolean
 }
 
 export interface StockDocumentInput {
@@ -37,7 +41,14 @@ export interface StockDocumentInput {
   reference?: string | null
   document_date: string
   notes?: string | null
-  lines: { product_id: string; quantity: string; in_purchase_units: boolean; unit_cost?: string | null }[]
+  lines: {
+    product_id: string
+    quantity: string
+    in_purchase_units: boolean
+    unit_cost?: string | null
+    lot_number?: string | null
+    expires_on?: string | null
+  }[]
 }
 
 export const inventoryApi = {
@@ -62,6 +73,21 @@ export const inventoryApi = {
     const { data } = await http.get<Paginated<Product>>('/products', {
       params: { per_page: 12, sort: 'name_en', q: JSON.stringify({ filters, fields }) },
     })
+    return data.data
+  },
+  /** A product's stock by lot. */
+  async lots(id: string): Promise<ProductLots> {
+    const { data } = await http.get<{ data: ProductLots }>(`/products/${id}/lots`)
+    return data.data
+  },
+  /** Everywhere a lot went, latest first. */
+  async lot(id: string): Promise<LotHistory> {
+    const { data } = await http.get<{ data: LotHistory }>(`/lots/${id}`)
+    return data.data
+  },
+  /** Lots with stock past their expiry date or reaching it within so many days. */
+  async expiring(days: number, warehouseId?: string | null): Promise<ExpiringLot[]> {
+    const { data } = await http.get<{ data: ExpiringLot[] }>('/lots/expiring', { params: { days, warehouse_id: warehouseId || undefined } })
     return data.data
   },
   async moves(id: string, page = 1): Promise<Paginated<StockMove>> {

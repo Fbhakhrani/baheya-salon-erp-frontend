@@ -186,13 +186,17 @@ onMounted(async () => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="line in document.lines" :key="line.product.id" class="border-b border-line last:border-0">
+            <tr v-for="(line, i) in document.lines" :key="i" class="border-b border-line last:border-0">
               <td class="px-5 py-2.5">
                 <RouterLink
                   :to="{ name: 'inventory.products.edit', params: { id: line.product.id } }"
                   class="font-medium hover:underline"
                   >{{ local(line.product.name_en, line.product.name_ar) }}</RouterLink
                 >
+                <span v-if="line.lot_number" class="mt-0.5 block text-xs text-muted">
+                  {{ t('lots.lot') }} <span class="font-mono" dir="ltr">{{ line.lot_number }}</span>
+                  <template v-if="line.expires_on"> · {{ t('lots.expires') }} {{ format.date(line.expires_on) }}</template>
+                </span>
               </td>
               <td class="px-3 py-2.5 text-end" dir="ltr">
                 {{ Number(line.quantity).toLocaleString('en') }}

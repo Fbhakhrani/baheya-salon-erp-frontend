@@ -3931,5 +3931,38 @@
     "revalued": "Revaluation posted.",
     "done": "Revaluation",
     "cancel_confirm": "Cancel the revaluation of {date}? Its entry and the next day's reversal are both taken back."
+  },
+  "lots": {
+    "title": "Lots and expiry",
+    "lot": "Lot",
+    "number": "Lot number",
+    "expires": "expires",
+    "expires_on": "Expiry date",
+    "lot_and_expiry": "Lot and expiry",
+    "another_lot": "Another lot",
+    "none": "No stock of this product yet.",
+    "no_lot": "No lot",
+    "no_lot_hint": "stock from before lots were tracked, used first",
+    "track": "Track lots and expiry dates",
+    "track_hint": "Each receipt asks for the lot number and expiry date. Stock is used earliest expiry first, and expired stock cannot be sold or used.",
+    "expiry": "Expiry",
+    "within": "Show",
+    "days": "Expiring within {n} days",
+    "expired_only": "Expired only",
+    "all_warehouses": "All warehouses",
+    "summary": "{expired} expired of {all} lots",
+    "expired_value": "expired value",
+    "nothing_expiring": "Nothing is expired or expiring in this period.",
+    "report_note": "Expired stock is held back from sales and services. Return it to the supplier or write it off with a stock count.",
+    "left": "Left",
+    "no_moves": "This lot has no moves yet.",
+    "date": "Date",
+    "move": "Move",
+    "by": "By",
+    "status": {
+      "expired": "Expired",
+      "days_left": "{n} days left",
+      "good": "Good"
+    }
   }
 }

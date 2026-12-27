@@ -44,6 +44,8 @@ export interface Product {
   sale_price: string | null
   reorder_level: string | null
   is_active: boolean
+  /** Lot number and expiry typed on each receipt; stock used earliest expiry first, never once expired. */
+  tracks_lots: boolean
   on_hand: string | null
   low_stock: boolean
   /** Only for people who see costs. */
@@ -84,8 +86,56 @@ export interface StockDocument {
     in_purchase_units: boolean
     stock_quantity: string
     unit_cost: string | null
+    /** As typed on a receipt, for a product that tracks lots. */
+    lot_number?: string | null
+    expires_on?: string | null
   }[]
   created_at: string
+}
+
+/** How close a lot is to its expiry date. */
+export type LotStatus = 'expired' | 'expiring' | 'good'
+
+export interface LotRef {
+  id: string
+  number: string
+  expires_on: string
+  days_left: number
+  status: LotStatus
+}
+
+/** A product's stock by lot, and what each warehouse holds in no lot (from before it tracked lots). */
+export interface ProductLots {
+  tracks_lots: boolean
+  lots: (LotRef & { quantity: string; warehouses: (WarehouseRef & { id: string; quantity: string })[] })[]
+  no_lot: (WarehouseRef & { id: string; quantity: string })[]
+}
+
+/** One move of a lot. */
+export interface LotMove {
+  id: string
+  at: string
+  kind: StockMove['kind'] | 'supplier_return'
+  reference: string | null
+  /** The receipt, count, transfer or return it came from, when it opens on its own page. */
+  document_id: string | null
+  quantity: string
+  warehouse: WarehouseRef
+  user: string | null
+}
+
+export interface LotHistory {
+  lot: LotRef & { product: Pick<Product, 'id' | 'code' | 'name_en' | 'name_ar' | 'unit'> }
+  moves: LotMove[]
+}
+
+/** A lot past or near its expiry date in one warehouse. */
+export interface ExpiringLot extends LotRef {
+  product: Pick<Product, 'id' | 'code' | 'name_en' | 'name_ar' | 'unit'>
+  warehouse: WarehouseRef & { id: string }
+  quantity: string
+  /** Only for people who see costs. */
+  value: string | null
 }
 
 export interface StockMove {

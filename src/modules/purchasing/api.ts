@@ -46,6 +46,7 @@ export interface OrderLine {
     purchase_unit_en: string | null
     purchase_unit_ar: string | null
     purchase_factor: string
+    tracks_lots?: boolean
   }
 }
 

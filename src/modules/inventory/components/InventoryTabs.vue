@@ -9,6 +9,7 @@ const session = useSession()
 const tabs = [
   { name: 'inventory.products', label: 'inventory.products' },
   { name: 'inventory.operations', label: 'inventory.operations' },
+  { name: 'inventory.expiry', label: 'lots.expiry' },
   { name: 'inventory.issues', label: 'issues.tab' },
   { name: 'inventory.custody', label: 'custody.tab' },
   { name: 'inventory.warehouses', label: 'inventory.warehouses' },

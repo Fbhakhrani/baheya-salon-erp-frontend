@@ -17,6 +17,7 @@ import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { inventoryApi, type ProductInput } from '@/modules/inventory/api'
 import InventoryTabs from '@/modules/inventory/components/InventoryTabs.vue'
+import ProductLotsCard from '@/modules/inventory/components/ProductLotsCard.vue'
 import { quantity } from '@/modules/inventory/format'
 import type { Paginated, Product, ProductCategory, StockMove } from '@/types/api'
 
@@ -52,6 +53,7 @@ const form = reactive<ProductInput>({
   sale_price: null,
   reorder_level: null,
   is_active: true,
+  tracks_lots: false,
 })
 
 const local = (en: string | null | undefined, ar: string | null | undefined) => (locale.value === 'ar' && ar) || en || ''
@@ -255,6 +257,8 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
           </dl>
         </AppCard>
 
+        <ProductLotsCard v-if="product" :key="product.id + String(product.tracks_lots)" :product-id="product.id" :unit="product.unit" />
+
         <AppCard :title="t('inventory.use')">
           <div class="space-y-3">
             <fieldset class="space-y-2">
@@ -288,6 +292,7 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
               :label="t('inventory.sale_price')"
               :error="errors.sale_price"
             />
+            <AppCheckbox v-model="form.tracks_lots" :label="t('lots.track')" :description="t('lots.track_hint')" />
             <AppCheckbox v-model="form.is_active" :label="t('common.active')" />
           </div>
         </AppCard>

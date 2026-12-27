@@ -15,6 +15,8 @@ import { useToast } from '@/composables/useToast'
 import { today, useBooks } from '@/modules/accounting/shared'
 import { inventoryApi } from '@/modules/inventory/api'
 import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
+import LotFields from '@/modules/inventory/components/LotFields.vue'
+import { lineKey, lotInput, splitLine } from '@/modules/inventory/lots'
 import type { Warehouse } from '@/types/api'
 import { purchasingApi, type OrderDetail, type OrderLine, type PurchaseOrder, type SupplierOption } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
@@ -34,6 +36,7 @@ const { local, amount, inCurrency } = useBooks()
 
 type LineProduct = OrderLine['product']
 interface Line {
+  key: string
   product: LineProduct
   orderLineId: string | null
   /** Still to come on the order. */
@@ -41,6 +44,8 @@ interface Line {
   quantity: string
   inPacks: boolean
   unitCost: string
+  lotNumber: string
+  expiresOn: string
 }
 
 const warehouses = ref<Warehouse[]>([])
@@ -61,6 +66,8 @@ const header = reactive({
   exchange_rate: '1',
 })
 const lines = ref<Line[]>([])
+/** A product that tracks lots shows the lot and expiry column. */
+const withLots = computed(() => lines.value.some((l) => l.product.tracks_lots))
 
 const usable = computed(() => warehouses.value.filter((w) => w.can_use && w.is_active))
 const packName = (p: LineProduct) => local(p.purchase_unit_en, p.purchase_unit_ar) || t('inventory.pack')
@@ -93,12 +100,15 @@ async function useOrder(id: string): Promise<void> {
   lines.value = o.lines
     .filter((l) => Number(l.remaining) > 0)
     .map((l) => ({
+      key: lineKey(),
       product: l.product,
       orderLineId: l.id,
       remaining: l.remaining,
       quantity: String(Number(l.remaining)),
       inPacks: l.in_purchase_units,
       unitCost: String(Number(l.unit_cost)),
+      lotNumber: '',
+      expiresOn: '',
     }))
 }
 
@@ -141,12 +151,15 @@ function add(product: LineProduct & { average_cost?: string }): void {
   const packs = Number(product.purchase_factor) > 1
   const cost = Number(product.average_cost ?? 0) * (packs ? Number(product.purchase_factor) : 1)
   lines.value.push({
+    key: lineKey(),
     product,
     orderLineId: null,
     remaining: null,
     quantity: '1',
     inPacks: packs,
     unitCost: fromBase(cost, header.currency, header.exchange_rate),
+    lotNumber: '',
+    expiresOn: '',
   })
 }
 
@@ -169,8 +182,19 @@ async function submit(): Promise<void> {
         .filter((l) => !order.value || Number(l.quantity) > 0)
         .map((l) =>
           order.value
-            ? { purchase_order_line_id: l.orderLineId, quantity: String(l.quantity), unit_cost: String(l.unitCost) }
-            : { product_id: l.product.id, quantity: String(l.quantity), in_purchase_units: l.inPacks, unit_cost: String(l.unitCost) },
+            ? {
+                purchase_order_line_id: l.orderLineId,
+                quantity: String(l.quantity),
+                unit_cost: String(l.unitCost),
+                ...lotInput(l.product.tracks_lots, l),
+              }
+            : {
+                product_id: l.product.id,
+                quantity: String(l.quantity),
+                in_purchase_units: l.inPacks,
+                unit_cost: String(l.unitCost),
+                ...lotInput(l.product.tracks_lots, l),
+              },
         ),
     })
     toast.success(t('purchasing.receive.done', { code: done.code, bill: done.bill?.code ?? '' }))
@@ -249,12 +273,13 @@ async function submit(): Promise<void> {
                 <th v-if="order" class="px-3 py-2.5 text-end font-semibold">{{ t('purchasing.orders.remaining') }}</th>
                 <th class="px-3 py-2.5 text-start font-semibold">{{ t('purchasing.receive.received_now') }}</th>
                 <th class="px-3 py-2.5 text-start font-semibold">{{ t('purchasing.unit_price') }}</th>
+                <th v-if="withLots" class="px-3 py-2.5 text-start font-semibold">{{ t('lots.lot_and_expiry') }}</th>
                 <th class="px-3 py-2.5 text-end font-semibold">{{ t('inventory.line_total') }}</th>
                 <th class="w-10" />
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(line, index) in lines" :key="line.product.id" class="border-b border-line align-top">
+              <tr v-for="(line, index) in lines" :key="line.key" class="border-b border-line align-top">
                 <td class="px-5 py-3">
                   <span class="font-medium">{{ local(line.product.name_en, line.product.name_ar) }}</span>
                   <span class="block font-mono text-xs text-muted">{{ line.product.code }}</span>
@@ -301,6 +326,18 @@ async function submit(): Promise<void> {
                     :class="{ 'border-danger': errors[`lines.${index}.unit_cost`] }"
                   />
                 </td>
+                <td v-if="withLots" class="px-3 py-2">
+                  <LotFields
+                    v-if="line.product.tracks_lots"
+                    v-model:lot="line.lotNumber"
+                    v-model:expiry="line.expiresOn"
+                    :lot-error="errors[`lines.${index}.lot_number`]"
+                    :expiry-error="errors[`lines.${index}.expires_on`]"
+                    can-split
+                    @split="splitLine(lines, index)"
+                  />
+                  <span v-else class="text-muted">—</span>
+                </td>
                 <td class="px-3 py-3 text-end font-medium tabular-nums">{{ amount(lineAmount(line)) }}</td>
                 <td class="px-2 py-2">
                   <button
@@ -314,14 +351,14 @@ async function submit(): Promise<void> {
                 </td>
               </tr>
               <tr v-if="!lines.length">
-                <td colspan="6" class="px-5 py-6 text-center text-muted">
+                <td :colspan="withLots ? 7 : 6" class="px-5 py-6 text-center text-muted">
                   {{ order ? t('purchasing.receive.all_in') : t('purchasing.orders.no_lines') }}
                 </td>
               </tr>
             </tbody>
             <TotalsRows
               v-if="lines.length"
-              :span="order ? 4 : 3"
+              :span="(order ? 4 : 3) + (withLots ? 1 : 0)"
               :subtotal="subtotal"
               :rate="header.vat_rate"
               :total-label="t('purchasing.receive.bill_total')"
