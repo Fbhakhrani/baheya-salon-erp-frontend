@@ -292,6 +292,137 @@ export interface VatReturn {
   net_vat: string
 }
 
+/** An account and an amount, as the cash flow statement lists them. */
+export interface AccountAmount {
+  account_id: string | null
+  code: string
+  name_en: string
+  name_ar: string | null
+  amount: string
+}
+
+export interface CashFlowSection {
+  lines: AccountAmount[]
+  total: string
+}
+
+export interface CashFlow {
+  from: string
+  to: string
+  profit: string
+  depreciation: string
+  operating: CashFlowSection
+  investing: CashFlowSection
+  financing: CashFlowSection
+  net_change: string
+  opening_cash: string
+  closing_cash: string
+  unexplained: string
+  cash_accounts: { account_id: string; code: string; name_en: string; name_ar: string | null }[]
+}
+
+export interface EquityColumn {
+  account_id: string | null
+  code: string
+  name_en: string
+  name_ar: string | null
+  opening: string
+  profit: string
+  added: string
+  withdrawn: string
+  closing: string
+}
+
+export interface EquityChanges {
+  from: string
+  to: string
+  columns: EquityColumn[]
+  totals: Record<'opening' | 'profit' | 'added' | 'withdrawn' | 'closing', string>
+}
+
+export type StatementStatus = 'open' | 'reconciled' | 'cancelled'
+
+export interface BankStatementRow {
+  id: string
+  code: string
+  account_id: string
+  account_code: string
+  account_name_en: string
+  account_name_ar: string | null
+  period_from: string
+  period_to: string
+  opening_balance: string
+  closing_balance: string
+  reference: string | null
+  status: StatementStatus
+  unmatched: number
+}
+
+export interface BankStatementLine {
+  id: string
+  position: number
+  date: string
+  description: string | null
+  reference: string | null
+  amount: string
+  status: 'unmatched' | 'matched' | 'posted'
+  posted_as: 'fee' | 'interest' | null
+  journal_line_id: string | null
+  book_date: string | null
+  entry_id: string | null
+  entry_code: string | null
+  book_memo: string | null
+}
+
+export interface BookLine {
+  id: string
+  date: string
+  code: string
+  memo: string | null
+  amount: string
+}
+
+export interface BankStatementDetail {
+  statement: {
+    id: string
+    code: string
+    account_id: string
+    reference: string | null
+    status: StatementStatus
+    opening_balance: string
+    closing_balance: string
+    reconciled_at: string | null
+    period_from: string
+    period_to: string
+    account: { id: string; code: string; name_en: string; name_ar: string | null }
+  }
+  lines: BankStatementLine[]
+  summary: {
+    lines: number
+    matched: number
+    unmatched: number
+    lines_total: string
+    statement_difference: string
+    book_balance: string
+    in_transit: BookLine[]
+    in_transit_total: string
+    unmatched_total: string
+    adjusted_bank: string
+    adjusted_book: string
+    difference: string
+  }
+}
+
+export interface StatementImport {
+  account_id: string
+  period_from: string
+  period_to: string
+  opening_balance: string
+  closing_balance: string
+  reference: string | null
+  lines: { date: string; description: string | null; reference: string | null; amount: string }[]
+}
+
 type Query = Record<string, string | number | boolean | null | undefined>
 const clean = (query: Query) => Object.fromEntries(Object.entries(query).filter(([, v]) => v !== '' && v !== null && v !== undefined))
 
@@ -459,6 +590,9 @@ export const accountingApi = {
   profitLoss: (query: Query) => http.get<ProfitLoss>('/accounting/reports/profit-loss', { params: clean(query) }).then((r) => r.data),
   balanceSheet: (query: Query) => http.get<BalanceSheet>('/accounting/reports/balance-sheet', { params: clean(query) }).then((r) => r.data),
   vatReturn: (query: Query) => http.get<VatReturn>('/accounting/reports/vat-return', { params: clean(query) }).then((r) => r.data),
+  cashFlow: (query: Query) => http.get<CashFlow>('/accounting/reports/cash-flow', { params: clean(query) }).then((r) => r.data),
+  equityChanges: (query: Query) =>
+    http.get<EquityChanges>('/accounting/reports/equity-changes', { params: clean(query) }).then((r) => r.data),
 
   journalParties: (type: PartyType, q: string) =>
     http.get<{ data: JournalParty[] }>('/accounting/journal-parties', { params: { type, q } }).then((r) => r.data.data),
@@ -488,4 +622,21 @@ export const accountingApi = {
   }) => http.post<{ data: BranchSettlement }>('/accounting/branch-settlements', data).then((r) => r.data.data),
   cancelBranchSettlement: (id: string) =>
     http.post<{ data: BranchSettlement }>(`/accounting/branch-settlements/${id}/cancel`).then((r) => r.data.data),
+
+  bankStatements: (query: Query = {}) =>
+    http
+      .get<{ data: BankStatementRow[]; accounts: (Named & { code: string })[] }>('/accounting/bank-statements', { params: clean(query) })
+      .then((r) => r.data),
+  bankStatement: (id: string) => http.get<BankStatementDetail>(`/accounting/bank-statements/${id}`).then((r) => r.data),
+  importStatement: (data: StatementImport) => http.post<{ id: string }>('/accounting/bank-statements', data).then((r) => r.data.id),
+  statementCandidates: (id: string, line: string) =>
+    http.get<{ data: BookLine[] }>(`/accounting/bank-statements/${id}/lines/${line}/candidates`).then((r) => r.data.data),
+  autoMatch: (id: string) => http.post<{ matched: number }>(`/accounting/bank-statements/${id}/auto-match`).then((r) => r.data.matched),
+  matchLine: (id: string, line: string, journalLineId: string) =>
+    http.post(`/accounting/bank-statements/${id}/lines/${line}/match`, { journal_line_id: journalLineId }),
+  unmatchLine: (id: string, line: string) => http.post(`/accounting/bank-statements/${id}/lines/${line}/unmatch`),
+  postLine: (id: string, line: string, as: 'fee' | 'interest') => http.post(`/accounting/bank-statements/${id}/lines/${line}/post`, { as }),
+  reconcileStatement: (id: string) => http.post(`/accounting/bank-statements/${id}/reconcile`),
+  reopenStatement: (id: string) => http.post(`/accounting/bank-statements/${id}/reopen`),
+  cancelStatement: (id: string) => http.post(`/accounting/bank-statements/${id}/cancel`),
 }

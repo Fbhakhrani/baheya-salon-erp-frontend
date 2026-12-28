@@ -17,6 +17,7 @@ const tabs = [
   },
   { name: 'accounting.bills', label: 'accounting.tabs.bills', match: ['accounting.bills', 'accounting.bill', 'accounting.bill.create'] },
   { name: 'accounting.transfers', label: 'accounting.tabs.transfers', match: ['accounting.transfers'] },
+  { name: 'accounting.bank_statements', label: 'accounting.tabs.bank', match: ['accounting.bank_statements', 'accounting.bank_statement'] },
   { name: 'accounting.branch_settlements', label: 'accounting.tabs.branch_settlements', match: ['accounting.branch_settlements'] },
   { name: 'accounting.suppliers', label: 'accounting.tabs.suppliers', match: ['accounting.suppliers'] },
   { name: 'accounting.accounts', label: 'accounting.tabs.accounts', match: ['accounting.accounts'] },

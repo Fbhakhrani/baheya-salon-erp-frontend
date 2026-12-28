@@ -16,6 +16,8 @@ import AccountingTabs from '../components/AccountingTabs.vue'
 import AccountSelect from '../components/AccountSelect.vue'
 import AccountLedgerReport from '../components/reports/AccountLedgerReport.vue'
 import BalanceSheetReport from '../components/reports/BalanceSheetReport.vue'
+import CashFlowReport from '../components/reports/CashFlowReport.vue'
+import EquityChangesReport from '../components/reports/EquityChangesReport.vue'
 import ProfitLossReport from '../components/reports/ProfitLossReport.vue'
 import TrialBalanceReport from '../components/reports/TrialBalanceReport.vue'
 import VatReturnReport from '../components/reports/VatReturnReport.vue'
@@ -23,6 +25,8 @@ import {
   accountingApi,
   type Account,
   type BalanceSheet,
+  type CashFlow,
+  type EquityChanges,
   type LedgerReport,
   type ProfitLoss,
   type TrialBalance,
@@ -40,8 +44,8 @@ const router = useRouter()
 const { local } = useBooks()
 const { branches, load: loadBranches } = useBookingBranch()
 
-type Report = 'tb' | 'ledger' | 'pl' | 'bs' | 'vat'
-const reports: Report[] = ['pl', 'bs', 'tb', 'ledger', 'vat']
+type Report = 'tb' | 'ledger' | 'pl' | 'bs' | 'cf' | 'eq' | 'vat'
+const reports: Report[] = ['pl', 'bs', 'cf', 'eq', 'tb', 'ledger', 'vat']
 const q = route.query
 const state = reactive({
   report: (reports.includes(q.report as Report) ? q.report : 'pl') as Report,
@@ -63,6 +67,8 @@ const ledger = ref<LedgerReport | null>(null)
 const pl = ref<ProfitLoss | null>(null)
 const bs = ref<BalanceSheet | null>(null)
 const vat = ref<VatReturn | null>(null)
+const cf = ref<CashFlow | null>(null)
+const eq = ref<EquityChanges | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -72,6 +78,8 @@ async function load(): Promise<void> {
     if (state.report === 'pl') pl.value = await accountingApi.profitLoss({ ...period, compare: state.compare ? 1 : undefined })
     if (state.report === 'bs') bs.value = await accountingApi.balanceSheet({ date: state.date, branch_id: state.branch_id })
     if (state.report === 'vat') vat.value = await accountingApi.vatReturn(period)
+    if (state.report === 'cf') cf.value = await accountingApi.cashFlow(period)
+    if (state.report === 'eq') eq.value = await accountingApi.equityChanges(period)
     if (state.report === 'ledger')
       ledger.value = state.account_id ? await accountingApi.ledger({ ...period, account_id: state.account_id, page: state.page }) : null
   } catch (error) {
@@ -166,6 +174,35 @@ function downloadCsv(): void {
     rows = [
       ['Code', 'Account', 'Amount'],
       ...(['asset', 'liability', 'equity'] as const).flatMap((s) => bs.value!.sections[s].rows.map((r) => [r.code, name(r), r.amount])),
+    ]
+  } else if (state.report === 'cf' && cf.value) {
+    const c = cf.value
+    rows = [
+      ['Section', 'Code', 'Account', 'Amount'],
+      ['Operating', '', 'Profit for the period', c.profit],
+      ['Operating', '', 'Depreciation', c.depreciation],
+    ]
+    for (const section of ['operating', 'investing', 'financing'] as const) {
+      rows.push(...c[section].lines.map((l) => [section, l.code, name(l), l.amount]))
+      rows.push([section, '', 'Total', c[section].total])
+    }
+    rows.push(
+      ['', '', 'Net change in cash', c.net_change],
+      ['', '', 'Cash at the start', c.opening_cash],
+      ['', '', 'Cash at the end', c.closing_cash],
+    )
+  } else if (state.report === 'eq' && eq.value) {
+    rows = [
+      ['Code', 'Account', 'Opening', 'Profit', 'Put in', 'Taken out', 'Closing'],
+      ...eq.value.columns.map((c) => [
+        c.code,
+        c.account_id ? name(c) : 'Profit not yet retained',
+        c.opening,
+        c.profit,
+        c.added,
+        c.withdrawn,
+        c.closing,
+      ]),
     ]
   } else if (state.report === 'vat' && vat.value) {
     rows = Object.entries(vat.value).map(([k, v]) => [k, String(v)])
@@ -276,6 +313,12 @@ function downloadCsv(): void {
 
     <!-- Account ledger -->
     <AccountLedgerReport v-else-if="state.report === 'ledger'" v-model:page="state.page" :ledger="ledger" />
+
+    <!-- Cash flow -->
+    <CashFlowReport v-else-if="state.report === 'cf' && cf" :cf="cf" :from="state.from" :to="state.to" />
+
+    <!-- Changes in equity -->
+    <EquityChangesReport v-else-if="state.report === 'eq' && eq" :eq="eq" />
 
     <!-- VAT return -->
     <VatReturnReport v-else-if="state.report === 'vat' && vat" :vat="vat" />

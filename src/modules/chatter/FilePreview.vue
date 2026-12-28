@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { parseCsv } from '@/app/csv'
 import { onKeyStroke } from '@vueuse/core'
 import { ChevronLeft, ChevronRight, Download, FileText, X } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
@@ -78,35 +79,6 @@ function release(): void {
   void pdf.value?.destroy()
   pdf.value = null
   pages.value = 0
-}
-
-function parseCsv(source: string): string[][] {
-  const out: string[][] = []
-  let row: string[] = []
-  let cell = ''
-  let quoted = false
-  for (let i = 0; i < source.length; i++) {
-    const c = source[i]
-    if (quoted) {
-      if (c === '"' && source[i + 1] === '"') {
-        cell += '"'
-        i++
-      } else if (c === '"') quoted = false
-      else cell += c
-    } else if (c === '"') quoted = true
-    else if (c === ',') {
-      row.push(cell)
-      cell = ''
-    } else if (c === '\n' || c === '\r') {
-      if (c === '\r' && source[i + 1] === '\n') i++
-      row.push(cell)
-      out.push(row)
-      row = []
-      cell = ''
-    } else cell += c
-  }
-  if (cell !== '' || row.length) out.push([...row, cell])
-  return out.slice(0, 2000)
 }
 
 async function load(f: ChatterFile | null): Promise<void> {
