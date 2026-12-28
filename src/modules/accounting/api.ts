@@ -171,6 +171,7 @@ export interface BillInput {
   lines: { account_id: string; description?: string | null; amount: number; vat_rate?: number; vat?: number | null }[]
   post?: boolean
   pay_from?: string | null
+  duplicate_reason?: string | null
 }
 
 export interface Overview {
@@ -658,7 +659,14 @@ export const accountingApi = {
   cancelBill: (id: string) => http.post<BillDetail>(`/accounting/bills/${id}/cancel`).then((r) => r.data),
   payBill: (
     id: string,
-    data: { date: string; account_id: string; amount: number; reference?: string | null; exchange_rate?: string | null },
+    data: {
+      date: string
+      account_id: string
+      amount: number
+      reference?: string | null
+      exchange_rate?: string | null
+      duplicate_reason?: string | null
+    },
   ) => http.post<BillDetail>(`/accounting/bills/${id}/payments`, data).then((r) => r.data),
   unpayBill: (id: string, payment: string) => http.delete<BillDetail>(`/accounting/bills/${id}/payments/${payment}`).then((r) => r.data),
 

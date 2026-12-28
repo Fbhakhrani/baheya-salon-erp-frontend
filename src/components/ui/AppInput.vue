@@ -31,7 +31,7 @@ const id = useId()
       :dir="dir"
       :required="required"
       :aria-invalid="!!shownError"
-      class="h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-subtle focus:border-primary focus:outline-none"
+      class="h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-subtle focus:border-primary focus:outline-none disabled:cursor-not-allowed disabled:border-dashed disabled:bg-surface-muted disabled:text-ink-soft"
       :class="shownError ? 'border-danger' : 'border-line'"
     />
   </AppField>

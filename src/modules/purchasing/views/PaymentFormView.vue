@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DuplicateReason from '../components/DuplicateReason.vue'
 import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
 import { halalas as cents, money2, text } from '@/app/money'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
@@ -324,10 +325,7 @@ async function submit(): Promise<void> {
 
       <AppCard>
         <AppTextarea v-model="form.notes" :label="t('purchasing.notes')" :error="errors.notes" />
-        <div v-if="errors.duplicate_reason || form.duplicate_reason" class="rounded-lg bg-warning-soft p-3" role="alert">
-          <p class="mb-2 text-sm text-warning">{{ errors.duplicate_reason || t('purchasing.payments.duplicate_hint') }}</p>
-          <AppTextarea v-model="form.duplicate_reason" :label="t('purchasing.payments.duplicate_reason')" required :rows="2" />
-        </div>
+        <DuplicateReason v-model="form.duplicate_reason" :error="errors.duplicate_reason" />
       </AppCard>
     </div>
   </form>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DuplicateReason from '@/modules/purchasing/components/DuplicateReason.vue'
 import { toBase } from '@/modules/accounting/currency'
 import CurrencyPicker from '@/modules/accounting/currency/CurrencyPicker.vue'
 import { halalas, percentOf, sar, text, total } from '@/app/money'
@@ -66,6 +67,8 @@ const form = reactive<{
   notes: string
   lines: Line[]
   pay_from: string | null
+  /** Asked for when the payment looks like one already made to the supplier. */
+  duplicate_reason: string
   currency: string
   exchange_rate: string
 }>({
@@ -77,6 +80,7 @@ const form = reactive<{
   notes: '',
   lines: [blank()],
   pay_from: null,
+  duplicate_reason: '',
   currency: 'SAR',
   exchange_rate: '1',
 })
@@ -187,6 +191,7 @@ function payload(post: boolean) {
     })),
     post,
     pay_from: post ? form.pay_from : null,
+    duplicate_reason: post && form.pay_from ? form.duplicate_reason || null : null,
   }
 }
 
@@ -201,7 +206,7 @@ async function save(post: boolean): Promise<void> {
   try {
     let saved: BillDetail
     if (props.id && bill.value) {
-      saved = await accountingApi.updateBill(bill.value.id, { ...data, post: undefined, pay_from: undefined })
+      saved = await accountingApi.updateBill(bill.value.id, { ...data, post: undefined, pay_from: undefined, duplicate_reason: undefined })
       if (post) saved = await accountingApi.postBill(saved.id)
     } else {
       saved = await accountingApi.createBill(data)
@@ -218,7 +223,7 @@ async function save(post: boolean): Promise<void> {
     if (fields) {
       errors.value = { ...fields, lines: Object.entries(fields).find(([k]) => k.startsWith('lines'))?.[1] ?? '' }
       // A refusal on a field this form does not show by itself (the currency, the rate…) still says why.
-      const shown = ['supplier_id', 'number', 'bill_date', 'due_date', 'pay_from']
+      const shown = ['supplier_id', 'number', 'bill_date', 'due_date', 'pay_from', 'duplicate_reason']
       const hidden = Object.entries(fields).find(([k]) => !shown.includes(k) && !k.startsWith('lines'))
       if (hidden) toast.error(hidden[1])
     } else toast.error(errorMessage(error, t('common.something_wrong')))
@@ -504,6 +509,7 @@ const accountName = (id: string | null) => {
             <span v-if="errors.pay_from" class="text-xs text-danger">{{ errors.pay_from }}</span>
             <span v-else class="text-xs text-muted">{{ t('accounting.bills.paid_now_hint') }}</span>
           </label>
+          <DuplicateReason v-if="form.pay_from" v-model="form.duplicate_reason" :error="errors.duplicate_reason" class="sm:col-span-2" />
         </div>
       </AppCard>
 

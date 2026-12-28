@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DuplicateReason from '@/modules/purchasing/components/DuplicateReason.vue'
 import { useCurrencies } from '@/modules/accounting/currency'
 import { Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
@@ -25,14 +26,27 @@ const toast = useToast()
 const { local, amount } = useBooks()
 
 const payOpen = ref(false)
-const payForm = reactive({ date: today(), account_id: null as string | null, amount: '', reference: '', exchange_rate: '1' })
+const payForm = reactive({
+  date: today(),
+  account_id: null as string | null,
+  amount: '',
+  reference: '',
+  exchange_rate: '1',
+  duplicate_reason: '',
+})
 const { rateOf } = useCurrencies()
 const foreign = computed(() => (props.bill.currency ?? 'SAR') !== 'SAR')
 const payErrors = ref<Record<string, string>>({})
 const paying = ref(false)
 function openPay(): void {
   // In another currency, paid at today's rate (changeable).
-  Object.assign(payForm, { date: today(), amount: props.bill.balance, reference: '', exchange_rate: rateOf(props.bill.currency ?? 'SAR') })
+  Object.assign(payForm, {
+    date: today(),
+    amount: props.bill.balance,
+    reference: '',
+    exchange_rate: rateOf(props.bill.currency ?? 'SAR'),
+    duplicate_reason: '',
+  })
   payErrors.value = {}
   payOpen.value = true
 }
@@ -52,6 +66,7 @@ async function pay(): Promise<void> {
         amount: Number(payForm.amount),
         reference: payForm.reference || null,
         exchange_rate: foreign.value ? payForm.exchange_rate : null,
+        duplicate_reason: payForm.duplicate_reason || null,
       }),
     )
     toast.success(t('accounting.bills.paid_toast'))
@@ -133,6 +148,7 @@ defineExpose({ openPay })
         :error="payErrors.date"
       />
       <AppInput v-model="payForm.reference" :label="t('accounting.bills.pay_reference')" :error="payErrors.reference" />
+      <DuplicateReason v-model="payForm.duplicate_reason" :error="payErrors.duplicate_reason" />
     </div>
     <template #footer>
       <AppButton @click="payOpen = false">{{ t('common.cancel') }}</AppButton>

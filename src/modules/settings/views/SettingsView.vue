@@ -102,6 +102,8 @@ function checkOn(key: string, on: boolean): void {
 const branches = ref<Branch[]>([])
 const branchCosts = reactive<Record<string, { monthly_overheads: string; stations: string }>>({})
 const canEditBranches = computed(() => session.can('branches.manage'))
+/** The settings that guard supplier payments are changed by an owner only. */
+const isOwner = computed(() => Boolean(session.user?.is_owner))
 
 onMounted(async () => {
   const [values, branchList] = await Promise.all([settings.load(true), http.get<{ data: Branch[] }>('/branches')])
@@ -317,10 +319,23 @@ async function save(): Promise<void> {
           :label="t('settings.till_review_all')"
           :description="t('settings.till_review_all_hint')"
         />
+        <div class="mt-3 max-w-xs">
+          <AppInput
+            v-model="form.till_tolerance"
+            type="number"
+            min="0"
+            step="0.5"
+            dir="ltr"
+            :label="t('settings.till_tolerance')"
+            :hint="t('settings.till_tolerance_hint')"
+          />
+        </div>
         <p class="mt-5 text-sm font-medium text-ink">{{ t('settings.purchasing_title') }}</p>
+        <p v-if="!isOwner" class="mt-1 text-xs text-ink-soft" data-test="owners-only">{{ t('settings.owners_only') }}</p>
         <AppCheckbox
           v-model="form.supplier_payments_need_request"
           class="mt-2"
+          :disabled="!isOwner"
           :label="t('settings.supplier_payments_need_request')"
           :description="t('settings.supplier_payments_need_request_hint')"
         />
@@ -331,19 +346,10 @@ async function save(): Promise<void> {
             min="0"
             step="100"
             dir="ltr"
+            :disabled="!isOwner"
             :label="t('settings.payment_request_threshold')"
             :hint="t('settings.payment_request_threshold_hint')"
-          />
-        </div>
-        <div class="mt-3 max-w-xs">
-          <AppInput
-            v-model="form.till_tolerance"
-            type="number"
-            min="0"
-            step="0.5"
-            dir="ltr"
-            :label="t('settings.till_tolerance')"
-            :hint="t('settings.till_tolerance_hint')"
+            :error="errors.payment_request_threshold"
           />
         </div>
       </AppCard>

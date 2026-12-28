@@ -478,7 +478,8 @@
     "supplier_payments_need_request": "Supplier payments need an approved payment request",
     "supplier_payments_need_request_hint": "Accounts can pay a supplier only against a request someone else has approved.",
     "payment_request_threshold": "Or only payments above (SAR)",
-    "payment_request_threshold_hint": "Payments above this amount need an approved payment request. 0: no threshold."
+    "payment_request_threshold_hint": "Payments to one supplier over 7 days are added up: once together they come to more than this, an approved request is needed. 0 turns the rule off.",
+    "owners_only": "Only an owner can change these."
   },
   "services": {
     "title": "Services",
@@ -3262,8 +3263,9 @@
     "copy_role": "Copy into a new role",
     "approval_limit": "Approvals",
     "approval_limit_label": "Approval limit (SAR)",
-    "approval_limit_hint": "The most this person may approve on one payment request. Leave empty for no limit.",
-    "approval_limit_owner_only": "Only an owner can set approval limits."
+    "approval_limit_hint": "The most this person may approve on one payment request. 0: they cannot approve any.",
+    "approval_limit_owner_only": "Only an owner can set approval limits.",
+    "approval_limit_owner_user": "Owners have no approval limit."
   },
   "permissions": {
     "groups": {
@@ -3917,7 +3919,7 @@
       "needs_approval": "New bank details take effect only once someone else approves them. Until then nothing is paid to this supplier.",
       "asked": "Sent for approval.",
       "waiting": "New bank details are waiting for approval",
-      "asked_by": "Asked by {name}, {when}",
+      "asked_by": "Asked by {name} · {when}",
       "decided_by": "decided by {name}",
       "paused": "Payments to this supplier are on hold until this is decided.",
       "approve": "Approve",

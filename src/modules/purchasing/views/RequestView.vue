@@ -73,7 +73,7 @@ async function cancel(): Promise<void> {
     <PageHeader :title="request.code" :subtitle="local(request.supplier.name_en, request.supplier.name_ar)">
       <template #actions>
         <AppBadge :tone="requestTone[request.status]">{{ t(`purchasing.requests.status.${request.status}`) }}</AppBadge>
-        <template v-if="request.status === 'pending' && session.can('purchasing.approve') && (!mine || session.user?.is_owner)">
+        <template v-if="request.status === 'pending' && session.can('purchasing.approve') && !mine">
           <AppButton variant="primary" :icon="CheckCircle2" :loading="saving" @click="decide(true)">{{
             t('purchasing.requests.approve')
           }}</AppButton>
@@ -109,7 +109,7 @@ async function cancel(): Promise<void> {
 
     <div class="space-y-6">
       <AppCard>
-        <p v-if="request.status === 'pending' && mine && !session.user?.is_owner" class="mb-4 text-sm text-muted">
+        <p v-if="request.status === 'pending' && mine" class="mb-4 text-sm text-muted">
           {{ t('purchasing.requests.waiting_other') }}
         </p>
         <dl class="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">

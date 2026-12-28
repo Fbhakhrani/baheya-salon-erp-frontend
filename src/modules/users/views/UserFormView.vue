@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFormat } from '@/composables/useFormat'
 import { KeyRound, Plus, ShieldCheck, Trash2 } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -37,6 +38,7 @@ const changePassword = ref(!props.id)
 const canManage = computed(() => session.can('users.manage'))
 /** Only the owner turns two-step sign-in on or off, or resets a lost phone. */
 const isOwner = computed(() => session.user?.is_owner === true)
+const format = useFormat()
 const resetting = ref(false)
 const form = reactive<{
   name: string
@@ -56,7 +58,7 @@ const form = reactive<{
   password: '',
   is_active: true,
   two_factor_required: false,
-  approval_limit: '',
+  approval_limit: '0',
   roles: [],
 })
 
@@ -71,7 +73,7 @@ onMounted(async () => {
       locale: user.value.locale,
       is_active: user.value.is_active,
       two_factor_required: user.value.two_factor_required,
-      approval_limit: user.value.approval_limit === null ? '' : String(Number(user.value.approval_limit)),
+      approval_limit: String(Number(user.value.approval_limit ?? 0)),
       roles: user.value.roles.map((r) => ({ role_id: r.role_id, branch_id: r.branch_id })),
     })
   } else {
@@ -98,9 +100,7 @@ async function save(): Promise<void> {
       phone: form.phone || null,
       locale: form.locale,
       ...(props.id ? { is_active: form.is_active } : {}),
-      ...(isOwner.value
-        ? { two_factor_required: form.two_factor_required, approval_limit: form.approval_limit === '' ? null : form.approval_limit }
-        : {}),
+      ...(isOwner.value ? { two_factor_required: form.two_factor_required, approval_limit: form.approval_limit } : {}),
       ...(changePassword.value && form.password ? { password: form.password } : {}),
       roles: form.roles.filter((r) => r.role_id),
     }
@@ -265,17 +265,25 @@ async function resetTwoFactor(): Promise<void> {
           </div>
         </AppCard>
         <AppCard :title="t('users.approval_limit')">
+          <p v-if="user?.is_owner" class="text-sm text-ink-soft">{{ t('users.approval_limit_owner_user') }}</p>
           <AppInput
+            v-else-if="isOwner"
             v-model="form.approval_limit"
             type="number"
             min="0"
             step="100"
             dir="ltr"
+            required
             :label="t('users.approval_limit_label')"
-            :hint="isOwner ? t('users.approval_limit_hint') : t('users.approval_limit_owner_only')"
-            :disabled="!isOwner"
+            :hint="t('users.approval_limit_hint')"
             :error="errors.approval_limit"
           />
+          <!-- Read-only for anyone else: shown as text, not as a box that looks editable. -->
+          <dl v-else class="text-sm" data-test="approval-limit-readonly">
+            <dt class="text-ink-soft">{{ t('users.approval_limit_label') }}</dt>
+            <dd class="mt-1 font-medium tabular-nums" dir="ltr">{{ format.money(form.approval_limit) }}</dd>
+            <dd class="mt-2 text-xs text-ink-soft">{{ t('users.approval_limit_owner_only') }}</dd>
+          </dl>
         </AppCard>
       </div>
     </div>

@@ -31,8 +31,18 @@ const saving = ref(false)
 const form = reactive<SupplierBank>({ bank_name: '', iban: '', account_name: '' })
 const errors = ref<Record<string, string>>({})
 
-/** Approving takes someone other than who asked. */
-const canDecide = computed(() => !!pending.value && session.can('purchasing.approve') && pending.value.requested_by_id !== session.user?.id)
+/** Whoever asked for the change may withdraw it; anyone else approves or rejects it. */
+const mine = computed(() => !!pending.value && pending.value.requested_by_id === session.user?.id)
+const canDecide = computed(() => !!pending.value && session.can('purchasing.approve') && !mine.value)
+
+/** The details in the order they are shown, each under its own label. */
+const rows = (details: SupplierBank) => [
+  { key: 'bank_name', value: details.bank_name },
+  { key: 'iban', value: details.iban },
+  { key: 'account_name', value: details.account_name },
+]
+/** A name kept apart from the text around it, so Arabic and English do not run into each other. */
+const isolate = (text: string) => `\u2068${text}\u2069`
 
 async function load(): Promise<void> {
   ;[bank.value, changes.value] = await Promise.all([
@@ -80,29 +90,29 @@ watch(() => props.supplierId, load, { immediate: true })
 <template>
   <AppCard :title="t('purchasing.bank.title')">
     <template v-if="bank">
-      <dl v-if="bank.iban" class="grid gap-2 text-sm sm:grid-cols-3">
-        <div>
-          <dt class="text-xs text-muted">{{ t('purchasing.bank.bank_name') }}</dt>
-          <dd>{{ bank.bank_name || '—' }}</dd>
-        </div>
-        <div>
-          <dt class="text-xs text-muted">{{ t('purchasing.bank.iban') }}</dt>
-          <dd class="font-mono" dir="ltr">{{ bank.iban }}</dd>
-        </div>
-        <div>
-          <dt class="text-xs text-muted">{{ t('purchasing.bank.account_name') }}</dt>
-          <dd>{{ bank.account_name || '—' }}</dd>
+      <!-- One detail per row, so the IBAN always sits under its own label (in Arabic too). -->
+      <dl v-if="bank.iban" class="grid gap-3 text-sm" data-test="bank-details">
+        <div v-for="row in rows(bank)" :key="row.key">
+          <dt class="text-xs text-muted">{{ t(`purchasing.bank.${row.key}`) }}</dt>
+          <dd :class="row.key === 'iban' ? 'font-mono break-all' : ''" :dir="row.key === 'iban' ? 'ltr' : 'auto'" class="text-start">
+            {{ row.value || '—' }}
+          </dd>
         </div>
       </dl>
       <p v-else class="text-sm text-muted">{{ t('purchasing.bank.none') }}</p>
 
       <div v-if="pending" class="mt-4 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm" role="status">
         <p class="font-medium">{{ t('purchasing.bank.waiting') }}</p>
-        <p class="mt-1">
-          {{ pending.bank_name || '—' }} · <span class="font-mono" dir="ltr">{{ pending.iban }}</span> · {{ pending.account_name || '—' }}
-        </p>
-        <p class="mt-1 text-xs text-muted">
-          {{ t('purchasing.bank.asked_by', { name: pending.requested_by ?? '—', when: format.dateTime(pending.requested_at) }) }}
+        <dl class="mt-2 grid gap-2">
+          <div v-for="row in rows(pending)" :key="row.key">
+            <dt class="text-xs text-muted">{{ t(`purchasing.bank.${row.key}`) }}</dt>
+            <dd :class="row.key === 'iban' ? 'font-mono break-all' : ''" :dir="row.key === 'iban' ? 'ltr' : 'auto'" class="text-start">
+              {{ row.value || '—' }}
+            </dd>
+          </div>
+        </dl>
+        <p class="mt-2 text-xs text-muted">
+          {{ t('purchasing.bank.asked_by', { name: isolate(pending.requested_by ?? '—'), when: format.dateTime(pending.requested_at) }) }}
         </p>
         <p class="mt-1 text-xs text-muted">{{ t('purchasing.bank.paused') }}</p>
         <div class="mt-3 flex flex-wrap gap-2">
@@ -124,7 +134,7 @@ watch(() => props.supplierId, load, { immediate: true })
             </AppButton>
           </template>
           <AppButton
-            v-if="session.can('accounting.manage')"
+            v-if="mine"
             size="sm"
             variant="ghost"
             :loading="saving"
@@ -146,7 +156,7 @@ watch(() => props.supplierId, load, { immediate: true })
               t(`purchasing.bank.status.${c.status}`)
             }}</AppBadge>
             <span class="ms-2 font-mono" dir="ltr">{{ c.iban }}</span>
-            · {{ t('purchasing.bank.asked_by', { name: c.requested_by ?? '—', when: format.dateTime(c.requested_at) }) }}
+            · {{ t('purchasing.bank.asked_by', { name: isolate(c.requested_by ?? '—'), when: format.dateTime(c.requested_at) }) }}
             <template v-if="c.decided_by"> · {{ t('purchasing.bank.decided_by', { name: c.decided_by }) }}</template>
             <template v-if="c.decision_note"> · {{ c.decision_note }}</template>
           </li>
