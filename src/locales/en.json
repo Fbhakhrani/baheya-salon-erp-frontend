@@ -475,7 +475,9 @@
     },
     "purchasing_title": "Purchasing",
     "supplier_payments_need_request": "Supplier payments need an approved payment request",
-    "supplier_payments_need_request_hint": "Accounts can pay a supplier only against a request someone else has approved."
+    "supplier_payments_need_request_hint": "Accounts can pay a supplier only against a request someone else has approved.",
+    "payment_request_threshold": "Or only payments above (SAR)",
+    "payment_request_threshold_hint": "Payments above this amount need an approved payment request. 0: no threshold."
   },
   "services": {
     "title": "Services",
@@ -3101,7 +3103,11 @@
     "chosen": "{n} permissions chosen",
     "all": "Tick all",
     "none": "Untick all",
-    "copy_role": "Copy into a new role"
+    "copy_role": "Copy into a new role",
+    "approval_limit": "Approvals",
+    "approval_limit_label": "Approval limit (SAR)",
+    "approval_limit_hint": "The most this person may approve on one payment request. Leave empty for no limit.",
+    "approval_limit_owner_only": "Only an owner can set approval limits."
   },
   "permissions": {
     "groups": {
@@ -3653,7 +3659,9 @@
       "all_advance": "Not set against any bill yet: it is an advance.",
       "void": "Void payment",
       "void_confirm": "Void payment {code}? Its bills become owed again and its journal is reversed.",
-      "voided": "Payment voided."
+      "voided": "Payment voided.",
+      "duplicate_reason": "Reason for paying again",
+      "duplicate_hint": "This payment looks like one already made. Say why it is not a second payment of the same thing."
     },
     "requests": {
       "new": "New payment request",
@@ -3740,6 +3748,34 @@
       "by_payment": "Payment {code}",
       "by_note": "Debit note {code}",
       "against": "Set against"
+    },
+    "bank": {
+      "title": "Bank details",
+      "bank_name": "Bank",
+      "iban": "IBAN",
+      "account_name": "Account name",
+      "none": "No bank details yet.",
+      "add": "Add bank details",
+      "change": "Change bank details",
+      "send": "Send for approval",
+      "needs_approval": "New bank details take effect only once someone else approves them. Until then nothing is paid to this supplier.",
+      "asked": "Sent for approval.",
+      "waiting": "New bank details are waiting for approval",
+      "asked_by": "Asked by {name}, {when}",
+      "decided_by": "decided by {name}",
+      "paused": "Payments to this supplier are on hold until this is decided.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "withdraw": "Withdraw",
+      "approved": "Bank details approved.",
+      "rejected": "Bank details rejected.",
+      "withdrawn": "Request withdrawn.",
+      "history": "Earlier changes",
+      "status": {
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "cancelled": "Withdrawn"
+      }
     }
   },
   "walk_ins": {

@@ -42,6 +42,8 @@ const form = reactive({
   reference: '',
   notes: '',
   payment_request_id: '',
+  /** Asked for when the payment looks like one already made. */
+  duplicate_reason: '',
   currency: 'SAR',
   exchange_rate: '1',
 })
@@ -166,6 +168,7 @@ async function submit(): Promise<void> {
       reference: form.reference || null,
       notes: form.notes || null,
       payment_request_id: form.payment_request_id || null,
+      duplicate_reason: form.duplicate_reason || null,
       currency: form.currency,
       exchange_rate: form.currency === 'SAR' ? null : form.exchange_rate,
       bills,
@@ -321,6 +324,10 @@ async function submit(): Promise<void> {
 
       <AppCard>
         <AppTextarea v-model="form.notes" :label="t('purchasing.notes')" :error="errors.notes" />
+        <div v-if="errors.duplicate_reason || form.duplicate_reason" class="rounded-lg bg-warning-soft p-3" role="alert">
+          <p class="mb-2 text-sm text-warning">{{ errors.duplicate_reason || t('purchasing.payments.duplicate_hint') }}</p>
+          <AppTextarea v-model="form.duplicate_reason" :label="t('purchasing.payments.duplicate_reason')" required :rows="2" />
+        </div>
       </AppCard>
     </div>
   </form>

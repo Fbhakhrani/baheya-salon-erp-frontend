@@ -238,6 +238,26 @@ type Query = Record<string, string | number | boolean | null | undefined>
 const clean = (query: Query) => Object.fromEntries(Object.entries(query).filter(([, v]) => v !== '' && v !== null && v !== undefined))
 const base = '/purchasing'
 
+/** Where a supplier is paid. */
+export interface SupplierBank {
+  bank_name: string | null
+  iban: string | null
+  account_name: string | null
+}
+
+/** New bank details asked for a supplier: in effect once someone else approves them. */
+export interface BankChange extends SupplierBank {
+  id: string
+  supplier_id: string
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled'
+  requested_by: string | null
+  requested_by_id: string | null
+  requested_at: string
+  decided_by: string | null
+  decided_at: string | null
+  decision_note: string | null
+}
+
 export const purchasingApi = {
   suppliers: () => http.get<SupplierOption[]>(`${base}/suppliers`).then((r) => r.data),
   payAccounts: () => http.get<PayAccount[]>(`${base}/pay-accounts`).then((r) => r.data),
@@ -263,6 +283,7 @@ export const purchasingApi = {
     reference?: string | null
     notes?: string | null
     payment_request_id?: string | null
+    duplicate_reason?: string | null
     currency?: string
     exchange_rate?: string | null
     bills: { bill_id: string; amount: string }[]
@@ -290,6 +311,18 @@ export const purchasingApi = {
   decideRequest: (id: string, approve: boolean, note?: string | null) =>
     http.post<RequestDetail>(`${base}/payment-requests/${id}/decide`, { approve, note }).then((r) => r.data),
   cancelRequest: (id: string) => http.post<RequestDetail>(`${base}/payment-requests/${id}/cancel`).then((r) => r.data),
+
+  /** A supplier's bank details, and the changes asked for them. */
+  supplierBank: (supplierId: string) =>
+    http
+      .get<SupplierBank>(`/accounting/suppliers/${supplierId}`)
+      .then((r) => ({ bank_name: r.data.bank_name, iban: r.data.iban, account_name: r.data.account_name })),
+  bankChanges: (supplierId: string) => http.get<BankChange[]>(`${base}/suppliers/${supplierId}/bank-changes`).then((r) => r.data),
+  askBankChange: (supplierId: string, data: SupplierBank) =>
+    http.post<BankChange>(`${base}/suppliers/${supplierId}/bank-changes`, data).then((r) => r.data),
+  decideBankChange: (id: string, approve: boolean, note?: string) =>
+    http.post<BankChange>(`${base}/bank-changes/${id}/decide`, { approve, note }).then((r) => r.data),
+  cancelBankChange: (id: string) => http.post<BankChange>(`${base}/bank-changes/${id}/cancel`).then((r) => r.data),
 
   landedCosts: (query: Query) => http.get<Paged<LandedCost>>(`${base}/landed-costs`, { params: clean(query) }).then((r) => r.data),
   landedCost: (id: string) => http.get<LandedCostDetail>(`${base}/landed-costs/${id}`).then((r) => r.data),

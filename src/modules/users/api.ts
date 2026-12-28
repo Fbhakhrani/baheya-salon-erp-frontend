@@ -24,6 +24,8 @@ export interface AppUser {
   two_factor_required: boolean
   /** The user has linked the app (at their first sign-in after it was required). */
   two_factor_linked: boolean
+  /** The most, in SAR, this user may approve; null: no limit. */
+  approval_limit: string | null
   two_factor_recovery_left: number | null
   roles: RoleAssignment[]
 }

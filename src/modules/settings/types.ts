@@ -21,6 +21,7 @@ export interface BusinessSettings {
   till_tolerance?: number | string
   till_review_all?: boolean
   supplier_payments_need_request?: boolean
+  payment_request_threshold?: string | number
   daily_checks_off?: string[]
   till_open_hours?: number | string
   hr_expiry_days?: number | string

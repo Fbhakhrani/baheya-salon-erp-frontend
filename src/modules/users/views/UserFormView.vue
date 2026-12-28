@@ -46,6 +46,7 @@ const form = reactive<{
   password: string
   is_active: boolean
   two_factor_required: boolean
+  approval_limit: string
   roles: { role_id: string; branch_id: string | null }[]
 }>({
   name: '',
@@ -55,6 +56,7 @@ const form = reactive<{
   password: '',
   is_active: true,
   two_factor_required: false,
+  approval_limit: '',
   roles: [],
 })
 
@@ -69,6 +71,7 @@ onMounted(async () => {
       locale: user.value.locale,
       is_active: user.value.is_active,
       two_factor_required: user.value.two_factor_required,
+      approval_limit: user.value.approval_limit === null ? '' : String(Number(user.value.approval_limit)),
       roles: user.value.roles.map((r) => ({ role_id: r.role_id, branch_id: r.branch_id })),
     })
   } else {
@@ -95,7 +98,9 @@ async function save(): Promise<void> {
       phone: form.phone || null,
       locale: form.locale,
       ...(props.id ? { is_active: form.is_active } : {}),
-      ...(isOwner.value ? { two_factor_required: form.two_factor_required } : {}),
+      ...(isOwner.value
+        ? { two_factor_required: form.two_factor_required, approval_limit: form.approval_limit === '' ? null : form.approval_limit }
+        : {}),
       ...(changePassword.value && form.password ? { password: form.password } : {}),
       roles: form.roles.filter((r) => r.role_id),
     }
@@ -258,6 +263,19 @@ async function resetTwoFactor(): Promise<void> {
               </AppButton>
             </template>
           </div>
+        </AppCard>
+        <AppCard :title="t('users.approval_limit')">
+          <AppInput
+            v-model="form.approval_limit"
+            type="number"
+            min="0"
+            step="100"
+            dir="ltr"
+            :label="t('users.approval_limit_label')"
+            :hint="isOwner ? t('users.approval_limit_hint') : t('users.approval_limit_owner_only')"
+            :disabled="!isOwner"
+            :error="errors.approval_limit"
+          />
         </AppCard>
       </div>
     </div>

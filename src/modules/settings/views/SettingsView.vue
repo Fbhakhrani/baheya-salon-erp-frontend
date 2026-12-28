@@ -44,6 +44,7 @@ const form = reactive<{
   till_tolerance: string
   till_review_all: boolean
   supplier_payments_need_request: boolean
+  payment_request_threshold: string
   daily_checks_off: string[]
   till_open_hours: string
   hr_expiry_days: string
@@ -71,6 +72,7 @@ const form = reactive<{
   till_tolerance: '0',
   till_review_all: false,
   supplier_payments_need_request: false,
+  payment_request_threshold: '0',
   daily_checks_off: [],
   till_open_hours: '14',
   hr_expiry_days: '30',
@@ -119,6 +121,7 @@ onMounted(async () => {
     till_tolerance: String(values.till_tolerance ?? 0),
     till_review_all: Boolean(values.till_review_all ?? false),
     supplier_payments_need_request: Boolean(values.supplier_payments_need_request ?? false),
+    payment_request_threshold: String(values.payment_request_threshold ?? 0),
     daily_checks_off: Array.isArray(values.daily_checks_off) ? values.daily_checks_off : [],
     till_open_hours: String(values.till_open_hours ?? 14),
     hr_expiry_days: String(values.hr_expiry_days ?? 30),
@@ -321,6 +324,17 @@ async function save(): Promise<void> {
           :label="t('settings.supplier_payments_need_request')"
           :description="t('settings.supplier_payments_need_request_hint')"
         />
+        <div v-if="!form.supplier_payments_need_request" class="mt-3 max-w-xs">
+          <AppInput
+            v-model="form.payment_request_threshold"
+            type="number"
+            min="0"
+            step="100"
+            dir="ltr"
+            :label="t('settings.payment_request_threshold')"
+            :hint="t('settings.payment_request_threshold_hint')"
+          />
+        </div>
         <div class="mt-3 max-w-xs">
           <AppInput
             v-model="form.till_tolerance"

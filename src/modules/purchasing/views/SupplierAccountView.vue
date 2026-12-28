@@ -13,6 +13,7 @@ import { useSession } from '@/modules/auth/session'
 import { today, useBooks } from '@/modules/accounting/shared'
 import { purchasingApi, type OpenItems, type StatementLine } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
+import SupplierBankCard from '../components/SupplierBankCard.vue'
 import { money2 } from '@/app/money'
 import { formErrors, useSuppliers } from '../shared'
 
@@ -187,6 +188,7 @@ function rowLink(line: StatementLine) {
     <p v-else-if="!supplierId" class="py-10 text-center text-muted">{{ t('purchasing.account.pick') }}</p>
 
     <div v-else-if="open" class="grid gap-6 lg:grid-cols-2">
+      <SupplierBankCard :supplier-id="supplierId" class="lg:col-span-2" />
       <AppCard :title="t('purchasing.payments.open_bills')" :padded="false">
         <table class="w-full text-sm">
           <thead class="border-b border-line text-xs text-ink-soft">
