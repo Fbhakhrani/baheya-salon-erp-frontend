@@ -700,7 +700,8 @@
       "transfer_out": "تحويل صادر",
       "consumption": "استخدام في خدمة",
       "sale": "بيع",
-      "supplier_return": "مرتجع للمورد"
+      "supplier_return": "مرتجع للمورد",
+      "revaluation": "تكلفة استيراد مضافة للقيمة"
     },
     "units": {
       "g": "جم",
@@ -4169,7 +4170,8 @@
       "issue": "صرف لخدمة",
       "internal_use": "استخدام داخلي",
       "issue_cancelled": "إلغاء صرف",
-      "custody_return": "إرجاع من العهدة"
+      "custody_return": "إرجاع من العهدة",
+      "revaluation": "تكلفة استيراد مضافة للقيمة"
     }
   }
 }

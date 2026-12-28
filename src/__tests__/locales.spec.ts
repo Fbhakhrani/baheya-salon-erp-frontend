@@ -16,7 +16,7 @@ describe('translations', () => {
   })
 
   it('names every kind of stock movement', () => {
-    for (const kind of ['receipt', 'adjustment', 'transfer_in', 'transfer_out', 'consumption', 'sale', 'supplier_return']) {
+    for (const kind of ['receipt', 'adjustment', 'transfer_in', 'transfer_out', 'consumption', 'sale', 'supplier_return', 'revaluation']) {
       expect(en.inventory.move_kinds).toHaveProperty(kind)
       expect(ar.inventory.move_kinds).toHaveProperty(kind)
     }

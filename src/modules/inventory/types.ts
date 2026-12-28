@@ -120,6 +120,7 @@ export type MoveEvent =
   | 'transfer_in'
   | 'transfer_out'
   | 'supplier_return'
+  | 'revaluation'
   | 'sale'
   | 'refund'
   | 'service_use'
@@ -165,7 +166,7 @@ export interface ExpiringLot extends LotRef {
 
 export interface StockMove extends MoveSource {
   id: string
-  kind: 'receipt' | 'adjustment' | 'transfer_in' | 'transfer_out' | 'consumption' | 'sale' | 'supplier_return'
+  kind: 'receipt' | 'adjustment' | 'transfer_in' | 'transfer_out' | 'consumption' | 'sale' | 'supplier_return' | 'revaluation'
   quantity: string
   balance_after: string
   unit_cost?: string
