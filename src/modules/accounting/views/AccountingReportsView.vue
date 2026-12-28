@@ -81,30 +81,55 @@ const aging = ref<Aging | null>(null)
 const grni = ref<GrniAging | null>(null)
 const inv = ref<InventoryReconciliation | null>(null)
 
+/** Each load is numbered; only the latest one may show its result, so a slow earlier answer never overwrites a newer one. */
+let latest = 0
+
 async function load(): Promise<void> {
+  const mine = ++latest
+  const current = () => mine === latest
   loading.value = true
+  const report = state.report
   const period = { from: state.from, to: state.to, branch_id: state.branch_id, cost_center_id: state.cost_center_id }
   try {
-    if (state.report === 'tb') tb.value = await accountingApi.trialBalance(period)
-    if (state.report === 'pl') pl.value = await accountingApi.profitLoss({ ...period, compare: state.compare ? 1 : undefined })
-    if (state.report === 'bs') bs.value = await accountingApi.balanceSheet({ date: state.date, branch_id: state.branch_id })
-    if (state.report === 'vat') vat.value = await accountingApi.vatReturn(period)
-    if (state.report === 'cf') cf.value = await accountingApi.cashFlow(period)
-    if (state.report === 'eq') eq.value = await accountingApi.equityChanges(period)
-    if (state.report === 'ar' || state.report === 'ap')
-      aging.value = await accountingApi.aging({
-        kind: state.report === 'ar' ? 'receivable' : 'payable',
+    if (report === 'tb') {
+      const result = await accountingApi.trialBalance(period)
+      if (current()) tb.value = result
+    } else if (report === 'pl') {
+      const result = await accountingApi.profitLoss({ ...period, compare: state.compare ? 1 : undefined })
+      if (current()) pl.value = result
+    } else if (report === 'bs') {
+      const result = await accountingApi.balanceSheet({ date: state.date, branch_id: state.branch_id })
+      if (current()) bs.value = result
+    } else if (report === 'vat') {
+      const result = await accountingApi.vatReturn(period)
+      if (current()) vat.value = result
+    } else if (report === 'cf') {
+      const result = await accountingApi.cashFlow(period)
+      if (current()) cf.value = result
+    } else if (report === 'eq') {
+      const result = await accountingApi.equityChanges(period)
+      if (current()) eq.value = result
+    } else if (report === 'ar' || report === 'ap') {
+      const result = await accountingApi.aging({
+        kind: report === 'ar' ? 'receivable' : 'payable',
         date: state.date,
         branch_id: state.branch_id,
       })
-    if (state.report === 'grni') grni.value = await accountingApi.grniAging({ date: state.date, branch_id: state.branch_id })
-    if (state.report === 'inv') inv.value = await accountingApi.inventoryReconciliation({ branch_id: state.branch_id })
-    if (state.report === 'ledger')
-      ledger.value = state.account_id ? await accountingApi.ledger({ ...period, account_id: state.account_id, page: state.page }) : null
+      if (current()) aging.value = result
+    } else if (report === 'grni') {
+      const result = await accountingApi.grniAging({ date: state.date, branch_id: state.branch_id })
+      if (current()) grni.value = result
+    } else if (report === 'inv') {
+      const result = await accountingApi.inventoryReconciliation({ branch_id: state.branch_id })
+      if (current()) inv.value = result
+    } else if (report === 'ledger') {
+      const result = state.account_id ? await accountingApi.ledger({ ...period, account_id: state.account_id, page: state.page }) : null
+      if (current()) ledger.value = result
+    }
   } catch (error) {
-    toast.error(errorMessage(error, t('common.something_wrong')))
+    if (current()) toast.error(errorMessage(error, t('common.something_wrong')))
   } finally {
-    loading.value = false
+    if (current()) loading.value = false
   }
 }
 
