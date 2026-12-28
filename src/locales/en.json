@@ -478,7 +478,7 @@
     "supplier_payments_need_request": "Supplier payments need an approved payment request",
     "supplier_payments_need_request_hint": "Accounts can pay a supplier only against a request someone else has approved.",
     "payment_request_threshold": "Or only payments above (SAR)",
-    "payment_request_threshold_hint": "Payments to one supplier over 7 days are added up: once together they come to more than this, an approved request is needed. 0 turns the rule off.",
+    "payment_request_threshold_hint": "A single payment above this amount needs an approved payment request. Each supplier can also have daily, weekly, monthly and yearly limits. 0: no threshold.",
     "owners_only": "Only an owner can change these."
   },
   "services": {
@@ -2750,7 +2750,15 @@
       "payment_days": "Pays within (days)",
       "notes": "Notes",
       "owed": "Owed",
-      "empty": "No suppliers yet."
+      "empty": "No suppliers yet.",
+      "limits_title": "Payment limits (SAR)",
+      "limits_hint": "Once payments to this supplier in a day, a week (Sunday to Saturday), a month or a year would pass the limit, the payment needs an approved payment request. Payments on its bills count too. Leave empty for no limit.",
+      "limits_owner_only": "Set by an owner. Once payments to this supplier would pass a limit, the payment needs an approved payment request.",
+      "no_limit": "No limit",
+      "limit_daily": "Daily",
+      "limit_weekly": "Weekly",
+      "limit_monthly": "Monthly",
+      "limit_yearly": "Yearly"
     },
     "bills": {
       "new": "New bill",

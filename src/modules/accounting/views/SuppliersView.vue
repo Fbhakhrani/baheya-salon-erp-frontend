@@ -20,7 +20,7 @@ import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import AccountingTabs from '../components/AccountingTabs.vue'
 import AccountSelect from '../components/AccountSelect.vue'
-import { accountingApi, type Account, type Paged, type Supplier } from '../api'
+import { accountingApi, PAYMENT_LIMITS, type Account, type Paged, type Supplier } from '../api'
 import { fieldErrors, useBooks } from '../shared'
 
 /** The salon's suppliers, with what is still owed to each. */
@@ -74,8 +74,15 @@ const empty = {
   currency: 'SAR',
   notes: '',
   is_active: true,
+  limit_daily: '',
+  limit_weekly: '',
+  limit_monthly: '',
+  limit_yearly: '',
 }
 const form = reactive({ ...empty })
+/** Payment limits guard against split payments: an owner sets them, others see them. */
+const isOwner = computed(() => Boolean(session.user?.is_owner))
+const limitKey = (period: (typeof PAYMENT_LIMITS)[number]) => `limit_${period}` as const
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 
@@ -90,6 +97,9 @@ function edit(supplier: Supplier | null): void {
       ),
       payment_days: String(supplier.payment_days ?? 0),
       currency: supplier.currency ?? 'SAR',
+      ...Object.fromEntries(
+        PAYMENT_LIMITS.map((p) => [limitKey(p), supplier[limitKey(p)] == null ? '' : String(Number(supplier[limitKey(p)]))]),
+      ),
     })
   }
   open.value = true
@@ -112,6 +122,7 @@ async function save(): Promise<void> {
     currency: form.currency,
     notes: nul(form.notes),
     is_active: form.is_active,
+    ...(isOwner.value ? Object.fromEntries(PAYMENT_LIMITS.map((p) => [limitKey(p), nul(form[limitKey(p)])])) : {}),
   }
   try {
     if (editing.value) await accountingApi.updateSupplier(editing.value.id, data)
@@ -240,6 +251,27 @@ async function save(): Promise<void> {
               .map((c) => ({ value: c.code, label: `${c.code} · ${local(c.name_en, c.name_ar)}` }))
           "
         />
+        <fieldset class="rounded-lg border border-line p-3 sm:col-span-2" data-test="payment-limits">
+          <legend class="px-1 text-sm font-medium text-ink-soft">{{ t('accounting.suppliers.limits_title') }}</legend>
+          <p class="mb-3 text-xs text-muted">
+            {{ isOwner ? t('accounting.suppliers.limits_hint') : t('accounting.suppliers.limits_owner_only') }}
+          </p>
+          <div class="grid gap-3 sm:grid-cols-4">
+            <AppInput
+              v-for="p in PAYMENT_LIMITS"
+              :key="p"
+              v-model="form[limitKey(p)]"
+              type="number"
+              min="0"
+              step="100"
+              dir="ltr"
+              :disabled="!isOwner"
+              :placeholder="t('accounting.suppliers.no_limit')"
+              :label="t(`accounting.suppliers.limit_${p}`)"
+              :error="errors[limitKey(p)]"
+            />
+          </div>
+        </fieldset>
         <AppTextarea v-model="form.notes" :label="t('accounting.suppliers.notes')" class="sm:col-span-2" />
         <AppCheckbox v-model="form.is_active" :label="t('common.active')" />
       </form>

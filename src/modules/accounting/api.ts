@@ -98,7 +98,15 @@ export interface Supplier {
   notes: string | null
   is_active: boolean
   balance: string
+  /** The most paid to them in that period (SAR) before a payment needs an approved request; null: no limit. */
+  limit_daily?: string | null
+  limit_weekly?: string | null
+  limit_monthly?: string | null
+  limit_yearly?: string | null
 }
+
+/** The periods a supplier's payment limits cover: the day, the week (Sunday to Saturday), the month and the year. */
+export const PAYMENT_LIMITS = ['daily', 'weekly', 'monthly', 'yearly'] as const
 
 export interface BillLine {
   id?: string
