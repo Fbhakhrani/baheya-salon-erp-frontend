@@ -149,6 +149,30 @@
   }
 }
 
+/* The top progress bar sliding across while the app waits on the server (either way in Arabic). */
+@keyframes top-progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+@utility animate-top-progress {
+  animation: top-progress-slide 1.1s ease-in-out infinite;
+
+  [dir='rtl'] & {
+    animation-direction: reverse;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    width: 100%;
+    opacity: 0.6;
+  }
+}
+
 /* The bottom line of a tab row, drawn inside it so the active tab's underline can cover it. */
 @utility tab-bar-line {
   box-shadow: inset 0 -1px 0 var(--color-line);

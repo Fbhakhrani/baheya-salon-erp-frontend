@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft, Ban, CheckCircle2, Link2, Lock, Unlink, Wand2 } from 'lucide-vue-next'
+import { Ban, CheckCircle2, Link2, Lock, Unlink, Wand2 } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppBadge from '@/components/ui/AppBadge.vue'
@@ -112,13 +112,7 @@ const balanced = computed(
 
 <template>
   <div>
-    <PageHeader :title="t('nav.accounting')">
-      <template #actions>
-        <RouterLink :to="{ name: 'accounting.bank_statements' }">
-          <AppButton :icon="ArrowLeft">{{ t('accounting.bank.all_statements') }}</AppButton>
-        </RouterLink>
-      </template>
-    </PageHeader>
+    <PageHeader :title="t('nav.accounting')" />
     <AccountingTabs />
 
     <div v-if="loading" class="py-16 text-center"><AppSpinner /></div>

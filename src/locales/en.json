@@ -69,7 +69,8 @@
     "ok": "OK",
     "add_note": "Add a note",
     "are_you_sure": "Please confirm",
-    "all": "All"
+    "all": "All",
+    "back_to": "Back to {page}"
   },
   "clients": {
     "title": "Clients",
@@ -2911,7 +2912,8 @@
       "inv_reason_stock_only": "Stock moved, not in the books (before the books began, or not posted yet)",
       "inv_reason_amount": "The entry and the stock moves differ",
       "inv_more": "Showing the {shown} largest of {count}.",
-      "inv_hint": "As things stand now. The stock ledger is the value at cost of every stock move; the Inventory account is the balance in the journal. Positive differences mean the books show more than the stock."
+      "inv_hint": "As things stand now. The stock ledger is the value at cost of every stock move; the Inventory account is the balance in the journal. Positive differences mean the books show more than the stock.",
+      "loading": "Loading {report}…"
     },
     "settings": {
       "title": "Closing the books",

@@ -349,6 +349,7 @@ function downloadCsv(): void {
           "
           @click="preset(p)"
         >
+          <AppSpinner v-if="loading && state.from === p.from && state.to === p.to" class="me-1 inline size-3 align-[-2px]" />
           {{ t(`accounting.presets.${p.key}`) }}
         </button>
       </div>
@@ -361,7 +362,16 @@ function downloadCsv(): void {
       </p>
     </div>
 
-    <div v-if="loading" class="py-16 text-center"><AppSpinner /></div>
+    <div
+      v-if="loading"
+      class="flex flex-col items-center justify-center gap-3 rounded-xl border border-line bg-surface py-16 text-sm text-ink-soft"
+      role="status"
+      aria-live="polite"
+      data-test="report-loading"
+    >
+      <AppSpinner class="size-8 text-primary" />
+      <span>{{ t('accounting.reports.loading', { report: t(`accounting.reports.${state.report}`) }) }}</span>
+    </div>
 
     <!-- Profit and loss -->
     <ProfitLossReport v-else-if="state.report === 'pl' && pl" :pl="pl" :from="state.from" :to="state.to" />

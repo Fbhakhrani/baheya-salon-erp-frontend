@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
+import ModuleTabs, { type ModuleTab } from '@/components/ui/ModuleTabs.vue'
 
-const { t } = useI18n()
-const tabs = [
+/** Sections of Packages & deals. */
+const tabs: ModuleTab[] = [
   { name: 'offers.packages', label: 'offers.packages' },
   { name: 'offers.deals', label: 'offers.deals' },
   { name: 'offers.vouchers', label: 'offers.vouchers' },
@@ -10,15 +10,5 @@ const tabs = [
 </script>
 
 <template>
-  <nav v-tab-bar class="mb-5 tab-bar gap-1 tab-bar-line" :aria-label="t('nav.offers')">
-    <RouterLink
-      v-for="tab in tabs"
-      :key="tab.name"
-      :to="{ name: tab.name }"
-      class="border-b-2 border-transparent px-4 py-2.5 text-sm whitespace-nowrap text-muted hover:text-ink"
-      active-class="!border-primary font-medium !text-ink"
-    >
-      {{ t(tab.label) }}
-    </RouterLink>
-  </nav>
+  <ModuleTabs :tabs="tabs" label="nav.offers" />
 </template>

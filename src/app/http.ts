@@ -22,7 +22,17 @@ export function ensureCsrfCookie(): Promise<unknown> {
   return csrfReady
 }
 
+/**
+ * How many requests are waiting on the server right now. The top progress bar shows while any
+ * is, so a click that has to wait for data visibly does something.
+ */
+export const pending = ref(0)
+function settled(): void {
+  pending.value = Math.max(0, pending.value - 1)
+}
+
 http.interceptors.request.use(async (config) => {
+  pending.value++
   // Server messages come back in the language of the app.
   config.headers.set('Accept-Language', currentLocale())
   if (config.method && !['get', 'head', 'options'].includes(config.method.toLowerCase())) {
@@ -47,11 +57,13 @@ export const writes = ref(0)
 
 http.interceptors.response.use(
   (response) => {
+    settled()
     const method = response.config.method?.toLowerCase() ?? 'get'
     if (!['get', 'head', 'options'].includes(method) && !response.config.url?.startsWith('/chatter')) writes.value++
     return response
   },
   async (error: AxiosError) => {
+    settled()
     if (error.response?.status === 401) onUnauthorized()
     if (error.response?.status === 419) csrfReady = null
     const retried = await overCapacity(error)
