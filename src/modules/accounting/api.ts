@@ -423,6 +423,88 @@ export interface StatementImport {
   lines: { date: string; description: string | null; reference: string | null; amount: string }[]
 }
 
+export type AgingBucket = 'current' | 'd30' | 'd60' | 'd90' | 'over90'
+
+export interface AgingItem {
+  date: string
+  due: string
+  code: string
+  reference: string | null
+  entry_id: string
+  amount: string
+  open: string
+  days_overdue: number
+  bucket: AgingBucket
+}
+
+export interface AgingRow extends Record<AgingBucket, string> {
+  party_id: string | null
+  code: string | null
+  name_en: string | null
+  name_ar: string | null
+  total: string
+  advance: string
+  items: AgingItem[]
+}
+
+export interface Aging {
+  kind: 'receivable' | 'payable'
+  date: string
+  rows: AgingRow[]
+  totals: Record<AgingBucket | 'total', string>
+  ledger_balance: string
+  agrees: boolean
+}
+
+export type GrniBucket = 'd30' | 'd60' | 'd90' | 'over90'
+
+export interface GrniAging {
+  date: string
+  rows: {
+    id: string
+    kind: 'receipt' | 'return' | 'landed_cost'
+    code: string | null
+    date: string
+    days: number
+    bucket: GrniBucket
+    supplier_id: string | null
+    supplier_en: string | null
+    supplier_ar: string | null
+    order_id: string | null
+    order_code: string | null
+    receipt_id: string | null
+    receipt_code: string | null
+    billed: string[]
+    amount: string
+  }[]
+  totals: Record<GrniBucket | 'total', string>
+  other: { entry_id: string; code: string; date: string; memo: string | null; amount: string }[]
+  other_total: string
+  ledger_balance: string
+  agrees: boolean
+}
+
+export interface InventoryReconciliation {
+  branches: { branch_id: string | null; name_en: string | null; name_ar: string | null; stock: string; books: string; difference: string }[]
+  stock: string
+  books: string
+  difference: string
+  documents: {
+    source_id: string | null
+    source_type: string | null
+    kind: string | null
+    reference: string | null
+    entry_id: string | null
+    entry_code: string | null
+    date: string | null
+    reason: 'books_only' | 'stock_only' | 'amount'
+    stock: string
+    books: string
+    difference: string
+  }[]
+  documents_count: number
+}
+
 type Query = Record<string, string | number | boolean | null | undefined>
 const clean = (query: Query) => Object.fromEntries(Object.entries(query).filter(([, v]) => v !== '' && v !== null && v !== undefined))
 
@@ -591,6 +673,10 @@ export const accountingApi = {
   balanceSheet: (query: Query) => http.get<BalanceSheet>('/accounting/reports/balance-sheet', { params: clean(query) }).then((r) => r.data),
   vatReturn: (query: Query) => http.get<VatReturn>('/accounting/reports/vat-return', { params: clean(query) }).then((r) => r.data),
   cashFlow: (query: Query) => http.get<CashFlow>('/accounting/reports/cash-flow', { params: clean(query) }).then((r) => r.data),
+  aging: (query: Query) => http.get<Aging>('/accounting/reports/aging', { params: clean(query) }).then((r) => r.data),
+  grniAging: (query: Query) => http.get<GrniAging>('/accounting/reports/grni-aging', { params: clean(query) }).then((r) => r.data),
+  inventoryReconciliation: (query: Query) =>
+    http.get<InventoryReconciliation>('/accounting/reports/inventory-reconciliation', { params: clean(query) }).then((r) => r.data),
   equityChanges: (query: Query) =>
     http.get<EquityChanges>('/accounting/reports/equity-changes', { params: clean(query) }).then((r) => r.data),
 

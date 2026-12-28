@@ -15,15 +15,21 @@ import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import AccountingTabs from '../components/AccountingTabs.vue'
 import AccountSelect from '../components/AccountSelect.vue'
 import AccountLedgerReport from '../components/reports/AccountLedgerReport.vue'
+import AgingReport from '../components/reports/AgingReport.vue'
 import BalanceSheetReport from '../components/reports/BalanceSheetReport.vue'
 import CashFlowReport from '../components/reports/CashFlowReport.vue'
 import EquityChangesReport from '../components/reports/EquityChangesReport.vue'
+import GrniReport from '../components/reports/GrniReport.vue'
+import InventoryReconReport from '../components/reports/InventoryReconReport.vue'
 import ProfitLossReport from '../components/reports/ProfitLossReport.vue'
 import TrialBalanceReport from '../components/reports/TrialBalanceReport.vue'
 import VatReturnReport from '../components/reports/VatReturnReport.vue'
 import {
   accountingApi,
   type Account,
+  type Aging,
+  type GrniAging,
+  type InventoryReconciliation,
   type BalanceSheet,
   type CashFlow,
   type EquityChanges,
@@ -44,8 +50,10 @@ const router = useRouter()
 const { local } = useBooks()
 const { branches, load: loadBranches } = useBookingBranch()
 
-type Report = 'tb' | 'ledger' | 'pl' | 'bs' | 'cf' | 'eq' | 'vat'
-const reports: Report[] = ['pl', 'bs', 'cf', 'eq', 'tb', 'ledger', 'vat']
+type Report = 'tb' | 'ledger' | 'pl' | 'bs' | 'cf' | 'eq' | 'ar' | 'ap' | 'grni' | 'inv' | 'vat'
+const reports: Report[] = ['pl', 'bs', 'cf', 'eq', 'tb', 'ledger', 'ar', 'ap', 'grni', 'inv', 'vat']
+/** Reports read on one day rather than over a period. */
+const onADay: Report[] = ['bs', 'ar', 'ap', 'grni']
 const q = route.query
 const state = reactive({
   report: (reports.includes(q.report as Report) ? q.report : 'pl') as Report,
@@ -69,6 +77,9 @@ const bs = ref<BalanceSheet | null>(null)
 const vat = ref<VatReturn | null>(null)
 const cf = ref<CashFlow | null>(null)
 const eq = ref<EquityChanges | null>(null)
+const aging = ref<Aging | null>(null)
+const grni = ref<GrniAging | null>(null)
+const inv = ref<InventoryReconciliation | null>(null)
 
 async function load(): Promise<void> {
   loading.value = true
@@ -80,6 +91,14 @@ async function load(): Promise<void> {
     if (state.report === 'vat') vat.value = await accountingApi.vatReturn(period)
     if (state.report === 'cf') cf.value = await accountingApi.cashFlow(period)
     if (state.report === 'eq') eq.value = await accountingApi.equityChanges(period)
+    if (state.report === 'ar' || state.report === 'ap')
+      aging.value = await accountingApi.aging({
+        kind: state.report === 'ar' ? 'receivable' : 'payable',
+        date: state.date,
+        branch_id: state.branch_id,
+      })
+    if (state.report === 'grni') grni.value = await accountingApi.grniAging({ date: state.date, branch_id: state.branch_id })
+    if (state.report === 'inv') inv.value = await accountingApi.inventoryReconciliation({ branch_id: state.branch_id })
     if (state.report === 'ledger')
       ledger.value = state.account_id ? await accountingApi.ledger({ ...period, account_id: state.account_id, page: state.page }) : null
   } catch (error) {
@@ -95,8 +114,8 @@ watch(
     if (before && now.page === before.page && (now.account_id !== before.account_id || now.from !== before.from || now.to !== before.to))
       state.page = 1
     const query: Record<string, string> = { report: state.report }
-    if (state.report === 'bs') query.date = state.date
-    else Object.assign(query, { from: state.from, to: state.to })
+    if (onADay.includes(state.report)) query.date = state.date
+    else if (state.report !== 'inv') Object.assign(query, { from: state.from, to: state.to })
     if (state.branch_id) query.branch_id = state.branch_id
     if (state.cost_center_id && ['pl', 'tb', 'ledger'].includes(state.report)) query.cost_center_id = state.cost_center_id
     if (state.report === 'ledger' && state.account_id) query.account_id = state.account_id
@@ -204,13 +223,28 @@ function downloadCsv(): void {
         c.closing,
       ]),
     ]
+  } else if ((state.report === 'ar' || state.report === 'ap') && aging.value) {
+    rows = [
+      ['Code', 'Name', 'Not yet due', '1-30', '31-60', '61-90', 'Over 90', 'Total'],
+      ...aging.value.rows.map((r) => [r.code ?? '', local(r.name_en, r.name_ar), r.current, r.d30, r.d60, r.d90, r.over90, r.total]),
+    ]
+  } else if (state.report === 'grni' && grni.value) {
+    rows = [
+      ['Document', 'Supplier', 'Date', 'Days', 'Billed', 'Open'],
+      ...grni.value.rows.map((r) => [r.code ?? '', local(r.supplier_en, r.supplier_ar), r.date, r.days, r.billed.join(' '), r.amount]),
+    ]
+  } else if (state.report === 'inv' && inv.value) {
+    rows = [
+      ['Entry', 'Reference', 'Date', 'Reason', 'Stock', 'Books', 'Difference'],
+      ...inv.value.documents.map((d) => [d.entry_code ?? '', d.reference ?? '', d.date ?? '', d.reason, d.stock, d.books, d.difference]),
+    ]
   } else if (state.report === 'vat' && vat.value) {
     rows = Object.entries(vat.value).map(([k, v]) => [k, String(v)])
   }
   const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
-  link.download = `${state.report}-${state.report === 'bs' ? state.date : `${state.from}_${state.to}`}.csv`
+  link.download = `${state.report}-${onADay.includes(state.report) || state.report === 'inv' ? state.date : `${state.from}_${state.to}`}.csv`
   link.click()
   URL.revokeObjectURL(link.href)
 }
@@ -241,13 +275,13 @@ function downloadCsv(): void {
 
     <AppCard class="mb-4 print:hidden">
       <div class="flex flex-wrap items-end gap-3 text-sm">
-        <template v-if="state.report === 'bs'">
+        <template v-if="onADay.includes(state.report)">
           <label class="grid gap-1">
             <span class="text-xs text-ink-soft">{{ t('accounting.reports.as_of') }}</span>
             <input v-model.lazy="state.date" type="date" class="h-10 rounded-lg border border-line bg-surface px-3" />
           </label>
         </template>
-        <template v-else>
+        <template v-else-if="state.report !== 'inv'">
           <label class="grid gap-1">
             <span class="text-xs text-ink-soft">{{ t('reports.from') }}</span>
             <input v-model.lazy="state.from" type="date" class="h-10 rounded-lg border border-line bg-surface px-3" />
@@ -277,7 +311,7 @@ function downloadCsv(): void {
         </label>
         <AppCheckbox v-if="state.report === 'pl'" v-model="state.compare" :label="t('accounting.reports.compare')" class="mb-2.5" />
       </div>
-      <div v-if="state.report !== 'bs'" class="mt-3 flex flex-wrap gap-1.5">
+      <div v-if="!onADay.includes(state.report) && state.report !== 'inv'" class="mt-3 flex flex-wrap gap-1.5">
         <button
           v-for="p in presets"
           :key="p.key"
@@ -297,7 +331,9 @@ function downloadCsv(): void {
 
     <div class="mb-3 hidden print:block">
       <h2 class="text-lg font-bold">{{ t(`accounting.reports.${state.report}`) }}</h2>
-      <p class="text-sm">{{ state.report === 'bs' ? format.date(state.date) : `${format.date(state.from)} – ${format.date(state.to)}` }}</p>
+      <p class="text-sm">
+        {{ onADay.includes(state.report) ? format.date(state.date) : `${format.date(state.from)} – ${format.date(state.to)}` }}
+      </p>
     </div>
 
     <div v-if="loading" class="py-16 text-center"><AppSpinner /></div>
@@ -319,6 +355,15 @@ function downloadCsv(): void {
 
     <!-- Changes in equity -->
     <EquityChangesReport v-else-if="state.report === 'eq' && eq" :eq="eq" />
+
+    <!-- Aged receivables and payables -->
+    <AgingReport v-else-if="(state.report === 'ar' || state.report === 'ap') && aging" :aging="aging" />
+
+    <!-- Received, not yet billed -->
+    <GrniReport v-else-if="state.report === 'grni' && grni" :grni="grni" />
+
+    <!-- Stock against the books -->
+    <InventoryReconReport v-else-if="state.report === 'inv' && inv" :recon="inv" />
 
     <!-- VAT return -->
     <VatReturnReport v-else-if="state.report === 'vat' && vat" :vat="vat" />
