@@ -6,6 +6,8 @@ export interface ShiftTotals {
   credit_notes: number
   sales: string | null
   refunds: string | null
+  /** Wallet top-ups and gift cards sold: money kept for clients, not sales. */
+  prepaid?: string | null
   discounts: string | null
   vat: string | null
   by_method: Record<string, string | null>

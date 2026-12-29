@@ -344,7 +344,7 @@ async function save(): Promise<void> {
             v-model="form.payment_request_threshold"
             type="number"
             min="0"
-            step="100"
+            step="0.01"
             dir="ltr"
             :disabled="!isOwner"
             :label="t('settings.payment_request_threshold')"

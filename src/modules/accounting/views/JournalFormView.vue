@@ -144,18 +144,18 @@ async function save(): Promise<void> {
 
     <form class="grid gap-4 [&>*]:min-w-0" @submit.prevent="save">
       <AppCard>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>*]:min-w-0">
           <AppInput v-model="form.date" type="date" :max="today()" :label="t('accounting.date')" :error="errors.date" required />
           <label class="grid gap-1.5">
             <span class="text-sm font-medium text-ink-soft">{{ t('accounting.journals.kind') }}</span>
-            <select v-model="form.kind" class="h-10 rounded-lg border border-line bg-surface px-3 text-sm">
+            <select v-model="form.kind" class="h-10 w-full min-w-0 truncate rounded-lg border border-line bg-surface px-3 text-sm">
               <option value="manual">{{ t('accounting.kinds.manual') }}</option>
               <option value="opening">{{ t('accounting.kinds.opening') }}</option>
             </select>
           </label>
           <label class="grid gap-1.5">
             <span class="text-sm font-medium text-ink-soft">{{ t('accounting.branch') }}</span>
-            <select v-model="form.branch_id" class="h-10 rounded-lg border border-line bg-surface px-3 text-sm">
+            <select v-model="form.branch_id" class="h-10 w-full min-w-0 truncate rounded-lg border border-line bg-surface px-3 text-sm">
               <option value="">{{ t('accounting.no_branch') }}</option>
               <option v-for="b in branches" :key="b.id" :value="b.id">{{ local(b.name_en, b.name_ar) }}</option>
             </select>

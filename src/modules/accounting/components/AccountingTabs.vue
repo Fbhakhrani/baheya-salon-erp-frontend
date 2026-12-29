@@ -10,6 +10,7 @@ const tabs: ModuleTab[] = [
   { name: 'accounting.bank_statements', label: 'accounting.tabs.bank' },
   { name: 'accounting.branch_settlements', label: 'accounting.tabs.branch_settlements' },
   { name: 'accounting.suppliers', label: 'accounting.tabs.suppliers' },
+  { name: 'accounting.assets', label: 'accounting.tabs.assets' },
   { name: 'accounting.accounts', label: 'accounting.tabs.accounts' },
   { name: 'accounting.cost_centers', label: 'accounting.tabs.cost_centers' },
   { name: 'accounting.currencies', label: 'accounting.tabs.currencies' },

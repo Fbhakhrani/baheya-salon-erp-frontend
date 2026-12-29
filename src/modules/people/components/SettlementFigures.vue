@@ -20,6 +20,7 @@ const earnings = computed(() =>
         years: num(s.value.service_years).toFixed(2),
         full: format.money(s.value.award_full),
         pct: Math.round(num(s.value.award_fraction) * 100),
+        article: s.value.breakdown?.article ?? '84',
       }),
     },
     {
@@ -88,6 +89,14 @@ const deductions = computed(() =>
         </tr>
       </tbody>
     </table>
+    <p
+      v-if="settlement.breakdown?.months_without_payroll"
+      class="mt-3 rounded-lg bg-warning-soft p-3 text-sm text-warning"
+      role="alert"
+      data-test="months-without-payroll"
+    >
+      {{ t('hr.eos.months_without_payroll', { n: settlement.breakdown.months_without_payroll }) }}
+    </p>
     <p v-if="settlement.breakdown?.excluded_days" class="mt-3 text-xs text-muted">
       {{ t('hr.eos.excluded', { n: settlement.breakdown.excluded_days }) }}
     </p>

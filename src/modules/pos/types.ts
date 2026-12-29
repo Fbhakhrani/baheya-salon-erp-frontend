@@ -63,6 +63,8 @@ export interface Invoice {
   paid: string
   change: string
   qr: string | null
+  /** Wallet top-ups alone: printed as a payment receipt, without VAT or the ZATCA QR code. */
+  is_receipt?: boolean
   /** The signed e-invoice (ZATCA phase 2), when the branch is onboarded. */
   zatca?: { status: 'pending' | 'reported' | 'warning' | 'rejected' | 'failed'; counter: number; environment: string } | null
   reason: string | null
@@ -160,6 +162,8 @@ export interface CartQuote {
   }[]
   gross: string
   covered: string
+  /** Of what is covered: the part paid with package sessions (the rest with gift cards). */
+  covered_by_packages?: string
   offers: string
   voucher: string
   discount: string

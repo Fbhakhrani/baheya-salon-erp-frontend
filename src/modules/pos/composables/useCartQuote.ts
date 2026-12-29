@@ -99,6 +99,7 @@ export function useCartQuote(cart: ReturnType<typeof useCart>, input: () => Omit
     if (!q) return { ...cart.totals.value, offers: 0, voucher: 0 }
     return {
       covered: Number(q.covered),
+      coveredByPackages: Number(q.covered_by_packages ?? 0),
       offers: Number(q.offers),
       voucher: Number(q.voucher ?? 0),
       discount: Number(q.discount),

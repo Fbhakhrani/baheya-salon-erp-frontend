@@ -148,6 +148,7 @@ export function useCart(vatRate: () => number) {
     return rows.map((r) => {
       const total = r.gross - r.discount
       const covered = r.line.giftCardItemId || r.line.clientPackageItemId ? r.gross : 0
+      const byPackage = r.line.clientPackageItemId ? r.gross : 0
       const net = beforeVat(total, r.taxable ? vatRate() : 0)
       return {
         ...r,
@@ -157,17 +158,20 @@ export function useCart(vatRate: () => number) {
         net: sar(net),
         vat: sar(total - net),
         covered: sar(covered),
+        coveredByPackage: sar(byPackage),
       }
     })
   })
 
   const totals = computed(() => {
-    const sum = (key: 'gross' | 'discount' | 'total' | 'net' | 'vat' | 'covered') => total(priced.value.map((r) => r[key]))
+    const sum = (key: 'gross' | 'discount' | 'total' | 'net' | 'vat' | 'covered' | 'coveredByPackage') =>
+      total(priced.value.map((r) => r[key]))
     const covered = sum('covered')
     return {
       gross: sar(sum('gross')),
       discount: sar(sum('discount') - covered),
       covered: sar(covered),
+      coveredByPackages: sar(sum('coveredByPackage')),
       net: sar(sum('net')),
       vat: sar(sum('vat')),
       total: sar(sum('total')),

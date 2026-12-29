@@ -14,6 +14,7 @@ export function reportColumns(group: SalesGroup): Record<ReportName, Col[]> {
       { key: 'sales' },
       { key: 'refunds' },
       { key: 'discounts' },
+      { key: 'prepaid_used' },
       { key: 'net' },
       { key: 'vat' },
       { key: 'total' },

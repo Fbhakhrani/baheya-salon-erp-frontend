@@ -2,9 +2,18 @@
 import { useI18n } from 'vue-i18n'
 import { useFormat } from '@/composables/useFormat'
 
-/** The cart's totals: what gift cards, offers, the voucher and discounts took off, VAT and the total. */
+/** The cart's totals: what gift cards, package sessions, offers, the voucher and discounts took off, VAT and the total. */
 defineProps<{
-  totals: { covered: number; offers: number; voucher: number; discount: number; net: number; vat: number; total: number }
+  totals: {
+    covered: number
+    coveredByPackages?: number
+    offers: number
+    voucher: number
+    discount: number
+    net: number
+    vat: number
+    total: number
+  }
   vatRate: number
   voucher: string | null
 }>()
@@ -15,9 +24,13 @@ const format = useFormat()
 
 <template>
   <dl class="grid grid-cols-[1fr_auto] gap-y-1 text-sm">
-    <template v-if="totals.covered > 0">
+    <template v-if="totals.covered - (totals.coveredByPackages ?? 0) > 0">
       <dt class="text-muted">{{ t('gift.paid_by_card') }}</dt>
-      <dd class="text-end">−{{ format.money(totals.covered) }}</dd>
+      <dd class="text-end">−{{ format.money(totals.covered - (totals.coveredByPackages ?? 0)) }}</dd>
+    </template>
+    <template v-if="(totals.coveredByPackages ?? 0) > 0">
+      <dt class="text-muted">{{ t('pos.package_session') }}</dt>
+      <dd class="text-end">−{{ format.money(totals.coveredByPackages ?? 0) }}</dd>
     </template>
     <template v-if="totals.offers > 0">
       <dt class="text-muted">{{ t('offers.offers') }}</dt>

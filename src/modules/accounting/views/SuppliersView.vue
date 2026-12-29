@@ -108,7 +108,11 @@ function edit(supplier: Supplier | null): void {
 async function save(): Promise<void> {
   saving.value = true
   errors.value = {}
-  const nul = (v: string) => (v.trim() === '' ? null : v.trim())
+  // A number box gives a number, a text box a string: either way, empty means none.
+  const nul = (v: string | number | null | undefined) => {
+    const text = String(v ?? '').trim()
+    return text === '' ? null : text
+  }
   const data = {
     name_en: form.name_en,
     name_ar: nul(form.name_ar),
@@ -263,7 +267,7 @@ async function save(): Promise<void> {
               v-model="form[limitKey(p)]"
               type="number"
               min="0"
-              step="100"
+              step="0.01"
               dir="ltr"
               :disabled="!isOwner"
               :placeholder="t('accounting.suppliers.no_limit')"

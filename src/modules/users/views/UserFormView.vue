@@ -271,7 +271,7 @@ async function resetTwoFactor(): Promise<void> {
             v-model="form.approval_limit"
             type="number"
             min="0"
-            step="100"
+            step="0.01"
             dir="ltr"
             required
             :label="t('users.approval_limit_label')"

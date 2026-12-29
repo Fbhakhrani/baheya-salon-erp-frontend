@@ -114,6 +114,7 @@ export interface BillLine {
   description: string | null
   amount: string
   vat_rate: string
+  vat_treatment?: 'standard' | 'zero' | 'exempt' | 'out_of_scope'
   vat: string
   account?: { id: string; code: string; name_en: string; name_ar: string | null }
 }
@@ -232,7 +233,7 @@ export interface LedgerRow {
   source_type: string | null
   source_id: string | null
   kind: string
-  party: string | null
+  party: { en: string; ar: string } | null
   debit: string
   credit: string
   balance: string
@@ -297,6 +298,7 @@ export interface VatReturn {
   purchases_standard: string
   purchases_standard_vat: string
   purchases_zero: string
+  purchases_exempt?: string
   purchases_total: string
   net_vat: string
 }
@@ -542,6 +544,7 @@ export interface MoneyTransfer {
   to_account: AccountRef
   amount: string
   fee: string
+  fee_vat: string
   received: string
   branch: Named | null
   reference: string | null
@@ -556,6 +559,7 @@ export interface MoneyTransferInput {
   to_account_id: string
   amount: string
   fee: string
+  fee_vat: string
   branch_id: string | null
   reference: string | null
   notes: string | null
@@ -599,6 +603,55 @@ export interface BranchBalance {
   a_owes: string
   b_owes: string
   count: number
+  payer: string
+  payee: string
+  net: string
+}
+
+/** An asset in the register, with what is depreciated and what it is still worth in the books. */
+export interface FixedAsset {
+  id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+  account_id: string
+  branch_id: string | null
+  cost_center_id: string | null
+  cost: string
+  salvage: string
+  in_service_on: string
+  useful_life_months: number
+  reference: string | null
+  notes: string | null
+  status: 'active' | 'disposed'
+  disposed_on: string | null
+  disposal_notes: string | null
+  account: AccountRef | null
+  branch: Named | null
+  cost_center: Named | null
+  monthly: string
+  depreciated: string
+  book_value: string
+  due_this_month: string
+}
+
+export type FixedAssetInput = Pick<
+  FixedAsset,
+  | 'name_en'
+  | 'name_ar'
+  | 'account_id'
+  | 'branch_id'
+  | 'cost_center_id'
+  | 'cost'
+  | 'salvage'
+  | 'in_service_on'
+  | 'useful_life_months'
+  | 'reference'
+  | 'notes'
+>
+
+/** What one branch owes another in the books (Inter-branch balances), netted both ways. */
+export interface BranchOwed {
   payer: string
   payee: string
   net: string
@@ -700,6 +753,14 @@ export const accountingApi = {
     http.get<{ data: JournalParty[] }>('/accounting/journal-parties', { params: { type, q } }).then((r) => r.data.data),
   /** Cash and bank accounts a bill can be paid from. */
   payAccounts: () => http.get<{ data: { id: string }[] }>('/accounting/pay-accounts').then((r) => r.data.data.map((a) => a.id)),
+  fixedAssets: () => http.get<{ data: FixedAsset[]; accounts: AccountRef[] }>('/accounting/fixed-assets').then((r) => r.data),
+  saveFixedAsset: (data: FixedAssetInput, id?: string) =>
+    (id ? http.put(`/accounting/fixed-assets/${id}`, data) : http.post('/accounting/fixed-assets', data)).then(
+      (r) => r.data.data as FixedAsset,
+    ),
+  disposeFixedAsset: (id: string, data: { date: string; notes: string | null }) =>
+    http.post(`/accounting/fixed-assets/${id}/dispose`, data),
+  deleteFixedAsset: (id: string) => http.delete(`/accounting/fixed-assets/${id}`),
   costCenters: () => http.get<{ data: CostCenter[] }>('/accounting/cost-centers').then((r) => r.data.data),
   createCostCenter: (data: Partial<CostCenter>) =>
     http.post<{ data: CostCenter }>('/accounting/cost-centers', data).then((r) => r.data.data),
@@ -709,9 +770,12 @@ export const accountingApi = {
 
   branchMoves: (query: Query) =>
     http
-      .get<{ data: BranchMove[]; summary: BranchBalance[]; branches: Named[] }>('/accounting/branch-settlements/moves', {
-        params: clean(query),
-      })
+      .get<{ data: BranchMove[]; summary: BranchBalance[]; books: BranchOwed[]; branches: Named[] }>(
+        '/accounting/branch-settlements/moves',
+        {
+          params: clean(query),
+        },
+      )
       .then((r) => r.data),
   branchSettlements: () => http.get<{ data: BranchSettlement[] }>('/accounting/branch-settlements').then((r) => r.data.data),
   settleBranches: (data: {
@@ -719,6 +783,17 @@ export const accountingApi = {
     date: string
     from_account_id: string | null
     to_account_id: string | null
+    reference: string | null
+    notes: string | null
+  }) => http.post<{ data: BranchSettlement }>('/accounting/branch-settlements', data).then((r) => r.data.data),
+  /** Settles an amount the books show one branch owes another, without picking services. */
+  settleOwed: (data: {
+    payer_branch_id: string
+    payee_branch_id: string
+    amount: string
+    date: string
+    from_account_id: string
+    to_account_id: string
     reference: string | null
     notes: string | null
   }) => http.post<{ data: BranchSettlement }>('/accounting/branch-settlements', data).then((r) => r.data.data),

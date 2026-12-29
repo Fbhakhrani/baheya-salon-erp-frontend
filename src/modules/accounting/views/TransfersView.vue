@@ -67,6 +67,7 @@ const blank = () => ({
   to_account_id: '',
   amount: '',
   fee: '',
+  fee_vat: '',
   branch_id: '',
   reference: '',
   notes: '',
@@ -98,6 +99,7 @@ async function save(): Promise<void> {
       to_account_id: form.to_account_id,
       amount: text(form.amount),
       fee: text(form.fee) || '0',
+      fee_vat: text(form.fee_vat) || '0',
       branch_id: form.branch_id || null,
       reference: nul(form.reference),
       notes: nul(form.notes),
@@ -301,6 +303,18 @@ async function cancel(transfer: MoneyTransfer): Promise<void> {
           :label="t('accounting.transfers.fee')"
           :error="errors.fee"
           :hint="t('accounting.transfers.fee_hint')"
+          dir="ltr"
+        />
+        <AppInput
+          v-if="Number(form.fee) > 0"
+          v-model="form.fee_vat"
+          name="fee_vat"
+          type="number"
+          step="0.01"
+          min="0"
+          :label="t('accounting.transfers.fee_vat')"
+          :error="errors.fee_vat"
+          :hint="t('accounting.transfers.fee_vat_hint')"
           dir="ltr"
         />
         <AppInput v-model="form.date" name="date" type="date" :max="today()" :label="t('accounting.date')" :error="errors.date" required />

@@ -16,6 +16,15 @@ const { t, locale } = useI18n()
 const format = useFormat()
 const qrImage = ref('')
 
+/** A wallet top-up alone is money held for the client: a payment receipt, not a tax invoice. */
+const title = computed(() => {
+  if (props.invoice.is_receipt) {
+    return props.invoice.type === 'credit_note' ? 'إيصال رد مبلغ · Refund receipt' : 'إيصال استلام مبلغ · Payment receipt'
+  }
+
+  return props.invoice.type === 'credit_note' ? 'إشعار دائن · Credit note' : 'فاتورة ضريبية مبسطة · Simplified tax invoice'
+})
+
 watchEffect(() => {
   const qr = props.invoice.qr
   if (!qr) {
@@ -66,7 +75,7 @@ const discountOnly = computed(() => Number(props.invoice.discount) - giftCovered
         السجل التجاري / CR <span dir="ltr">{{ company.cr_number }}</span>
       </p>
       <p class="mt-3 border-y border-dashed border-line-strong py-1.5 font-bold">
-        {{ invoice.type === 'credit_note' ? 'إشعار دائن · Credit note' : 'فاتورة ضريبية مبسطة · Simplified tax invoice' }}
+        {{ title }}
       </p>
     </header>
 
@@ -137,11 +146,13 @@ const discountOnly = computed(() => Number(props.invoice.discount) - giftCovered
         <dt>{{ t('pos.discount') }}</dt>
         <dd class="text-end">−{{ money(discountOnly) }}</dd>
       </template>
-      <dt>{{ t('pos.total_excl_vat') }}</dt>
-      <dd class="text-end">{{ money(invoice.net) }}</dd>
-      <dt>{{ t('pos.vat_15') }}</dt>
-      <dd class="text-end">{{ money(invoice.vat) }}</dd>
-      <dt class="text-sm font-bold">{{ t('pos.total_incl_vat') }}</dt>
+      <template v-if="!invoice.is_receipt">
+        <dt>{{ t('pos.total_excl_vat') }}</dt>
+        <dd class="text-end">{{ money(invoice.net) }}</dd>
+        <dt>{{ t('pos.vat_15') }}</dt>
+        <dd class="text-end">{{ money(invoice.vat) }}</dd>
+      </template>
+      <dt class="text-sm font-bold">{{ invoice.is_receipt ? t('pos.total') : t('pos.total_incl_vat') }}</dt>
       <dd class="text-end text-sm font-bold">{{ money(invoice.total) }}</dd>
     </dl>
 

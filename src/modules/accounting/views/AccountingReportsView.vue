@@ -206,7 +206,16 @@ function downloadCsv(): void {
     rows = [
       ['Date', 'Entry', 'Reference', 'Memo', 'Party', 'Debit', 'Credit', 'Balance'],
       ['', '', '', 'Opening balance', '', '', '', ledger.value.opening],
-      ...ledger.value.data.map((r) => [r.date, r.code, r.reference ?? '', r.memo ?? '', r.party ?? '', r.debit, r.credit, r.balance]),
+      ...ledger.value.data.map((r) => [
+        r.date,
+        r.code,
+        r.reference ?? '',
+        r.memo ?? '',
+        r.party ? local(r.party.en, r.party.ar) : '',
+        r.debit,
+        r.credit,
+        r.balance,
+      ]),
     ]
   } else if (state.report === 'pl' && pl.value) {
     rows = [

@@ -72,6 +72,12 @@ export const accountingRoutes: RouteRecordRaw[] = [
     meta: { permission: 'accounting.view', title: 'accounting.tabs.branch_settlements', section: 'nav.accounting' },
   },
   {
+    path: 'accounting/assets',
+    name: 'accounting.assets',
+    component: () => import('@/modules/accounting/views/AssetsView.vue'),
+    meta: { permission: 'accounting.view', title: 'accounting.tabs.assets', section: 'nav.accounting' },
+  },
+  {
     path: 'accounting/currencies',
     name: 'accounting.currencies',
     component: () => import('@/modules/accounting/views/CurrenciesView.vue'),

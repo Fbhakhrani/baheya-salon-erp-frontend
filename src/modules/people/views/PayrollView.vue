@@ -14,6 +14,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
+import ProvisionBooking from '@/modules/accounting/components/ProvisionBooking.vue'
 import { servicesApi } from '@/modules/services/api'
 import type { Branch } from '@/types/api'
 import { payrollApi } from '../api'
@@ -272,6 +273,7 @@ async function removeItem(row: PayItem): Promise<void> {
       </DataTable>
       <p class="p-4 text-xs text-muted">{{ t('hr.provisions_hint') }}</p>
     </AppCard>
+    <ProvisionBooking v-if="view === 'provisions' && session.can('accounting.view')" class="mt-6" />
 
     <AppDialog v-model:open="createOpen" :title="t('hr.new_payroll')">
       <div class="grid gap-4 sm:grid-cols-2">

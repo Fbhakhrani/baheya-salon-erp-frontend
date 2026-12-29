@@ -15,7 +15,8 @@ import { ask } from '@/composables/useAsk'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import AccountingTabs from '../components/AccountingTabs.vue'
-import { accountingApi, type BranchBalance, type BranchMove, type BranchSettlement, type MoneyAccount } from '../api'
+import SettleOwedDialog from '../components/SettleOwedDialog.vue'
+import { accountingApi, type BranchBalance, type BranchMove, type BranchOwed, type BranchSettlement, type MoneyAccount } from '../api'
 import { fieldErrors, today, useBooks } from '../shared'
 
 /**
@@ -35,6 +36,14 @@ const tab = ref<'open' | 'settled' | 'settlements'>('open')
 const filters = reactive({ branch_id: '', from: '', to: '' })
 const moves = ref<BranchMove[]>([])
 const summary = ref<BranchBalance[]>([])
+/** What the branches owe each other in the books, from every source (stock, payroll, prepaid sales, payments). */
+const books = ref<BranchOwed[]>([])
+const settling = ref<BranchOwed | null>(null)
+const settlingOpen = ref(false)
+function settleOwed(owed: BranchOwed): void {
+  settling.value = owed
+  settlingOpen.value = true
+}
 const branches = ref<{ id: string; name_en: string; name_ar: string | null }[]>([])
 const settlements = ref<BranchSettlement[]>([])
 const accounts = ref<MoneyAccount[]>([])
@@ -59,6 +68,7 @@ async function load(): Promise<void> {
       const result = await accountingApi.branchMoves({ ...filters, status: tab.value })
       moves.value = result.data
       summary.value = result.summary
+      books.value = result.books ?? []
       branches.value = result.branches
     }
     picked.value = new Set([...picked.value].filter((id) => moves.value.some((m) => m.id === id && !m.settlement_id)))
@@ -167,7 +177,25 @@ async function cancel(s: BranchSettlement): Promise<void> {
     <PageHeader :title="t('nav.accounting')" :subtitle="t('branch_settlements.subtitle')" />
     <AccountingTabs />
 
-    <!-- What the branches owe each other now -->
+    <!-- What the branches owe each other in the books -->
+    <section v-if="books.length && tab !== 'settlements'" class="mb-4">
+      <h2 class="mb-1 text-sm font-semibold">{{ t('branch_settlements.books_title') }}</h2>
+      <p class="mb-2 text-xs text-muted">{{ t('branch_settlements.books_hint') }}</p>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <AppCard v-for="o in books" :key="o.payer + o.payee">
+          <p class="flex items-center gap-1.5 text-sm font-medium">
+            {{ branchName(o.payer) }} <ArrowRight class="size-4 text-muted rtl:rotate-180" /> {{ branchName(o.payee) }}
+          </p>
+          <p class="mt-1 text-2xl font-semibold tabular-nums" dir="ltr">{{ amount(o.net) }}</p>
+          <AppButton v-if="canManage" size="sm" class="mt-3" :icon="Landmark" @click="settleOwed(o)">{{
+            t('branch_settlements.settle_owed')
+          }}</AppButton>
+        </AppCard>
+      </div>
+    </section>
+
+    <!-- What the branches owe each other for services given elsewhere -->
+    <h2 v-if="summary.length" class="mb-2 text-sm font-semibold">{{ t('branch_settlements.services_title') }}</h2>
     <div v-if="summary.length" class="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <AppCard v-for="p in summary" :key="p.branch_a + p.branch_b">
         <p class="flex items-center gap-1.5 text-sm font-medium">
@@ -349,6 +377,8 @@ async function cancel(s: BranchSettlement): Promise<void> {
         </table>
       </div>
     </AppCard>
+
+    <SettleOwedDialog v-model:open="settlingOpen" :owed="settling" :accounts="accounts" :branch-name="branchName" @settled="load" />
 
     <AppDialog v-model:open="open" :title="t('branch_settlements.record')" size="lg">
       <template v-if="pair?.valid">

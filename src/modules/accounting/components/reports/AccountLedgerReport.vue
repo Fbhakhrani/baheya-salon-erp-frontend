@@ -74,7 +74,7 @@ const format = useFormat()
                 <span v-else>{{ r.reference || '—' }}</span>
               </td>
               <td class="max-w-xs truncate px-4 py-2">{{ r.memo || '' }}</td>
-              <td class="px-4 py-2">{{ r.party || '' }}</td>
+              <td class="px-4 py-2">{{ r.party ? local(r.party.en, r.party.ar) : '' }}</td>
               <td class="px-4 py-2 text-end tabular-nums">{{ amount(r.debit, true) }}</td>
               <td class="px-4 py-2 text-end tabular-nums">{{ amount(r.credit, true) }}</td>
               <td class="px-4 py-2 text-end font-medium tabular-nums">{{ amount(r.balance) }}</td>

@@ -4,7 +4,7 @@ import { useFormat } from '@/composables/useFormat'
 import type { CashShift } from './api'
 import ShiftCounts from './ShiftCounts.vue'
 
-/** What went through a till: sales, refunds, each way of paying, and the cash that should be there. */
+/** What went through a till: sales, refunds, top-ups, each way of paying, and the cash that should be there. */
 defineProps<{ shift: CashShift }>()
 const { t } = useI18n()
 const format = useFormat()
@@ -34,6 +34,10 @@ const minus = (v: string | null): string => (Number(v) > 0 ? `−${money(v)}` : 
     <dd class="text-end tabular-nums">{{ money(shift.totals.sales) }}</dd>
     <dt class="text-ink-soft">{{ t('shifts.refunds', { count: shift.totals.credit_notes }) }}</dt>
     <dd class="text-end tabular-nums">{{ money(shift.totals.refunds) }}</dd>
+    <template v-if="Number(shift.totals.prepaid ?? 0) !== 0">
+      <dt class="text-ink-soft">{{ t('shifts.prepaid') }}</dt>
+      <dd class="text-end tabular-nums">{{ money(shift.totals.prepaid) }}</dd>
+    </template>
     <dt class="text-ink-soft">{{ t('shifts.discounts') }}</dt>
     <dd class="text-end tabular-nums">{{ money(shift.totals.discounts) }}</dd>
     <dt class="text-ink-soft">{{ t('shifts.vat') }}</dt>

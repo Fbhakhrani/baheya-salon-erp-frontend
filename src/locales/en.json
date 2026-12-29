@@ -1136,7 +1136,8 @@
       "use_link": "Use this link",
       "link_sent": "Waiting",
       "link_paid": "Paid"
-    }
+    },
+    "package_session": "Package session"
   },
   "gift": {
     "title": "Gift cards",
@@ -1508,7 +1509,8 @@
     "decided_by": "Decided by",
     "none_pending": "Nothing waiting for approval.",
     "pending_count": "{n} waiting",
-    "approve_confirm": "Approve {name} taking {amount} out of the till?"
+    "approve_confirm": "Approve {name} taking {amount} out of the till?",
+    "prepaid": "Top-ups & gift cards"
   },
   "reports": {
     "title": "Reports",
@@ -1575,7 +1577,8 @@
       "visits": "Visits",
       "last_visit": "Last visit",
       "methods": "Paid by",
-      "prepaid": "Top-ups & gift cards"
+      "prepaid": "Top-ups & gift cards",
+      "prepaid_used": "Package sessions & gift cards used"
     },
     "kinds": {
       "service": "Service",
@@ -2079,7 +2082,8 @@
       "clearance": "Clearance",
       "clearance_hint": "Company property and travel advances must be cleared before approval. HR can override, as the settlement still has to be paid within a week (Article 88).",
       "nothing_held": "Nothing is held: no company property or advances outstanding.",
-      "override_confirm": "Clearance is not complete. Approve anyway and settle the rest later?"
+      "override_confirm": "Clearance is not complete. Approve anyway and settle the rest later?",
+      "months_without_payroll": "{n} earlier months have no payroll in the system and are not included. Check whether they were paid outside it; if not, add them under Other amounts due."
     },
     "me": {
       "title": "My HR",
@@ -2600,7 +2604,8 @@
       "branch_settlements": "Branch settlements",
       "cost_centers": "Cost centers",
       "currencies": "Currencies",
-      "bank": "Bank reconciliation"
+      "bank": "Bank reconciliation",
+      "assets": "Assets"
     },
     "types": {
       "asset": "Assets",
@@ -2787,6 +2792,12 @@
       "before_vat": "Before VAT",
       "vat_rate": "VAT rate",
       "vat_typed_hint": "Type the VAT shown on the supplier's invoice if it differs",
+      "vat_choice": {
+        "15": "15%",
+        "zero": "0% zero-rated",
+        "exempt": "Exempt",
+        "out_of_scope": "Out of scope"
+      },
       "subtotal": "Subtotal",
       "notes": "Notes",
       "paid_now": "Paid already from",
@@ -2848,6 +2859,7 @@
       "vat_purchases": "Purchases",
       "vat_standard_purchases": "Standard-rated purchases",
       "vat_zero_purchases": "Zero-rated purchases",
+      "vat_exempt_purchases": "Exempt purchases",
       "vat_total_purchases": "Total purchases",
       "vat_net": "Net VAT due (or to claim back)",
       "cf": "Cash flow",
@@ -2947,6 +2959,8 @@
       "amount_moved": "Amount moved",
       "fee": "Fee kept back",
       "fee_hint": "What the bank or provider deducted, if anything",
+      "fee_vat": "VAT in the fee",
+      "fee_vat_hint": "Shown on the bank's tax invoice. It is claimed back as input VAT.",
       "received": "Arrived",
       "reference": "Reference",
       "reference_hint": "Bank statement or settlement reference",
@@ -3044,6 +3058,19 @@
       "posted_interest": "Interest posted.",
       "match_title": "Match to the books",
       "no_candidates": "No entry on this account has this amount and is still uncleared. Post it, or record the missing entry first."
+    },
+    "provisions": {
+      "title": "Provisions in the accounts",
+      "intro": "At each month end the end-of-service (2340) and annual leave (2350) provisions are brought up to what is owed to the employees of each branch, and the change is booked as an expense. It is done by itself on the 1st of each month; you can also book a month here.",
+      "nothing": "The provisions already match what is owed to the employees.",
+      "end_of_service": "End of service owed",
+      "leave_pay": "Leave pay owed",
+      "held": "In the books",
+      "change": "To book",
+      "total_change": "Total to book",
+      "book": "Book the provisions to {date}",
+      "booked": "Provisions booked.",
+      "cancel_confirm": "Cancel the provision entry of {date}? It will be taken out of the books."
     }
   },
   "staff_schedule": {
@@ -3806,6 +3833,9 @@
       "intro": "One payment can settle several bills; anything left over stays as an advance.",
       "empty": "No supplier payments yet.",
       "paid_from": "Paid from",
+      "paying_branch": "Paying branch",
+      "paying_branch_hint": "The branch whose cash or petty cash pays. Bills of another branch are then owed to it.",
+      "branch_of_bills": "Branch of the bills",
       "reference": "Transfer / cheque no.",
       "request": "Approved payment request",
       "no_request": "No request",
@@ -4096,7 +4126,13 @@
     "dialog_zero": "What the two branches owe each other cancels out. Recording clears these services without a transfer.",
     "from_bank": "Paid from ({branch})",
     "to_bank": "Received in ({branch})",
-    "commission": "Commission"
+    "commission": "Commission",
+    "books_title": "Owed between branches in the books",
+    "books_hint": "Everything one branch has paid or given for another: stock moved, salaries, prepaid sales used elsewhere, supplier payments and entries. Settle it with a bank transfer.",
+    "services_title": "Services given at another branch",
+    "settle_owed": "Settle",
+    "settle_owed_hint": "The books show {from} owes {to} {amount}. Enter what was sent from the bank (no more than that).",
+    "amount_sent": "Amount sent"
   },
   "currency": {
     "currency": "Currency",
@@ -4184,6 +4220,58 @@
       "issue_cancelled": "Issue cancelled",
       "custody_return": "Back from custody",
       "revaluation": "Landed cost added to value"
+    }
+  },
+  "month_end": {
+    "month": "Month",
+    "preview": "Preview",
+    "entry": "Entry",
+    "month_end": "Month end",
+    "by": "Booked by",
+    "booked_amount": "Booked",
+    "automatic": "Automatic"
+  },
+  "assets": {
+    "subtitle": "Assets and their depreciation",
+    "add": "New asset",
+    "intro": "Furniture, salon equipment, fit-out and devices. Buying an asset is booked by its bill on the asset's account; here its cost is spread in equal parts over its life, from the month it is put in service.",
+    "asset": "Asset",
+    "account": "Asset account",
+    "in_service_on": "In service from",
+    "life": "Life",
+    "life_months": "Useful life (months)",
+    "cost": "Cost",
+    "monthly": "Each month",
+    "depreciated": "Depreciated",
+    "book_value": "Book value",
+    "years": "{n} years",
+    "months": "{n} months",
+    "empty": "No assets yet.",
+    "saved": "Asset saved.",
+    "name_en": "Name (English)",
+    "name_ar": "Name (Arabic)",
+    "cost_center": "Cost center",
+    "cost_hint": "Before VAT, as on the bill.",
+    "salvage": "Salvage value",
+    "salvage_hint": "What it should still be worth at the end of its life (often 0).",
+    "reference": "Reference",
+    "reference_hint": "The bill or serial number.",
+    "locked": "Depreciation is booked for this asset, so its cost, account, date and life are fixed. Cancel those entries to change them.",
+    "dispose": "Dispose of",
+    "dispose_hint": "{name} is taken out of use. Its book value of {value} is written off as depreciation on that day. If it was sold, record the money received separately.",
+    "dispose_reason": "Why (sold, broken, lost…)",
+    "disposed_on": "Disposed of on {date}",
+    "disposed_done": "{code} disposed of.",
+    "delete_confirm": "Delete {code}? It has no depreciation booked.",
+    "depreciation": {
+      "title": "Monthly depreciation",
+      "intro": "Each month every asset in use books its share of its cost to 6900 Depreciation, against 1590 Accumulated depreciation, at its branch. A month that was missed is caught up. It is done by itself on the 1st of each month; you can also book a month here.",
+      "nothing": "No asset has depreciation due for this month.",
+      "booked": "Depreciation booked.",
+      "cancel_confirm": "Cancel the depreciation entry of {date}? It will be taken out of the books.",
+      "book": "Book depreciation to {date}",
+      "this_entry": "This entry",
+      "total": "Total"
     }
   }
 }

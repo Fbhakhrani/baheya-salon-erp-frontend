@@ -279,6 +279,7 @@ export const purchasingApi = {
     supplier_id: string
     date: string
     account_id: string
+    branch_id?: string | null
     amount: string
     reference?: string | null
     notes?: string | null

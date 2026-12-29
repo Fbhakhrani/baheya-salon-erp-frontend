@@ -126,6 +126,8 @@ export interface Settlement {
   breakdown: {
     article: string
     excluded_days: number
+    /** Months before the last with no payroll in the system: not added, for HR to check. */
+    months_without_payroll?: number
     notice: { required: number; given: number; missing: number } | null
     basic: string
     contract_type: string

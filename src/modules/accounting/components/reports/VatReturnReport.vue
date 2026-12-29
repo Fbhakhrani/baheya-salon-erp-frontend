@@ -58,6 +58,11 @@ const { amount } = useBooks()
           <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(vat.purchases_zero) }}</td>
           <td class="px-4 py-2.5 text-end text-muted">—</td>
         </tr>
+        <tr>
+          <td class="px-4 py-2.5">11. {{ t('accounting.reports.vat_exempt_purchases') }}</td>
+          <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(vat.purchases_exempt ?? 0) }}</td>
+          <td class="px-4 py-2.5 text-end text-muted">—</td>
+        </tr>
         <tr class="font-semibold">
           <td class="px-4 py-2.5">12. {{ t('accounting.reports.vat_total_purchases') }}</td>
           <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(vat.purchases_total) }}</td>

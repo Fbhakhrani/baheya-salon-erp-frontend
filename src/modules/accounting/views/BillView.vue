@@ -49,12 +49,30 @@ const payAccounts = computed(() => accounts.value.filter((a) => payIds.value.has
 const suppliers = ref<Supplier[]>([])
 const loaded = ref(false)
 
-type Line = { account_id: string | null; description: string; amount: string; vat_rate: string; vat: string; vatTyped: boolean }
+type VatTreatment = 'standard' | 'zero' | 'exempt' | 'out_of_scope'
+type Line = {
+  account_id: string | null
+  description: string
+  amount: string
+  vat_rate: string
+  vat_treatment: VatTreatment
+  vat: string
+  vatTyped: boolean
+}
+/** What the VAT picker offers: the standard rate, then the treatments that carry no VAT. */
+const VAT_CHOICES = ['15', 'zero', 'exempt', 'out_of_scope'] as const
+const vatChoice = (l: Line) => (l.vat_treatment === 'standard' ? String(Number(l.vat_rate)) : l.vat_treatment)
+function chooseVat(l: Line, choice: string): void {
+  l.vat_treatment = choice === 'zero' || choice === 'exempt' || choice === 'out_of_scope' ? choice : 'standard'
+  l.vat_rate = l.vat_treatment === 'standard' ? choice : '0'
+  l.vatTyped = false
+}
 const blank = (account: string | null = null): Line => ({
   account_id: account,
   description: '',
   amount: '',
   vat_rate: '15',
+  vat_treatment: 'standard',
   vat: '',
   vatTyped: false,
 })
@@ -102,6 +120,7 @@ function fill(b: BillDetail): void {
       description: l.description ?? '',
       amount: String(Number(l.amount)),
       vat_rate: String(Number(l.vat_rate)),
+      vat_treatment: l.vat_treatment ?? (Number(l.vat_rate) > 0 ? 'standard' : 'zero'),
       vat: String(Number(l.vat)),
       vatTyped: true,
     })),
@@ -187,6 +206,7 @@ function payload(post: boolean) {
       description: l.description || null,
       amount: Number(l.amount),
       vat_rate: Number(l.vat_rate) || 0,
+      vat_treatment: l.vat_treatment,
       vat: l.vatTyped ? Number(l.vat) || 0 : null,
     })),
     post,
@@ -307,7 +327,7 @@ const accountName = (id: string | null) => {
             {{ t('accounting.bills.entry', { code: bill.entry.code }) }}
           </RouterLink>
         </div>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           <label class="grid gap-1.5">
             <span class="text-sm font-medium text-ink-soft">{{ t('accounting.bills.supplier') }} <span class="text-danger">*</span></span>
             <select
@@ -337,7 +357,7 @@ const accountName = (id: string | null) => {
             <select
               v-model="form.branch_id"
               :disabled="!editable"
-              class="h-10 rounded-lg border border-line bg-surface px-3 text-sm disabled:bg-surface-muted"
+              class="h-10 w-full min-w-0 truncate rounded-lg border border-line bg-surface px-3 text-sm disabled:bg-surface-muted"
             >
               <option value="">{{ t('accounting.no_branch') }}</option>
               <option v-for="b in branches" :key="b.id" :value="b.id">{{ local(b.name_en, b.name_ar) }}</option>
@@ -397,17 +417,17 @@ const accountName = (id: string | null) => {
                   </td>
                   <td class="px-4 py-2">
                     <select
-                      v-model="line.vat_rate"
+                      :value="vatChoice(line)"
                       class="h-10 w-full rounded-lg border border-line bg-surface px-2 text-end"
-                      @change="line.vatTyped = false"
+                      @change="chooseVat(line, ($event.target as HTMLSelectElement).value)"
                     >
-                      <option value="15">15%</option>
-                      <option value="0">0%</option>
+                      <option v-for="c in VAT_CHOICES" :key="c" :value="c">{{ t(`accounting.bills.vat_choice.${c}`) }}</option>
                     </select>
                   </td>
                   <td class="px-4 py-2">
                     <input
                       :value="line.vatTyped ? line.vat : text(lineVat(line))"
+                      :disabled="line.vat_treatment !== 'standard'"
                       type="number"
                       min="0"
                       step="0.01"
@@ -438,7 +458,13 @@ const accountName = (id: string | null) => {
                   <td class="px-4 py-2.5">{{ accountName(line.account_id) }}</td>
                   <td class="px-4 py-2.5 text-ink-soft">{{ line.description }}</td>
                   <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(line.amount) }}</td>
-                  <td class="px-4 py-2.5 text-end tabular-nums">{{ Number(line.vat_rate) }}%</td>
+                  <td class="px-4 py-2.5 text-end tabular-nums">
+                    {{
+                      line.vat_treatment === 'standard'
+                        ? `${Number(line.vat_rate)}%`
+                        : t(`accounting.bills.vat_choice.${line.vat_treatment}`)
+                    }}
+                  </td>
                   <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(line.vat) }}</td>
                 </template>
               </tr>

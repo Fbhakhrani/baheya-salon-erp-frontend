@@ -14,6 +14,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { today, useBooks } from '@/modules/accounting/shared'
+import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import { purchasingApi, type OpenItems, type PayAccount, type PaymentRequest } from '../api'
 import PurchasingTabs from '../components/PurchasingTabs.vue'
 import SupplierSelect from '../components/SupplierSelect.vue'
@@ -35,10 +36,13 @@ const errors = ref<Record<string, string>>({})
 const accounts = ref<PayAccount[]>([])
 const open = ref<OpenItems | null>(null)
 const requests = ref<PaymentRequest[]>([])
+const { branches, load: loadBranches } = useBookingBranch()
 const form = reactive({
   supplier_id: null as string | null,
   date: today(),
   account_id: '',
+  /** The branch whose cash pays; empty means the branch of the bills. */
+  branch_id: '',
   amount: '',
   reference: '',
   notes: '',
@@ -90,6 +94,7 @@ function pickCurrency(): void {
 watch(usual, pickCurrency)
 
 onMounted(async () => {
+  void loadBranches().catch(() => undefined)
   accounts.value = await purchasingApi.payAccounts().catch(() => [])
   form.account_id = accounts.value.find((a) => a.key === 'bank')?.id ?? accounts.value[0]?.id ?? ''
   if (route.query.supplier) form.supplier_id = String(route.query.supplier)
@@ -165,6 +170,7 @@ async function submit(): Promise<void> {
       supplier_id: form.supplier_id ?? '',
       date: form.date,
       account_id: form.account_id,
+      branch_id: form.branch_id || null,
       amount: form.amount,
       reference: form.reference || null,
       notes: form.notes || null,
@@ -213,6 +219,17 @@ async function submit(): Promise<void> {
             :options="accounts.map((a) => ({ value: a.id, label: `${a.code} · ${local(a.name_en, a.name_ar)}` }))"
             :error="errors.account_id"
             required
+          />
+          <AppSelect
+            v-if="branches.length > 1"
+            v-model="form.branch_id"
+            :label="t('purchasing.payments.paying_branch')"
+            :hint="t('purchasing.payments.paying_branch_hint')"
+            :options="[
+              { value: '', label: t('purchasing.payments.branch_of_bills') },
+              ...branches.map((b) => ({ value: b.id, label: local(b.name_en, b.name_ar) })),
+            ]"
+            :error="errors.branch_id"
           />
           <AppInput v-model="form.date" type="date" :label="t('purchasing.date')" :error="errors.date" />
           <CurrencyPicker v-model:currency="form.currency" v-model:rate="form.exchange_rate" :errors="errors" />
