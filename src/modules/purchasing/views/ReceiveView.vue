@@ -14,6 +14,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import { useToast } from '@/composables/useToast'
 import { today, useBooks } from '@/modules/accounting/shared'
 import { inventoryApi } from '@/modules/inventory/api'
+import PayingBranchSelect from '@/modules/inventory/components/PayingBranchSelect.vue'
 import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
 import LotFields from '@/modules/inventory/components/LotFields.vue'
 import { lineKey, lotInput, splitLine } from '@/modules/inventory/lots'
@@ -68,6 +69,8 @@ const header = reactive({
   notes: '',
   currency: 'SAR',
   exchange_rate: '1',
+  /** Into a company warehouse: the branch that pays for the goods. */
+  owner_branch_id: '',
 })
 const lines = ref<Line[]>([])
 // Prices typed before the supplier's currency was set keep their value (goods on an order keep the order's).
@@ -200,6 +203,7 @@ async function submit(): Promise<void> {
       due_date: header.due_date || null,
       vat_rate: header.vat_rate,
       notes: header.notes || null,
+      owner_branch_id: header.owner_branch_id || null,
       currency: order.value ? undefined : header.currency,
       exchange_rate: order.value || header.currency === 'SAR' ? undefined : header.exchange_rate,
       lines: lines.value
@@ -266,6 +270,11 @@ async function submit(): Promise<void> {
             :options="usable.map((w) => ({ value: w.id, label: local(w.name_en, w.name_ar) }))"
             :error="errors.warehouse_id"
             :disabled="!!order"
+          />
+          <PayingBranchSelect
+            v-model="header.owner_branch_id"
+            :warehouse="warehouses.find((w) => w.id === header.warehouse_id)"
+            :error="errors.owner_branch_id"
           />
           <AppInput v-model="header.reference" :label="t('purchasing.receive.invoice_no')" dir="ltr" :error="errors.reference" />
           <AppInput v-model="header.document_date" type="date" :label="t('purchasing.receive.date')" :error="errors.document_date" />

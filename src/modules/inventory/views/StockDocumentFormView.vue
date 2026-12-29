@@ -15,6 +15,7 @@ import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { inventoryApi } from '@/modules/inventory/api'
 import InventoryTabs from '@/modules/inventory/components/InventoryTabs.vue'
+import PayingBranchSelect from '@/modules/inventory/components/PayingBranchSelect.vue'
 import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
 import LotFields from '@/modules/inventory/components/LotFields.vue'
 import { lineKey, lotInput, splitLine } from '@/modules/inventory/lots'
@@ -43,6 +44,7 @@ const header = reactive({
   reference: '',
   document_date: today(),
   notes: '',
+  owner_branch_id: '',
 })
 
 interface Line {
@@ -179,6 +181,7 @@ async function submit(): Promise<void> {
       reference: header.reference || null,
       document_date: header.document_date,
       notes: header.notes || null,
+      owner_branch_id: props.type === 'transfer' ? undefined : header.owner_branch_id || null,
       lines: sent.map(({ line }) => ({
         product_id: line.product.id,
         quantity: String(line.quantity),
@@ -232,6 +235,13 @@ async function submit(): Promise<void> {
                 .map((w) => ({ value: w.id, label: local(w.name_en, w.name_ar) }))
             "
             :error="errors.to_warehouse_id"
+          />
+          <PayingBranchSelect
+            v-if="type !== 'transfer'"
+            v-model="header.owner_branch_id"
+            :warehouse="warehouses.find((w) => w.id === header.warehouse_id)"
+            :hint="type === 'adjustment' ? t('inventory.paying_branch_count_hint') : undefined"
+            :error="errors.owner_branch_id"
           />
           <AppInput v-if="type === 'receipt'" v-model="header.supplier" :label="t('inventory.supplier')" :error="errors.supplier" />
           <AppInput v-model="header.reference" :label="t('inventory.supplier_reference')" dir="ltr" :error="errors.reference" />

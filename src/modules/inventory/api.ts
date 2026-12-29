@@ -41,6 +41,8 @@ export interface StockDocumentInput {
   reference?: string | null
   document_date: string
   notes?: string | null
+  /** In a company warehouse: the branch that pays for what is received or found. */
+  owner_branch_id?: string | null
   lines: {
     product_id: string
     quantity: string

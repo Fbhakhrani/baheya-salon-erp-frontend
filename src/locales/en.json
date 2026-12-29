@@ -715,7 +715,12 @@
       "ml": "Millilitres (ml)",
       "piece": "Pieces"
     },
-    "count_nothing": "Enter the counted quantity of at least one line. Lines left blank are not counted."
+    "count_nothing": "Enter the counted quantity of at least one line. Lines left blank are not counted.",
+    "paying_branch": "Paying branch",
+    "paying_branch_hint": "This warehouse belongs to no branch: the goods stay on the paying branch's books until they are sent out.",
+    "paying_branch_count_hint": "Anything found in this warehouse belongs to this branch. Anything missing comes off the oldest owner's goods.",
+    "paying_branch_return_hint": "The branch whose goods go back to the supplier.",
+    "choose_paying_branch": "Choose the paying branch…"
   },
   "bookings": {
     "calendar": "Calendar",

@@ -15,6 +15,7 @@ import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { today, useBooks } from '@/modules/accounting/shared'
 import { inventoryApi } from '@/modules/inventory/api'
+import PayingBranchSelect from '@/modules/inventory/components/PayingBranchSelect.vue'
 import ProductPicker from '@/modules/inventory/components/ProductPicker.vue'
 import { lineKey } from '@/modules/inventory/lots'
 import type { Product, Warehouse } from '@/types/api'
@@ -64,6 +65,8 @@ const header = reactive({
   notes: '',
   currency: 'SAR',
   exchange_rate: '1',
+  /** From a company warehouse and no receipt: the branch whose goods go back. */
+  owner_branch_id: '',
 })
 const lines = ref<Line[]>([])
 
@@ -162,6 +165,7 @@ async function submit(): Promise<void> {
       document_date: header.document_date,
       vat_rate: header.vat_rate,
       notes: header.notes,
+      owner_branch_id: receipt.value ? null : header.owner_branch_id || null,
       currency: receipt.value ? undefined : header.currency,
       exchange_rate: receipt.value || header.currency === 'SAR' ? undefined : header.exchange_rate,
       lines: sent.map(({ line: l }) => ({
@@ -224,6 +228,13 @@ async function submit(): Promise<void> {
             :label="t('purchasing.return.from_warehouse')"
             :options="usable.map((w) => ({ value: w.id, label: local(w.name_en, w.name_ar) }))"
             :error="errors.warehouse_id"
+          />
+          <PayingBranchSelect
+            v-if="!receipt"
+            v-model="header.owner_branch_id"
+            :warehouse="warehouses.find((w) => w.id === header.warehouse_id)"
+            :hint="t('inventory.paying_branch_return_hint')"
+            :error="errors.owner_branch_id"
           />
           <AppInput v-model="header.document_date" type="date" :label="t('purchasing.return.date')" :error="errors.document_date" />
           <CurrencyPicker v-model:currency="header.currency" v-model:rate="header.exchange_rate" :errors="errors" :disabled="!!receipt" />
