@@ -2818,7 +2818,9 @@
       "pay_reference": "Reference (transfer or cheque number)",
       "paid_toast": "Payment recorded",
       "unpay_confirm": "Remove this payment? Its journal entry will be reversed.",
-      "vat_off": "Should be {vat} at this rate: only rounding differences are accepted."
+      "vat_off": "Should be {vat} at this rate: only rounding differences are accepted.",
+      "pick_branch": "Choose a branch…",
+      "paying_branch_hint": "This older bill has no branch. The branch that pays it takes the bill as its own."
     },
     "reports": {
       "tb": "Trial balance",
@@ -3834,7 +3836,7 @@
       "empty": "No supplier payments yet.",
       "paid_from": "Paid from",
       "paying_branch": "Paying branch",
-      "paying_branch_hint": "The branch whose cash or petty cash pays. Bills of another branch are then owed to it.",
+      "paying_branch_hint": "The branch whose cash, petty cash or bank pays; the head office pays nothing. Bills of another branch are then owed to the paying branch.",
       "branch_of_bills": "Branch of the bills",
       "reference": "Transfer / cheque no.",
       "request": "Approved payment request",
@@ -3857,7 +3859,8 @@
       "void_confirm": "Void payment {code}? Its bills become owed again and its journal is reversed.",
       "voided": "Payment voided.",
       "duplicate_reason": "Reason for paying again",
-      "duplicate_hint": "This payment looks like one already made. Say why it is not a second payment of the same thing."
+      "duplicate_hint": "This payment looks like one already made. Say why it is not a second payment of the same thing.",
+      "choose_branch": "Choose the paying branch…"
     },
     "requests": {
       "new": "New payment request",
@@ -4269,7 +4272,7 @@
     "reference_hint": "The bill or serial number.",
     "locked": "Depreciation is booked for this asset, so its cost, account, date and life are fixed. Cancel those entries to change them.",
     "dispose": "Dispose of",
-    "dispose_hint": "{name} is taken out of use. Its book value of {value} is written off as depreciation on that day. If it was sold, record the money received separately.",
+    "dispose_hint": "{name} is taken out of use. What is left of its cost today is {value}. If it was sold, enter the price: the difference is booked as a gain or loss on disposal.",
     "dispose_reason": "Why (sold, broken, lost…)",
     "disposed_on": "Disposed of on {date}",
     "disposed_done": "{code} disposed of.",
@@ -4283,6 +4286,15 @@
       "book": "Book depreciation to {date}",
       "this_entry": "This entry",
       "total": "Total"
-    }
+    },
+    "sale_price": "Sale price (before VAT)",
+    "sale_price_hint": "Leave empty if it was thrown away or broken.",
+    "sale_vat": "VAT charged",
+    "sale_vat_hint": "15% of the price, or 0 for a sale without VAT.",
+    "sale_account": "Money received into",
+    "gain_of": "Gain on disposal: {amount}",
+    "loss_of": "Loss on disposal: {amount}",
+    "no_gain_loss": "No gain or loss on disposal",
+    "sold_for": "Sold for {amount}"
   }
 }

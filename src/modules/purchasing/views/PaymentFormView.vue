@@ -41,7 +41,7 @@ const form = reactive({
   supplier_id: null as string | null,
   date: today(),
   account_id: '',
-  /** The branch whose cash pays; empty means the branch of the bills. */
+  /** The branch whose cash or bank pays; empty means the branch of the bills (an advance must name one). */
   branch_id: '',
   amount: '',
   reference: '',
@@ -221,15 +221,15 @@ async function submit(): Promise<void> {
             required
           />
           <AppSelect
-            v-if="branches.length > 1"
             v-model="form.branch_id"
             :label="t('purchasing.payments.paying_branch')"
             :hint="t('purchasing.payments.paying_branch_hint')"
             :options="[
-              { value: '', label: t('purchasing.payments.branch_of_bills') },
+              { value: '', label: allocated > 0 ? t('purchasing.payments.branch_of_bills') : t('purchasing.payments.choose_branch') },
               ...branches.map((b) => ({ value: b.id, label: local(b.name_en, b.name_ar) })),
             ]"
             :error="errors.branch_id"
+            :required="allocated === 0"
           />
           <AppInput v-model="form.date" type="date" :label="t('purchasing.date')" :error="errors.date" />
           <CurrencyPicker v-model:currency="form.currency" v-model:rate="form.exchange_rate" :errors="errors" />

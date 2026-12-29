@@ -609,6 +609,16 @@ export interface BranchBalance {
 }
 
 /** An asset in the register, with what is depreciated and what it is still worth in the books. */
+/** An asset taken out of use: sold (price, VAT and where the money went) or not. */
+export interface AssetDisposal {
+  date: string
+  sale_price: string | null
+  sale_vat: string | null
+  sale_account_id: string | null
+  branch_id: string | null
+  notes: string | null
+}
+
 export interface FixedAsset {
   id: string
   code: string
@@ -625,6 +635,10 @@ export interface FixedAsset {
   notes: string | null
   status: 'active' | 'disposed'
   disposed_on: string | null
+  /** What it was sold for, before VAT, and the VAT charged (0.00 when not sold). */
+  sale_price: string
+  sale_vat: string
+  sale_account_id: string | null
   disposal_notes: string | null
   account: AccountRef | null
   branch: Named | null
@@ -727,6 +741,7 @@ export const accountingApi = {
       reference?: string | null
       exchange_rate?: string | null
       duplicate_reason?: string | null
+      branch_id?: string | null
     },
   ) => http.post<BillDetail>(`/accounting/bills/${id}/payments`, data).then((r) => r.data),
   unpayBill: (id: string, payment: string) => http.delete<BillDetail>(`/accounting/bills/${id}/payments/${payment}`).then((r) => r.data),
@@ -758,8 +773,7 @@ export const accountingApi = {
     (id ? http.put(`/accounting/fixed-assets/${id}`, data) : http.post('/accounting/fixed-assets', data)).then(
       (r) => r.data.data as FixedAsset,
     ),
-  disposeFixedAsset: (id: string, data: { date: string; notes: string | null }) =>
-    http.post(`/accounting/fixed-assets/${id}/dispose`, data),
+  disposeFixedAsset: (id: string, data: AssetDisposal) => http.post(`/accounting/fixed-assets/${id}/dispose`, data),
   deleteFixedAsset: (id: string) => http.delete(`/accounting/fixed-assets/${id}`),
   costCenters: () => http.get<{ data: CostCenter[] }>('/accounting/cost-centers').then((r) => r.data.data),
   createCostCenter: (data: Partial<CostCenter>) =>

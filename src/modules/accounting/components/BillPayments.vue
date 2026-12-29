@@ -9,9 +9,11 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
 import AppDialog from '@/components/ui/AppDialog.vue'
 import AppInput from '@/components/ui/AppInput.vue'
+import AppSelect from '@/components/ui/AppSelect.vue'
 import { ask } from '@/composables/useAsk'
 import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
+import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
 import { accountingApi, type Account, type BillDetail } from '../api'
 import { fieldErrors, today, useBooks } from '../shared'
 import AccountSelect from './AccountSelect.vue'
@@ -33,7 +35,10 @@ const payForm = reactive({
   reference: '',
   exchange_rate: '1',
   duplicate_reason: '',
+  /** For an older bill kept without a branch: the branch that pays it, which it then belongs to. */
+  branch_id: '',
 })
+const { branches, load: loadBranches } = useBookingBranch()
 const { rateOf } = useCurrencies()
 const foreign = computed(() => (props.bill.currency ?? 'SAR') !== 'SAR')
 const payErrors = ref<Record<string, string>>({})
@@ -46,7 +51,9 @@ function openPay(): void {
     reference: '',
     exchange_rate: rateOf(props.bill.currency ?? 'SAR'),
     duplicate_reason: '',
+    branch_id: '',
   })
+  if (!props.bill.branch_id) void loadBranches().catch(() => undefined)
   payErrors.value = {}
   payOpen.value = true
 }
@@ -67,6 +74,7 @@ async function pay(): Promise<void> {
         reference: payForm.reference || null,
         exchange_rate: foreign.value ? payForm.exchange_rate : null,
         duplicate_reason: payForm.duplicate_reason || null,
+        branch_id: props.bill.branch_id ? null : payForm.branch_id || null,
       }),
     )
     toast.success(t('accounting.bills.paid_toast'))
@@ -123,6 +131,18 @@ defineExpose({ openPay })
         <AccountSelect v-model="payForm.account_id" :accounts="accounts" :types="['asset']" :invalid="!!payErrors.account_id" />
         <span v-if="payErrors.account_id" class="text-xs text-danger">{{ payErrors.account_id }}</span>
       </label>
+      <AppSelect
+        v-if="!bill.branch_id"
+        v-model="payForm.branch_id"
+        :label="t('purchasing.payments.paying_branch')"
+        :hint="t('accounting.bills.paying_branch_hint')"
+        :options="[
+          { value: '', label: t('purchasing.payments.choose_branch') },
+          ...branches.map((b) => ({ value: b.id, label: local(b.name_en, b.name_ar) })),
+        ]"
+        :error="payErrors.branch_id"
+        required
+      />
       <AppInput
         v-model="payForm.amount"
         type="number"

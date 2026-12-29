@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Pencil, Plus, Trash2, Archive } from 'lucide-vue-next'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -17,6 +17,7 @@ import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { useBookingBranch } from '@/modules/bookings/useBookingBranch'
+import { purchasingApi, type PayAccount } from '@/modules/purchasing/api'
 import { formErrors } from '@/modules/purchasing/shared'
 import AccountingTabs from '../components/AccountingTabs.vue'
 import MonthEndEntries from '../components/MonthEndEntries.vue'
@@ -146,24 +147,57 @@ async function save(): Promise<void> {
   }
 }
 
-// Disposing of an asset.
+// Disposing of an asset: thrown away, or sold for a price that is booked against what was left of its cost.
+const VAT_RATE = 0.15
 const disposing = ref<FixedAsset | null>(null)
 const disposeOpen = ref(false)
-const disposal = reactive({ date: today(), notes: '' })
+const blankDisposal = () => ({ date: today(), sale_price: '', sale_vat: '', sale_account_id: '', branch_id: '', notes: '' })
+const disposal = reactive(blankDisposal())
 const disposalErrors = ref<Record<string, string>>({})
+const moneyAccounts = ref<PayAccount[]>([])
+const sold = computed(() => Number(disposal.sale_price) > 0)
+/** Price less what is left of the cost: above 0 a gain, below a loss. */
+const result = computed(() =>
+  disposing.value ? Math.round((Number(disposal.sale_price || 0) - Number(disposing.value.book_value)) * 100) / 100 : 0,
+)
+
+const resultText = computed(() => {
+  if (result.value === 0) return t('assets.no_gain_loss')
+  return result.value < 0 ? t('assets.loss_of', { amount: amount(-result.value) }) : t('assets.gain_of', { amount: amount(result.value) })
+})
+
+// VAT is filled in at 15% of the price; set it to 0 for a sale without VAT.
+watch(
+  () => disposal.sale_price,
+  (price) => {
+    disposal.sale_vat = Number(price) > 0 ? (Math.round(Number(price) * VAT_RATE * 100) / 100).toFixed(2) : ''
+  },
+)
 
 function startDisposal(asset: FixedAsset): void {
   disposing.value = asset
-  Object.assign(disposal, { date: today(), notes: '' })
+  Object.assign(disposal, blankDisposal())
   disposalErrors.value = {}
   disposeOpen.value = true
+  if (!moneyAccounts.value.length)
+    void purchasingApi
+      .payAccounts()
+      .then((list) => (moneyAccounts.value = list))
+      .catch(() => undefined)
 }
 
 async function dispose(): Promise<void> {
   if (!disposing.value) return
   saving.value = true
   try {
-    await accountingApi.disposeFixedAsset(disposing.value.id, { date: disposal.date, notes: disposal.notes.trim() || null })
+    await accountingApi.disposeFixedAsset(disposing.value.id, {
+      date: disposal.date,
+      sale_price: sold.value ? disposal.sale_price : null,
+      sale_vat: sold.value ? disposal.sale_vat || '0' : null,
+      sale_account_id: sold.value ? disposal.sale_account_id || null : null,
+      branch_id: disposing.value.branch ? null : disposal.branch_id || null,
+      notes: disposal.notes.trim() || null,
+    })
     toast.success(t('assets.disposed_done', { code: disposing.value.code }))
     disposeOpen.value = false
     await load()
@@ -239,6 +273,9 @@ const life = (months: number) => (months % 12 === 0 ? t('assets.years', { n: mon
                   <AppBadge v-if="a.status === 'disposed'" tone="neutral">{{
                     t('assets.disposed_on', { date: format.date(a.disposed_on ?? '') })
                   }}</AppBadge>
+                  <span v-if="a.status === 'disposed' && Number(a.sale_price) > 0" class="ms-1 text-xs">{{
+                    t('assets.sold_for', { amount: amount(a.sale_price) })
+                  }}</span>
                 </td>
                 <td class="px-4 py-2.5">{{ a.account ? `${a.account.code} · ${local(a.account.name_en, a.account.name_ar)}` : '' }}</td>
                 <td class="px-4 py-2.5">{{ a.branch ? local(a.branch.name_en, a.branch.name_ar) : t('accounting.no_branch') }}</td>
@@ -330,10 +367,11 @@ const life = (months: number) => (months % 12 === 0 ? t('assets.years', { n: mon
           v-model="form.branch_id"
           :label="t('accounting.branch')"
           :options="[
-            { value: '', label: t('accounting.no_branch') },
+            { value: '', label: t('accounting.bills.pick_branch') },
             ...branches.map((b) => ({ value: b.id, label: local(b.name_en, b.name_ar) })),
           ]"
           :error="errors.branch_id"
+          required
         />
         <AppSelect
           v-model="form.cost_center_id"
@@ -414,6 +452,57 @@ const life = (months: number) => (months % 12 === 0 ? t('assets.years', { n: mon
             :error="disposalErrors.date"
             required
           />
+          <AppSelect
+            v-if="!disposing.branch"
+            v-model="disposal.branch_id"
+            :label="t('accounting.branch')"
+            :options="[
+              { value: '', label: t('accounting.bills.pick_branch') },
+              ...branches.map((b) => ({ value: b.id, label: local(b.name_en, b.name_ar) })),
+            ]"
+            :error="disposalErrors.branch_id"
+            required
+          />
+          <div class="grid gap-4 sm:grid-cols-2">
+            <AppInput
+              v-model="disposal.sale_price"
+              type="number"
+              min="0"
+              step="0.01"
+              :label="t('assets.sale_price')"
+              :hint="t('assets.sale_price_hint')"
+              :error="disposalErrors.sale_price"
+              dir="ltr"
+            />
+            <AppInput
+              v-if="sold"
+              v-model="disposal.sale_vat"
+              type="number"
+              min="0"
+              step="0.01"
+              :label="t('assets.sale_vat')"
+              :hint="t('assets.sale_vat_hint')"
+              :error="disposalErrors.sale_vat"
+              dir="ltr"
+            />
+          </div>
+          <AppSelect
+            v-if="sold"
+            v-model="disposal.sale_account_id"
+            :label="t('assets.sale_account')"
+            :options="[
+              { value: '', label: t('accounting.pick_account') },
+              ...moneyAccounts.map((a) => ({ value: a.id, label: `${a.code} · ${local(a.name_en, a.name_ar)}` })),
+            ]"
+            :error="disposalErrors.sale_account_id"
+            required
+          />
+          <p
+            class="rounded-lg bg-surface-muted px-3 py-2 text-sm"
+            :class="result < 0 ? 'text-danger' : result > 0 ? 'text-success' : 'text-ink-soft'"
+          >
+            {{ resultText }}
+          </p>
           <AppTextarea v-model="disposal.notes" :label="t('assets.dispose_reason')" :error="disposalErrors.notes" />
         </form>
       </template>
