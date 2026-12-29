@@ -3971,7 +3971,18 @@
         "approved": "Approved",
         "rejected": "Rejected",
         "cancelled": "Withdrawn"
-      }
+      },
+      "account_number": "Account number",
+      "swift": "SWIFT code",
+      "foreign": "foreign bank",
+      "incomplete": "These bank details are missing the bank or the account name. Complete them and have them approved before this supplier can be paid.",
+      "complete": "Complete bank details",
+      "abroad": "Bank abroad",
+      "abroad_hint": "For a supplier paid outside Saudi Arabia: type the bank, and give a foreign IBAN or an account number with its SWIFT code.",
+      "choose": "Choose the bank",
+      "bank_typed_hint": "As the supplier wrote it, with the city or country.",
+      "iban_hint": "SA followed by 22 digits. It must belong to the bank chosen.",
+      "iban_or_account": "A foreign IBAN, or leave it empty and give the account number and SWIFT code."
     }
   },
   "walk_ins": {

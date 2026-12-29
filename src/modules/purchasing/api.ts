@@ -240,9 +240,23 @@ const base = '/purchasing'
 
 /** Where a supplier is paid. */
 export interface SupplierBank {
+  /** A bank abroad: typed, with a foreign IBAN or an account number and SWIFT code. */
+  bank_abroad: boolean
+  /** The bank from the list (null when typed). */
+  bank_code: string | null
   bank_name: string | null
   iban: string | null
+  account_number: string | null
+  swift: string | null
   account_name: string | null
+}
+
+/** A bank operating in Saudi Arabia. */
+export interface Bank {
+  key: string
+  name_en: string
+  name_ar: string
+  type: 'local' | 'digital' | 'foreign'
 }
 
 /** New bank details asked for a supplier: in effect once someone else approves them. */
@@ -315,9 +329,16 @@ export const purchasingApi = {
 
   /** A supplier's bank details, and the changes asked for them. */
   supplierBank: (supplierId: string) =>
-    http
-      .get<SupplierBank>(`/accounting/suppliers/${supplierId}`)
-      .then((r) => ({ bank_name: r.data.bank_name, iban: r.data.iban, account_name: r.data.account_name })),
+    http.get<SupplierBank>(`/accounting/suppliers/${supplierId}`).then((r): SupplierBank => ({
+      bank_abroad: !!r.data.bank_abroad,
+      bank_code: r.data.bank_code ?? null,
+      bank_name: r.data.bank_name,
+      iban: r.data.iban,
+      account_number: r.data.account_number ?? null,
+      swift: r.data.swift ?? null,
+      account_name: r.data.account_name,
+    })),
+  banks: () => http.get<Bank[]>(`${base}/banks`).then((r) => r.data),
   bankChanges: (supplierId: string) => http.get<BankChange[]>(`${base}/suppliers/${supplierId}/bank-changes`).then((r) => r.data),
   askBankChange: (supplierId: string, data: SupplierBank) =>
     http.post<BankChange>(`${base}/suppliers/${supplierId}/bank-changes`, data).then((r) => r.data),

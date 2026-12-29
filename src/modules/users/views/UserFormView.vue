@@ -12,6 +12,7 @@ import AppCheckbox from '@/components/ui/AppCheckbox.vue'
 import AppInput from '@/components/ui/AppInput.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
+import { revealFirstError } from '@/composables/useFirstError'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import { servicesApi } from '@/modules/services/api'
@@ -113,7 +114,9 @@ async function save(): Promise<void> {
       errors.value = Object.fromEntries(
         Object.entries(invalid.errors).map(([k, v]) => [k.replace(/^roles\.\d+\..*$/, 'roles'), v[0] ?? '']),
       )
-      if (errors.value.user) toast.error(errors.value.user)
+      // The first message is shown where Save was pressed, and its field brought into view.
+      toast.error(errors.value.user ?? Object.values(errors.value)[0] ?? t('common.something_wrong'))
+      void revealFirstError()
     } else toast.error(errorMessage(e, t('common.something_wrong')))
   } finally {
     saving.value = false
