@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, ArrowLeft, ArrowLeftRight, Pencil, Printer, Trash2, Undo2, UserPlus } from 'lucide-vue-next'
+import { Archive, ArrowLeftRight, Pencil, Printer, Trash2, Undo2, UserPlus } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
@@ -109,7 +109,6 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
   <div>
     <PageHeader :title="asset ? `${asset.code} · ${local(asset.name_en, asset.name_ar)}` : t('assets.asset')">
       <template v-if="asset" #actions>
-        <AppButton variant="ghost" :icon="ArrowLeft" @click="router.push({ name: 'accounting.assets' })">{{ t('assets.back') }}</AppButton>
         <AppButton :icon="Printer" @click="print('print.asset-labels', { ids: asset.id })">{{ t('assets.labels.one') }}</AppButton>
         <AppButton
           v-if="lastHandover"

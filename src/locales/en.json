@@ -4308,7 +4308,6 @@
     "loss_of": "Loss on disposal: {amount}",
     "no_gain_loss": "No gain or loss on disposal",
     "sold_for": "Sold for {amount}",
-    "back": "All assets",
     "books_branch": "In the books of",
     "bought_on": "Bought on receipt",
     "branch_moves_hint": "To change its branch, hand it to an employee or move it to another warehouse: its books move with it.",
