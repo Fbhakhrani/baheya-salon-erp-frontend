@@ -824,6 +824,8 @@ export interface MaintenanceDetail extends MaintenanceJob {
     currency: string
   }[]
   can_approve: boolean
+  /** Approve a reported problem: someone other than its reporter, unless an Owner. */
+  can_approve_report: boolean
   can_cancel: boolean
   can_see_asset: boolean
   suppliers: (Named & { code: string })[]
@@ -860,6 +862,8 @@ export interface MyAssets {
     serial_number: string | null
     category: Named | null
     maintenance: { id: string; code: string; status: MaintenanceStatus } | null
+    /** The last problem she reported on it, when it was turned down. */
+    rejected: { id: string; code: string; decision_note: string | null; decided_at: string | null } | null
   })[]
   available: (Holder & { category: Named | null; warehouse: Named | null })[]
   categories: Named[]

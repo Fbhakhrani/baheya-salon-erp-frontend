@@ -83,6 +83,12 @@ const statusText = computed(() => {
 const formOpen = ref(false)
 const disposeOpen = ref(false)
 const disposeLost = ref(false)
+
+/** A handover from a request is noted as its reference ("Request AR-00004"): shown in the reader's language. */
+function noteOf(notes: string): string {
+  const request = /^Request (AR-\d+)$/.exec(notes)
+  return request ? t('assets.history_request', { code: request[1] }) : notes
+}
 function startDispose(lost: boolean): void {
   disposeLost.value = lost
   disposeOpen.value = true
@@ -290,7 +296,7 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
               <td class="px-4 py-2.5">{{ placeOf(m, 'to') }}</td>
               <td class="px-4 py-2.5">
                 {{ m.condition || '' }}
-                <span v-if="m.notes" class="block text-xs text-muted">{{ m.notes }}</span>
+                <span v-if="m.notes" class="block text-xs text-muted">{{ noteOf(m.notes) }}</span>
               </td>
               <td class="px-2 py-2.5 text-end">
                 <button

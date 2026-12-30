@@ -58,10 +58,17 @@ async function cancel(): Promise<void> {
   <div v-else>
     <PageHeader :title="`${job.code} · ${local(job.asset.name_en, job.asset.name_ar)}`" :subtitle="t(`maintenance.kind.${job.kind}`)">
       <template #actions>
+        <span v-if="job.status === 'reported' && job.can_approve && !job.can_approve_report" class="self-center text-xs text-muted">{{
+          t('maintenance.own_report')
+        }}</span>
         <template v-if="job.can_approve">
-          <AppButton v-if="job.status === 'reported'" variant="primary" :icon="CheckCircle2" @click="start('approve')">{{
-            t('maintenance.actions.approve')
-          }}</AppButton>
+          <AppButton
+            v-if="job.status === 'reported' && job.can_approve_report"
+            variant="primary"
+            :icon="CheckCircle2"
+            @click="start('approve')"
+            >{{ t('maintenance.actions.approve') }}</AppButton
+          >
           <AppButton v-if="job.status === 'reported'" :icon="XCircle" @click="start('reject')">{{
             t('maintenance.actions.reject')
           }}</AppButton>
@@ -89,7 +96,9 @@ async function cancel(): Promise<void> {
           <div>
             <dt class="text-xs text-muted">{{ t('maintenance.reported_on') }}</dt>
             <dd>
-              {{ format.date(job.reported_on) }}<template v-if="job.reported_by"> · {{ job.reported_by }}</template>
+              <bdi>{{ format.date(job.reported_on) }}</bdi><template v-if="job.reported_by">
+                · <bdi>{{ job.reported_by }}</bdi></template
+              >
             </dd>
           </div>
           <div class="sm:col-span-2">
@@ -103,7 +112,9 @@ async function cancel(): Promise<void> {
           <div v-if="job.decided_by || job.decision_note">
             <dt class="text-xs text-muted">{{ t('maintenance.decided') }}</dt>
             <dd>
-              {{ job.decided_by ?? '' }}<template v-if="job.decided_at"> · {{ format.date(job.decided_at) }}</template>
+              <bdi>{{ job.decided_by ?? '' }}</bdi><template v-if="job.decided_at">
+                · <bdi>{{ format.date(job.decided_at) }}</bdi></template
+              >
               <span v-if="job.decision_note" class="block text-muted">{{ job.decision_note }}</span>
             </dd>
           </div>
@@ -201,7 +212,7 @@ async function cancel(): Promise<void> {
                 >{{ b.code }}</RouterLink
               >
               <span v-else class="font-mono text-xs">{{ b.code }}</span>
-              <span v-if="b.number" class="ms-1 text-xs text-muted">{{ b.number }}</span>
+              <bdi v-if="b.number" dir="ltr" class="ms-2 inline-block text-xs text-muted">{{ b.number }}</bdi>
             </td>
             <td class="px-4 py-2.5 text-end tabular-nums" dir="ltr">{{ amount(b.subtotal) }}</td>
             <td class="px-4 py-2.5 text-end tabular-nums" dir="ltr">{{ amount(b.total) }}</td>
@@ -211,7 +222,7 @@ async function cancel(): Promise<void> {
                   ? Number(b.paid) >= Number(b.total)
                     ? t('maintenance.bill_paid')
                     : t('maintenance.bill_unpaid')
-                  : b.status
+                  : t(`maintenance.bill_status.${b.status}`)
               }}</AppBadge>
             </td>
           </tr>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ask } from '@/composables/useAsk'
+import { useFormat } from '@/composables/useFormat'
 import { Printer } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -73,7 +74,12 @@ const approve = async () => {
   if (!(await ask.confirm(blocked ? t('hr.eos.override_confirm') : t('hr.eos.confirm_approve')))) return
   return run(() => lifecycleApi.approveSettlement(props.id, blocked), t('hr.eos.approved'))
 }
-const pay = () => run(() => hrApi.settlementAction(props.id, 'pay'), t('hr.eos.paid'))
+const format = useFormat()
+/** Paying is final: it asks first, with the amount. */
+async function pay(): Promise<void> {
+  if (!(await ask.confirm(t('hr.eos.confirm_pay', { amount: format.money(settlement.value!.net) })))) return
+  await run(() => hrApi.settlementAction(props.id, 'pay'), t('hr.eos.paid'))
+}
 async function withdraw(): Promise<void> {
   if (!(await ask.confirm(t('hr.eos.confirm_withdraw')))) return
   const employee = settlement.value!.employee_id

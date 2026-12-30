@@ -44,6 +44,8 @@ const form = reactive(blank())
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 const locked = computed(() => !!props.asset && Number(props.asset.depreciated) > 0)
+/** A bought asset keeps the account and category its receipt booked it to. */
+const booked = computed(() => locked.value || !!props.asset?.bought)
 const active = computed(() => props.categories.filter((c) => c.is_active || c.id === form.category_id))
 
 watch(open, (shown) => {
@@ -80,9 +82,10 @@ watch(
   (id, before) => {
     const category = props.categories.find((c) => c.id === id)
     if (!category || !open.value || (props.asset && before === '')) return
-    if (props.asset && id === props.asset.category_id) return
-    form.account_id = category.account_id
-    form.useful_life_months = String(category.useful_life_months)
+    // Back on its own category: its own account and life again.
+    const own = props.asset && id === props.asset.category_id
+    form.account_id = own && props.asset ? props.asset.account_id : category.account_id
+    form.useful_life_months = String(own && props.asset ? props.asset.useful_life_months : category.useful_life_months)
   },
 )
 
@@ -134,7 +137,7 @@ async function save(): Promise<void> {
           ...active.map((c) => ({ value: c.id, label: local(c.name_en, c.name_ar) })),
         ]"
         :error="errors.category_id"
-        :disabled="locked"
+        :disabled="booked"
         required
       />
       <AppSelect
@@ -145,7 +148,7 @@ async function save(): Promise<void> {
           ...accounts.map((a) => ({ value: a.id, label: `${a.code} · ${local(a.name_en, a.name_ar)}` })),
         ]"
         :error="errors.account_id"
-        :disabled="locked"
+        :disabled="booked"
       />
       <AppInput v-model="form.serial_number" :label="t('assets.serial_number')" :error="errors.serial_number" dir="ltr" />
       <AppInput v-model="form.location" :label="t('assets.location')" :hint="t('assets.location_hint')" :error="errors.location" />
@@ -183,7 +186,7 @@ async function save(): Promise<void> {
         :label="t('assets.cost')"
         :hint="t('assets.cost_hint')"
         :error="errors.cost"
-        :disabled="locked || !!asset?.bought"
+        :disabled="booked"
         required
       />
       <AppInput

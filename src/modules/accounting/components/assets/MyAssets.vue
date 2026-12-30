@@ -125,6 +125,10 @@ async function cancel(request: AssetRequest): Promise<void> {
                 · <span dir="ltr">{{ a.serial_number }}</span></template
               >
             </span>
+            <p v-if="!a.maintenance && a.rejected" class="mt-1 text-xs text-danger">
+              {{ t('maintenance.rejected_report', { code: a.rejected.code })
+              }}<template v-if="a.rejected.decision_note">: {{ a.rejected.decision_note }}</template>
+            </p>
           </div>
           <AppBadge v-if="a.maintenance" :tone="maintenanceTone[a.maintenance.status]" class="shrink-0">{{
             t(`maintenance.status.${a.maintenance.status}`)

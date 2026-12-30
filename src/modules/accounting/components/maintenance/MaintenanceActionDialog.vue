@@ -157,7 +157,7 @@ async function save(): Promise<void> {
       </template>
 
       <template v-if="action === 'approve'">
-        <AppInput v-model="form.expected_on" type="date" :label="t('maintenance.expected_on')" :error="errors.expected_on" />
+        <AppInput v-model="form.expected_on" type="date" :min="today()" :label="t('maintenance.expected_on')" :error="errors.expected_on" />
         <AppInput v-model="form.note" :label="t('assets.requests.note')" :error="errors.note" />
       </template>
 

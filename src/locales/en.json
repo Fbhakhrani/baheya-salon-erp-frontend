@@ -2096,7 +2096,8 @@
       "override_confirm": "Clearance is not complete. Approve anyway and settle the rest later?",
       "months_without_payroll": "{n} earlier months have no payroll in the system and are not included. Check whether they were paid outside it; if not, add them under Other amounts due.",
       "assets_block": "She still holds company assets: take them back, or dispose of them as lost, before approving or paying.",
-      "charges": "Charges not yet deducted"
+      "charges": "Charges not yet deducted",
+      "confirm_pay": "Mark this settlement as paid ({amount})? It cannot be undone."
     },
     "me": {
       "title": "My HR",
@@ -4496,7 +4497,8 @@
       "note": "Note",
       "approved": "Charge approved",
       "rejected": "Loss written off"
-    }
+    },
+    "history_request": "Request {code}"
   },
   "maintenance": {
     "subtitle": "Problems reported on assets, repairs and regular servicing",
@@ -4615,6 +4617,13 @@
     "technician": "Technician (employee)",
     "technician_other": "Someone not on the payroll",
     "technician_name": "Technician name",
-    "technician_name_hint": "If the work was done by someone who is not an employee."
+    "technician_name_hint": "If the work was done by someone who is not an employee.",
+    "bill_status": {
+      "draft": "Draft",
+      "cancelled": "Cancelled",
+      "posted": "Posted"
+    },
+    "rejected_report": "{code} was not approved",
+    "own_report": "Someone else approves a problem you reported."
   }
 }
