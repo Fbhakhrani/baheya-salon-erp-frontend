@@ -619,6 +619,10 @@ export interface AssetDisposal {
   notes: string | null
   /** Lost: no sale; may still be with the employee who held it. */
   lost?: boolean
+  /** Lost while held: written off, or charged to her (when the business allows it). */
+  handling?: 'write_off' | 'charge' | null
+  charge_amount?: string | null
+  months?: number | null
 }
 
 /** A kind of asset: the account its assets are carried in and how long they are used. */
@@ -724,6 +728,25 @@ export interface FixedAssetDetail extends FixedAsset {
   service_plans: ServicePlan[]
   can_report: boolean
   can_approve: boolean
+  lost_by: Holder | null
+  charges: AssetChargeRow[]
+  /** Lost assets can be charged to the employee who held them (a setting). */
+  charges_allowed: boolean
+}
+
+/** A lost asset charged to the salary of the employee who held it. */
+export interface AssetChargeRow {
+  id: string
+  code: string
+  amount: string
+  months: number
+  status: 'pending' | 'approved' | 'rejected'
+  decision_note: string | null
+  first_month: string | null
+  employee: Holder | null
+  requested_by: string | null
+  decided_by: string | null
+  can_decide: boolean
 }
 
 export type MaintenanceStatus = 'reported' | 'approved' | 'completed' | 'rejected' | 'cancelled'
@@ -768,6 +791,8 @@ export interface MaintenanceJob {
   expected_on: string | null
   completed_on: string | null
   reported_by: string | null
+  /** Who did it in-house: an employee, or a name. */
+  technician: string | null
   supplier: Named | null
   cost: string
   asset: Holder & { serial_number: string | null; status: string; branch: Named | null; employee: Holder | null; category: Named | null }
@@ -781,6 +806,8 @@ export interface MaintenanceDetail extends MaintenanceJob {
   life_added_months: number
   handler: 'supplier' | 'internal' | null
   supplier_id: string | null
+  technician_employee_id: string | null
+  technician_name: string | null
   decided_by: string | null
   decided_at: string | null
   plan: { id: string; title: string; every_months: number; next_due_on: string } | null
@@ -1003,7 +1030,14 @@ export const accountingApi = {
     http.post<{ data: { id: string; code: string } }>('/asset-maintenance', data).then((r) => r.data.data),
   approveMaintenance: (
     id: string,
-    data: { handler: 'supplier' | 'internal'; supplier_id: string | null; expected_on: string | null; note: string | null },
+    data: {
+      handler: 'supplier' | 'internal'
+      supplier_id: string | null
+      technician_employee_id: string | null
+      technician_name: string | null
+      expected_on: string | null
+      note: string | null
+    },
   ) => http.post(`/asset-maintenance/${id}/approve`, data),
   rejectMaintenance: (id: string, note: string) => http.post(`/asset-maintenance/${id}/reject`, { note }),
   cancelMaintenance: (id: string) => http.post(`/asset-maintenance/${id}/cancel`),
@@ -1016,6 +1050,8 @@ export const accountingApi = {
       life_added_months: number | null
       handler: 'supplier' | 'internal' | null
       supplier_id: string | null
+      technician_employee_id: string | null
+      technician_name: string | null
     },
   ) => http.post(`/asset-maintenance/${id}/complete`, data),
   addMaintenanceBill: (
@@ -1028,6 +1064,8 @@ export const accountingApi = {
     planId?: string,
   ) => (planId ? http.put(`/asset-service-plans/${planId}`, data) : http.post(`/fixed-assets/${assetId}/service-plans`, data)),
   removeServicePlan: (planId: string) => http.delete(`/asset-service-plans/${planId}`),
+  decideAssetCharge: (id: string, data: { approve: boolean; note: string | null; amount: string | null; months: number | null }) =>
+    http.post(`/asset-charges/${id}/decide`, data),
   planCategoryService: (data: { category_id: string; title: string; every_months: number; next_due_on: string }) =>
     http.post<{ created: number }>('/asset-service-plans/category', data).then((r) => r.data.created),
   saveFixedAsset: (data: FixedAssetInput, id?: string) =>

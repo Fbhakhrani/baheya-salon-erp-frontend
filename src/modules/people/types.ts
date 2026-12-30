@@ -121,6 +121,8 @@ export interface Settlement {
   compensation: string | number
   other_earnings: string | number
   loans: string | number
+  /** Deductions (custody damage, lost assets) payroll has not taken yet. */
+  charges?: string | number
   other_deductions: string | number
   net: string | number
   breakdown: {

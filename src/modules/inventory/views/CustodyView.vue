@@ -170,8 +170,6 @@ const statusTone: Record<string, 'warning' | 'success' | 'danger' | 'info'> = {
   approved: 'success',
   rejected: 'danger',
 }
-const monthLabel = (m: string | null) =>
-  m ? new Date(`${m}T00:00:00`).toLocaleDateString(locale.value, { month: 'long', year: 'numeric' }) : ''
 </script>
 
 <template>
@@ -380,7 +378,7 @@ const monthLabel = (m: string | null) =>
                 {{ c.decided_by }}<template v-if="c.decision_note">: “{{ c.decision_note }}”</template>
               </p>
               <p v-if="c.status === 'approved' && c.first_month" class="mt-0.5 text-xs text-muted">
-                {{ t('custody.deducted_from', { month: monthLabel(c.first_month), n: c.months }, c.months ?? 1) }}
+                {{ t('custody.deducted_from', { month: format.month(c.first_month), n: c.months }, c.months ?? 1) }}
               </p>
             </div>
             <div class="flex items-center gap-2">

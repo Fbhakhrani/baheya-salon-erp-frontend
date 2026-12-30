@@ -7,6 +7,7 @@ import AppInput from '@/components/ui/AppInput.vue'
 import AppSelect from '@/components/ui/AppSelect.vue'
 import AppTextarea from '@/components/ui/AppTextarea.vue'
 import { useToast } from '@/composables/useToast'
+import EmployeeSelect from '@/modules/people/components/EmployeeSelect.vue'
 import { formErrors } from '@/modules/purchasing/shared'
 import { accountingApi, type MaintenanceDetail, type MaintenanceTreatment } from '../../api'
 import { today, useBooks } from '../../shared'
@@ -26,6 +27,9 @@ const { local, amount } = useBooks()
 interface ActionForm {
   handler: 'supplier' | 'internal'
   supplier_id: string
+  /** In-house: an employee, or someone off the payroll by name. */
+  technician_employee_id: string | null
+  technician_name: string
   expected_on: string
   note: string
   completed_on: string
@@ -40,6 +44,8 @@ interface ActionForm {
 const blank = (): ActionForm => ({
   handler: props.job.handler ?? 'supplier',
   supplier_id: props.job.supplier_id ?? '',
+  technician_employee_id: props.job.technician_employee_id,
+  technician_name: props.job.technician_name ?? '',
   expected_on: '',
   note: '',
   completed_on: today(),
@@ -72,11 +78,15 @@ async function save(): Promise<void> {
   saving.value = true
   errors.value = {}
   const supplier = form.handler === 'supplier' ? form.supplier_id || null : null
+  const technician = form.handler === 'internal' ? form.technician_employee_id || null : null
+  const technicianName = form.handler === 'internal' && !technician ? optional(form.technician_name) : null
   try {
     if (props.action === 'approve')
       await accountingApi.approveMaintenance(props.job.id, {
         handler: form.handler,
         supplier_id: supplier,
+        technician_employee_id: technician,
+        technician_name: technicianName,
         expected_on: form.expected_on || null,
         note: optional(form.note),
       })
@@ -89,6 +99,8 @@ async function save(): Promise<void> {
         life_added_months: form.treatment === 'capitalise' ? Number(form.life_added_months) || 0 : null,
         handler: form.handler,
         supplier_id: supplier,
+        technician_employee_id: technician,
+        technician_name: technicianName,
       })
     else
       await accountingApi.addMaintenanceBill(props.job.id, {
@@ -127,6 +139,21 @@ async function save(): Promise<void> {
           :error="errors.supplier_id"
           required
         />
+        <template v-else>
+          <EmployeeSelect
+            v-model="form.technician_employee_id"
+            :label="t('maintenance.technician')"
+            :placeholder="t('maintenance.technician_other')"
+            :error="errors.technician_employee_id"
+          />
+          <AppInput
+            v-if="!form.technician_employee_id"
+            v-model="form.technician_name"
+            :label="t('maintenance.technician_name')"
+            :hint="t('maintenance.technician_name_hint')"
+            :error="errors.technician_name"
+          />
+        </template>
       </template>
 
       <template v-if="action === 'approve'">

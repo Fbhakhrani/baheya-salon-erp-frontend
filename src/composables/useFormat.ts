@@ -14,6 +14,14 @@ export function useFormat() {
       .replace('Sept', 'Sep')
   }
 
+  /** A payroll month (any date in it): December 2026. */
+  function month(value: string | null | undefined): string {
+    if (!value) return ''
+    return new Intl.DateTimeFormat(tag(), { calendar: 'gregory', month: 'long', year: 'numeric' }).format(
+      new Date(`${value.slice(0, 10)}T00:00:00`),
+    )
+  }
+
   /** A date with its time in Riyadh: 24 Dec 2026, 13:27. */
   function dateTime(value: string | null | undefined): string {
     if (!value) return '—'
@@ -67,5 +75,5 @@ export function useFormat() {
     return rtf.format(Math.round(minutes / 1440), 'day')
   }
 
-  return { date, dateTime, hijri, money, number, phone, relative }
+  return { date, dateTime, hijri, money, month, number, phone, relative }
 }

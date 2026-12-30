@@ -131,7 +131,7 @@ const show = (id: string) => router.push({ name: 'maintenance.show', params: { i
                 </span>
               </td>
               <td class="px-4 py-2.5 text-xs">
-                <span class="block">{{ job.supplier ? local(job.supplier.name_en, job.supplier.name_ar) : '' }}</span>
+                <span class="block">{{ job.supplier ? local(job.supplier.name_en, job.supplier.name_ar) : (job.technician ?? '') }}</span>
                 <span v-if="job.expected_on && job.status === 'approved'" class="block text-muted">{{
                   t('maintenance.expected', { date: format.date(job.expected_on) })
                 }}</span>

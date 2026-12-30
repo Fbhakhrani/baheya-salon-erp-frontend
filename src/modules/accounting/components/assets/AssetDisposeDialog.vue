@@ -14,7 +14,8 @@ import { today, useBooks } from '../../shared'
 
 const open = defineModel<boolean>('open', { required: true })
 /** lost: disposed of as lost, perhaps still with the employee who held it (no sale). */
-const props = defineProps<{ asset: FixedAsset | null; lost?: boolean }>()
+/** chargeable: lost while held, and the business allows charging the employee who held it. */
+const props = defineProps<{ asset: FixedAsset | null; lost?: boolean; chargeable?: boolean }>()
 const emit = defineEmits<{ disposed: [] }>()
 /** Taking an asset out of use: thrown away, or sold for a price booked against what was left of its cost. */
 const VAT_RATE = 0.15
@@ -22,8 +23,19 @@ const { t } = useI18n()
 const toast = useToast()
 const { local, amount } = useBooks()
 
-const blank = () => ({ date: today(), sale_price: '', sale_vat: '', sale_account_id: '', notes: '' })
+const blank = () => ({
+  date: today(),
+  sale_price: '',
+  sale_vat: '',
+  sale_account_id: '',
+  notes: '',
+  handling: 'write_off' as 'write_off' | 'charge',
+  charge_amount: '',
+  months: '1',
+})
 const form = reactive(blank())
+/** Charging the employee who held it is offered for a held asset, when the business allows it. */
+const canCharge = computed(() => !!props.lost && !!props.chargeable && !!props.asset?.employee)
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 const moneyAccounts = ref<PayAccount[]>([])
@@ -39,7 +51,7 @@ const resultText = computed(() => {
 
 watch(open, (shown) => {
   if (!shown) return
-  Object.assign(form, blank())
+  Object.assign(form, blank(), { charge_amount: props.asset ? Number(props.asset.book_value).toFixed(2) : '' })
   errors.value = {}
   if (!moneyAccounts.value.length)
     void purchasingApi
@@ -68,6 +80,9 @@ async function dispose(): Promise<void> {
       branch_id: null,
       notes: form.notes.trim() || null,
       lost: props.lost ?? false,
+      handling: canCharge.value ? form.handling : null,
+      charge_amount: canCharge.value && form.handling === 'charge' ? String(form.charge_amount) : null,
+      months: canCharge.value && form.handling === 'charge' ? Number(form.months) : null,
     })
     toast.success(t('assets.disposed_done', { code: props.asset.code }))
     open.value = false
@@ -135,6 +150,46 @@ async function dispose(): Promise<void> {
         >
           {{ resultText }}
         </p>
+        <fieldset v-if="canCharge" class="space-y-2">
+          <legend class="mb-1 text-sm font-medium text-ink">{{ t('assets.lost.handling') }}</legend>
+          <label
+            v-for="h in ['write_off', 'charge'] as const"
+            :key="h"
+            class="flex cursor-pointer gap-3 rounded-lg border p-3 text-sm"
+            :class="form.handling === h ? 'border-primary bg-primary/5' : 'border-line hover:bg-surface-muted'"
+          >
+            <input v-model="form.handling" type="radio" :value="h" class="mt-0.5 accent-(--color-primary)" />
+            <span>
+              <span class="block font-medium">{{ t(`assets.lost.handlings.${h}`) }}</span>
+              <span class="block text-xs text-muted">{{ t(`assets.lost.handlings.${h}_hint`) }}</span>
+            </span>
+          </label>
+          <p v-if="errors.handling" class="text-xs text-danger">{{ errors.handling }}</p>
+          <div v-if="form.handling === 'charge'" class="grid gap-4 sm:grid-cols-2">
+            <AppInput
+              v-model="form.charge_amount"
+              type="number"
+              min="0"
+              step="0.01"
+              :max="asset.book_value"
+              dir="ltr"
+              :label="t('assets.lost.charge_amount')"
+              :hint="t('assets.lost.charge_amount_hint', { value: amount(asset.book_value) })"
+              :error="errors.charge_amount"
+              required
+            />
+            <AppInput
+              v-model="form.months"
+              type="number"
+              min="1"
+              max="12"
+              dir="ltr"
+              :label="t('assets.lost.months')"
+              :error="errors.months"
+              required
+            />
+          </div>
+        </fieldset>
         <AppTextarea
           v-model="form.notes"
           :label="lost ? t('assets.lost.how') : t('assets.dispose_reason')"

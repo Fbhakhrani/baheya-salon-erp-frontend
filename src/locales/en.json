@@ -483,7 +483,9 @@
     "owners_only": "Only an owner can change these.",
     "assets": "Assets",
     "assets_capitalise_min": "Smallest cost to register as an asset (SAR)",
-    "assets_capitalise_min_hint": "A unit of an asset product received below this cost is booked as an expense instead."
+    "assets_capitalise_min_hint": "A unit of an asset product received below this cost is booked as an expense instead.",
+    "assets_charge_losses": "Charge employees for lost assets",
+    "assets_charge_losses_hint": "When an asset is lost while an employee holds it, it can be charged to her salary after her line manager or payroll approves."
   },
   "services": {
     "title": "Services",
@@ -2093,7 +2095,8 @@
       "nothing_held": "Nothing is held: no company property or advances outstanding.",
       "override_confirm": "Clearance is not complete. Approve anyway and settle the rest later?",
       "months_without_payroll": "{n} earlier months have no payroll in the system and are not included. Check whether they were paid outside it; if not, add them under Other amounts due.",
-      "assets_block": "She still holds company assets: take them back, or dispose of them as lost, before approving or paying."
+      "assets_block": "She still holds company assets: take them back, or dispose of them as lost, before approving or paying.",
+      "charges": "Charges not yet deducted"
     },
     "me": {
       "title": "My HR",
@@ -3535,6 +3538,11 @@
       "none": "She holds no company assets.",
       "since": "since {date}",
       "hint": "Assets are kept in the asset register: they are taken back, or disposed of as lost, from the asset's page. They stop the final settlement until then."
+    },
+    "maintenance": {
+      "title": "Maintenance",
+      "reporter": "Reported",
+      "technician": "Technician"
     }
   },
   "refunds": {
@@ -4459,7 +4467,35 @@
       "hint": "{name} is taken off the register as lost. What is left of its cost, {value}, is booked as a loss on disposal at its branch.",
       "held_by": "{name} holds it: she is recorded as having lost it, and it no longer stops her final settlement.",
       "how": "How it was lost",
-      "on": "Lost, disposed of on {date}"
+      "on": "Lost, disposed of on {date}",
+      "handling": "What happens to the loss?",
+      "handlings": {
+        "write_off": "Write it off",
+        "write_off_hint": "The company carries the loss.",
+        "charge": "Charge the employee who held it",
+        "charge_hint": "Taken from her salary after her line manager or payroll approves."
+      },
+      "charge_amount": "Amount to charge",
+      "charge_amount_hint": "At most what is left of its cost ({value}).",
+      "months": "Spread over (months)"
+    },
+    "charges": {
+      "title": "Charges for the loss",
+      "over": "in {n} month | over {n} months",
+      "from": "from {month}",
+      "status": {
+        "pending": "Awaiting decision",
+        "approved": "Approved",
+        "rejected": "Written off"
+      },
+      "approve": "Approve charge",
+      "reject": "Write off instead",
+      "approve_hint": "The amount is deducted from her salary in the coming payroll months. You can lower it, not raise it.",
+      "reject_hint": "The company carries the loss and nothing is taken from her salary.",
+      "lower_only": "Can be lowered, not raised.",
+      "note": "Note",
+      "approved": "Charge approved",
+      "rejected": "Loss written off"
     }
   },
   "maintenance": {
@@ -4575,6 +4611,10 @@
       "for_category": "Plan servicing for a category",
       "for_category_hint": "Every asset in use of the category, in the branches you look after, gets this servicing. Assets that already have it are skipped.",
       "created": "Servicing added to {n} asset. | Servicing added to {n} assets."
-    }
+    },
+    "technician": "Technician (employee)",
+    "technician_other": "Someone not on the payroll",
+    "technician_name": "Technician name",
+    "technician_name_hint": "If the work was done by someone who is not an employee."
   }
 }

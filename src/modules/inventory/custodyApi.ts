@@ -60,6 +60,20 @@ export interface EmployeeCustody {
   loss_handling: LossHandling
   /** Company assets she holds (kept in the asset register, shown here too). */
   assets: { id: string; code: string; name_en: string; name_ar: string | null; serial_number: string | null; since: string | null }[]
+  /** Maintenance she reported, or carried out as the technician. */
+  maintenance: {
+    id: string
+    code: string
+    kind: 'repair' | 'service'
+    status: string
+    problem: string
+    reported_on: string
+    completed_on: string | null
+    asset_code: string
+    asset_en: string
+    asset_ar: string | null
+    role: 'reporter' | 'technician'
+  }[]
 }
 
 export interface SettleInput {

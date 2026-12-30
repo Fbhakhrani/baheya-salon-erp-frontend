@@ -14,6 +14,7 @@ import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
 import AccountingTabs from '../components/AccountingTabs.vue'
+import AssetChargesCard from '../components/assets/AssetChargesCard.vue'
 import AssetDisposeDialog from '../components/assets/AssetDisposeDialog.vue'
 import AssetFormDialog from '../components/assets/AssetFormDialog.vue'
 import AssetMoveDialog from '../components/assets/AssetMoveDialog.vue'
@@ -311,6 +312,7 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
       </AppCard>
 
       <AssetMaintenanceCard :asset="asset" @changed="load" />
+      <AssetChargesCard v-if="asset.charges.length" :charges="asset.charges" @changed="load" />
 
       <AppCard :title="t('assets.depreciation_booked')" :padded="false">
         <table class="w-full text-sm">
@@ -343,7 +345,13 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
       :cost-centers="costCenters"
       @saved="load"
     />
-    <AssetDisposeDialog v-model:open="disposeOpen" :asset="asset" :lost="disposeLost" @disposed="load" />
+    <AssetDisposeDialog
+      v-model:open="disposeOpen"
+      :asset="asset"
+      :lost="disposeLost"
+      :chargeable="asset?.charges_allowed"
+      @disposed="load"
+    />
     <AssetMoveDialog v-model:open="moveOpen" :asset="asset" :mode="moveMode" @moved="load" />
   </div>
 </template>

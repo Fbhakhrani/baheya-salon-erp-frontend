@@ -45,6 +45,7 @@ const earnings = computed(() =>
 const deductions = computed(() =>
   [
     { label: t('hr.eos.loans'), value: num(s.value.loans) },
+    { label: t('hr.eos.charges'), value: num(s.value.charges ?? 0) },
     { label: t('hr.eos.other_deductions'), value: num(s.value.other_deductions) },
   ].filter((row) => row.value),
 )

@@ -113,7 +113,7 @@ async function cancel(): Promise<void> {
               {{
                 job.handler === 'supplier' && job.supplier
                   ? local(job.supplier.name_en, job.supplier.name_ar)
-                  : t(`maintenance.handler.${job.handler}`)
+                  : (job.technician ?? t(`maintenance.handler.${job.handler}`))
               }}
             </dd>
           </div>

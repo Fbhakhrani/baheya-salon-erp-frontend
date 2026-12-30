@@ -95,6 +95,26 @@ const statusTone = { pending: 'warning', approved: 'success', rejected: 'danger'
       <p class="px-5 pb-4 text-xs text-muted">{{ t('custody.assets.hint') }}</p>
     </AppCard>
 
+    <AppCard v-if="custody.maintenance.length" :title="t('custody.maintenance.title')" :padded="false">
+      <ul class="divide-y divide-line">
+        <li v-for="job in custody.maintenance" :key="job.id" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+          <div class="min-w-0">
+            <p class="font-medium">
+              {{ locale === 'ar' && job.asset_ar ? job.asset_ar : job.asset_en }}
+              <bdi dir="ltr" class="text-xs text-muted">{{ job.asset_code }}</bdi>
+            </p>
+            <p class="line-clamp-1 text-xs text-muted">
+              <bdi dir="ltr">{{ job.code }}</bdi> · <bdi>{{ format.date(job.completed_on ?? job.reported_on) }}</bdi> · {{ job.problem }}
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <AppBadge :tone="job.role === 'technician' ? 'info' : 'neutral'">{{ t(`custody.maintenance.${job.role}`) }}</AppBadge>
+            <AppBadge>{{ t(`maintenance.status.${job.status}`) }}</AppBadge>
+          </div>
+        </li>
+      </ul>
+    </AppCard>
+
     <AppCard v-if="custody.history.length" :title="t('custody.history')" :padded="false">
       <ul class="divide-y divide-line">
         <li v-for="s in custody.history" :key="s.id" class="flex flex-wrap items-start justify-between gap-3 px-5 py-3 text-sm">

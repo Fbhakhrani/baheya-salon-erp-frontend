@@ -29,6 +29,7 @@ export interface BusinessSettings {
   refund_wait_hours?: number | string
   lapsed_days?: number | string
   assets_capitalise_min?: number | string
+  assets_charge_losses?: boolean
   inventory_issue_materials?: boolean
   materials_before_done?: boolean
 }

@@ -52,6 +52,7 @@ const form = reactive<{
   refund_wait_hours: string
   lapsed_days: string
   assets_capitalise_min: string
+  assets_charge_losses: boolean
 }>({
   commission_type: 'percent',
   commission_value: '0',
@@ -81,6 +82,7 @@ const form = reactive<{
   refund_wait_hours: '24',
   lapsed_days: '60',
   assets_capitalise_min: '50',
+  assets_charge_losses: false,
 })
 
 /** The daily checks, each with the number it uses (if any). */
@@ -133,6 +135,7 @@ onMounted(async () => {
     refund_wait_hours: String(values.refund_wait_hours ?? 24),
     lapsed_days: String(values.lapsed_days ?? 60),
     assets_capitalise_min: String(values.assets_capitalise_min ?? 50),
+    assets_charge_losses: values.assets_charge_losses === true,
   })
   branches.value = branchList.data.data
   for (const branch of branches.value) {
@@ -264,6 +267,12 @@ async function save(): Promise<void> {
           dir="ltr"
           :hint="t('settings.assets_capitalise_min_hint')"
           :error="errors.assets_capitalise_min"
+        />
+        <AppCheckbox
+          v-model="form.assets_charge_losses"
+          class="mt-4"
+          :label="t('settings.assets_charge_losses')"
+          :description="t('settings.assets_charge_losses_hint')"
         />
       </AppCard>
 
