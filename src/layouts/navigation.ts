@@ -18,6 +18,7 @@ import {
   Tag,
   Users,
   UserCog,
+  Wrench,
   type LucideIcon,
 } from 'lucide-vue-next'
 import type { RouteLocationRaw } from 'vue-router'
@@ -27,7 +28,7 @@ export interface NavItem {
   label: string
   icon: LucideIcon
   to: RouteLocationRaw
-  permission?: string
+  permission?: string | string[]
 }
 
 export const navigation: NavItem[] = [
@@ -44,6 +45,13 @@ export const navigation: NavItem[] = [
   { key: 'my_hr', label: 'nav.my_hr', icon: CircleUserRound, to: { name: 'me' } },
   { key: 'inventory', label: 'nav.inventory', icon: Boxes, to: { name: 'inventory' }, permission: 'inventory.view' },
   { key: 'purchasing', label: 'nav.purchasing', icon: Truck, to: { name: 'purchasing' }, permission: 'purchasing.view' },
+  {
+    key: 'maintenance',
+    label: 'nav.maintenance',
+    icon: Wrench,
+    to: { name: 'maintenance' },
+    permission: ['assets.maintenance', 'assets.maintenance_approve'],
+  },
   { key: 'accounting', label: 'nav.accounting', icon: BookOpenCheck, to: { name: 'accounting' }, permission: 'accounting.view' },
   { key: 'reports', label: 'nav.reports', icon: ChartColumn, to: { name: 'reports' }, permission: 'reports.view' },
   { key: 'branches', label: 'nav.branches', icon: Store, to: { name: 'branches' }, permission: 'branches.view' },

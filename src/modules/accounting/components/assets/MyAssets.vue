@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Plus } from 'lucide-vue-next'
+import { Plus, Wrench } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AppBadge from '@/components/ui/AppBadge.vue'
@@ -17,6 +17,8 @@ import { useToast } from '@/composables/useToast'
 import { formErrors } from '@/modules/purchasing/shared'
 import { accountingApi, type AssetRequest, type MyAssets } from '../../api'
 import { useBooks } from '../../shared'
+import { maintenanceTone } from '../maintenance/maintenance'
+import ReportProblemDialog from '../maintenance/ReportProblemDialog.vue'
 
 /**
  * Self-service: the company assets I hold, and asking for one: an available asset, or a new
@@ -90,6 +92,13 @@ async function send(): Promise<void> {
   }
 }
 
+const reporting = ref(false)
+const reportOn = ref<MyAssets['held'][number] | null>(null)
+function report(asset: MyAssets['held'][number]): void {
+  reportOn.value = asset
+  reporting.value = true
+}
+
 async function cancel(request: AssetRequest): Promise<void> {
   if (!(await ask.confirm(t('assets.mine.cancel_confirm', { code: request.code })))) return
   try {
@@ -106,15 +115,23 @@ async function cancel(request: AssetRequest): Promise<void> {
   <div v-else class="grid gap-5 lg:grid-cols-2">
     <AppCard :title="t('assets.mine.held')" :padded="false">
       <ul class="divide-y divide-line text-sm">
-        <li v-for="a in mine.held" :key="a.id" class="px-5 py-3">
-          <span class="font-mono text-xs text-muted">{{ a.code }}</span>
-          <span class="block font-medium">{{ local(a.name_en, a.name_ar) }}</span>
-          <span class="block text-xs text-muted">
-            {{ a.category ? local(a.category.name_en, a.category.name_ar) : ''
-            }}<template v-if="a.serial_number">
-              · <span dir="ltr">{{ a.serial_number }}</span></template
-            >
-          </span>
+        <li v-for="a in mine.held" :key="a.id" class="flex items-start justify-between gap-3 px-5 py-3">
+          <div class="min-w-0">
+            <span class="font-mono text-xs text-muted">{{ a.code }}</span>
+            <span class="block font-medium">{{ local(a.name_en, a.name_ar) }}</span>
+            <span class="block text-xs text-muted">
+              {{ a.category ? local(a.category.name_en, a.category.name_ar) : ''
+              }}<template v-if="a.serial_number">
+                · <span dir="ltr">{{ a.serial_number }}</span></template
+              >
+            </span>
+          </div>
+          <AppBadge v-if="a.maintenance" :tone="maintenanceTone[a.maintenance.status]" class="shrink-0">{{
+            t(`maintenance.status.${a.maintenance.status}`)
+          }}</AppBadge>
+          <AppButton v-else size="sm" variant="ghost" :icon="Wrench" class="shrink-0" @click="report(a)">{{
+            t('maintenance.report')
+          }}</AppButton>
         </li>
         <li v-if="!mine.held.length" class="px-5 py-8 text-center text-ink-soft">{{ t('assets.mine.none_held') }}</li>
       </ul>
@@ -144,6 +161,8 @@ async function cancel(request: AssetRequest): Promise<void> {
       </ul>
     </AppCard>
   </div>
+
+  <ReportProblemDialog v-model:open="reporting" :asset="reportOn" @reported="load" />
 
   <AppDialog v-model:open="open" :title="t('assets.mine.ask')">
     <form id="asset-ask-form" class="grid gap-4" @submit.prevent="send">

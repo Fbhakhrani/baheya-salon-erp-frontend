@@ -10,7 +10,7 @@ const session = useSession()
 
 const route = useRoute()
 
-const items = computed(() => navigation.filter((item) => !item.permission || session.can(item.permission)))
+const items = computed(() => navigation.filter((item) => !item.permission || session.canAny(item.permission)))
 /** A page belongs to the menu item of its section, whichever of the section's tabs is open. */
 const current = (label: string) => route.meta.section === label
 </script>

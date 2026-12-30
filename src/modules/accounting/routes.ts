@@ -1,5 +1,8 @@
 import type { RouteRecordRaw } from 'vue-router'
 
+/** Who looks after the maintenance of assets: reporting, or approving. */
+const MAINTENANCE = ['assets.maintenance', 'assets.maintenance_approve']
+
 /** accounting pages inside the app layout. */
 export const accountingRoutes: RouteRecordRaw[] = [
   {
@@ -76,6 +79,19 @@ export const accountingRoutes: RouteRecordRaw[] = [
     name: 'accounting.assets',
     component: () => import('@/modules/accounting/views/AssetsView.vue'),
     meta: { permission: 'accounting.view', title: 'accounting.tabs.assets', section: 'nav.accounting' },
+  },
+  {
+    path: 'maintenance',
+    name: 'maintenance',
+    component: () => import('@/modules/accounting/views/MaintenanceListView.vue'),
+    meta: { permission: MAINTENANCE, title: 'nav.maintenance', section: 'nav.maintenance' },
+  },
+  {
+    path: 'maintenance/:id',
+    name: 'maintenance.show',
+    component: () => import('@/modules/accounting/views/MaintenanceDetailView.vue'),
+    props: true,
+    meta: { chatter: 'asset_maintenance', permission: MAINTENANCE, title: 'maintenance.job', section: 'nav.maintenance' },
   },
   {
     path: 'accounting/assets/:id',

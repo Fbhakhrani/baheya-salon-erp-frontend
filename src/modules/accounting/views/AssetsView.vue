@@ -68,9 +68,9 @@ const shown = computed(() => {
 
 const totals = computed(() => {
   const active = assets.value.filter((a) => a.status === 'active')
-  const sum = (key: 'cost' | 'depreciated' | 'book_value') => active.reduce((s, a) => s + Number(a[key]), 0)
+  const sum = (key: 'total_cost' | 'depreciated' | 'book_value') => active.reduce((s, a) => s + Number(a[key]), 0)
   return {
-    cost: sum('cost'),
+    cost: sum('total_cost'),
     depreciated: sum('depreciated'),
     book_value: sum('book_value'),
     held: active.filter((a) => a.employee_id).length,
@@ -223,7 +223,7 @@ const life = (months: number) => (months % 12 === 0 ? t('assets.years', { n: mon
                 <td class="px-4 py-2.5">{{ a.branch ? local(a.branch.name_en, a.branch.name_ar) : '' }}</td>
                 <td class="px-4 py-2.5">{{ format.date(a.in_service_on) }}</td>
                 <td class="px-4 py-2.5">{{ life(a.useful_life_months) }}</td>
-                <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(a.cost) }}</td>
+                <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(a.total_cost) }}</td>
                 <td class="px-4 py-2.5 text-end tabular-nums">{{ amount(a.depreciated) }}</td>
                 <td class="px-4 py-2.5 text-end font-medium tabular-nums">{{ amount(a.book_value) }}</td>
                 <td class="px-2 py-2.5 text-end">

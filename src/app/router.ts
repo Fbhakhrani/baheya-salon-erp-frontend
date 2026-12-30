@@ -25,7 +25,7 @@ declare module 'vue-router' {
     /** Signed-in users are sent to their home page instead (login). */
     guestOnly?: boolean
     /** Permission key required to open the page. */
-    permission?: string
+    permission?: string | string[]
     /** Only the owner opens this page. */
     owner?: boolean
     /** Translation key for the page title and breadcrumb. */
@@ -97,7 +97,7 @@ router.beforeEach(async (to) => {
   if (to.meta.public) return true
   if (!session.isAuthenticated) return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} }
 
-  if (to.meta.permission && !session.can(to.meta.permission)) return home
+  if (to.meta.permission && !session.canAny(to.meta.permission)) return home
   if (to.meta.owner && !session.user?.is_owner) return home
 
   return true

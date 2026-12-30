@@ -30,6 +30,11 @@ export const useSession = defineStore('session', () => {
     return session.value?.permissions.includes(permission) ?? false
   }
 
+  /** Holds any of the permissions (a page open to more than one role). */
+  function canAny(permissions: string | string[]): boolean {
+    return (Array.isArray(permissions) ? permissions : [permissions]).some(can)
+  }
+
   /** The company's name in the given language. */
   function companyName(locale: string): string {
     const c = company.value
@@ -90,5 +95,5 @@ export const useSession = defineStore('session', () => {
     session.value = null
   })
 
-  return { session, loaded, user, company, isAuthenticated, can, companyName, reload, restore, login, confirmCode, enter, logout }
+  return { session, loaded, user, company, isAuthenticated, can, canAny, companyName, reload, restore, login, confirmCode, enter, logout }
 })

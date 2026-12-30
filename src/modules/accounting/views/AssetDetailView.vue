@@ -17,6 +17,7 @@ import AccountingTabs from '../components/AccountingTabs.vue'
 import AssetDisposeDialog from '../components/assets/AssetDisposeDialog.vue'
 import AssetFormDialog from '../components/assets/AssetFormDialog.vue'
 import AssetMoveDialog from '../components/assets/AssetMoveDialog.vue'
+import AssetMaintenanceCard from '../components/maintenance/AssetMaintenanceCard.vue'
 import {
   accountingApi,
   type AccountRef,
@@ -67,6 +68,9 @@ const active = computed(() => asset.value?.status === 'active')
 const held = computed(() => !!asset.value?.employee_id)
 const deletable = computed(() => active.value && !held.value && !asset.value?.bought && Number(asset.value?.depreciated) === 0)
 const statusTone = computed(() => (active.value ? (held.value ? 'info' : 'success') : 'neutral'))
+/** Being repaired (an approved job), or a problem waiting for approval. */
+const repairText = computed(() => (asset.value?.maintenance ? t(`maintenance.asset_state.${asset.value.maintenance}`) : ''))
+const repairsAdded = computed(() => (asset.value ? Number(asset.value.total_cost) - Number(asset.value.cost) : 0))
 const statusText = computed(() => {
   const a = asset.value
   if (!a) return ''
@@ -138,6 +142,9 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
               <dt class="text-xs text-muted">{{ t('assets.state') }}</dt>
               <dd>
                 <AppBadge :tone="statusTone">{{ statusText }}</AppBadge>
+                <AppBadge v-if="repairText" :tone="asset.maintenance === 'approved' ? 'warning' : 'neutral'" class="ms-1">{{
+                  repairText
+                }}</AppBadge>
               </dd>
             </div>
             <div>
@@ -198,6 +205,16 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
               <dt class="text-muted">{{ t('assets.cost') }}</dt>
               <dd class="tabular-nums" dir="ltr">{{ amount(asset.cost) }}</dd>
             </div>
+            <template v-if="asset.improvements.length">
+              <div class="flex justify-between">
+                <dt class="text-muted">{{ t('maintenance.added_by_repairs') }}</dt>
+                <dd class="tabular-nums" dir="ltr">{{ amount(repairsAdded) }}</dd>
+              </div>
+              <div class="flex justify-between">
+                <dt class="text-muted">{{ t('maintenance.total_cost') }}</dt>
+                <dd class="tabular-nums" dir="ltr">{{ amount(asset.total_cost) }}</dd>
+              </div>
+            </template>
             <div class="flex justify-between">
               <dt class="text-muted">{{ t('assets.depreciated') }}</dt>
               <dd class="tabular-nums" dir="ltr">{{ amount(asset.depreciated) }}</dd>
@@ -212,7 +229,12 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
             </div>
             <div class="flex justify-between">
               <dt class="text-muted">{{ t('assets.life') }}</dt>
-              <dd>{{ life(asset.useful_life_months) }}</dd>
+              <dd class="text-end">
+                {{ life(asset.life_months) }}
+                <span v-if="asset.life_months > asset.useful_life_months" class="block text-xs text-muted">{{
+                  t('maintenance.life_extended', { n: asset.life_months - asset.useful_life_months })
+                }}</span>
+              </dd>
             </div>
             <div class="flex justify-between">
               <dt class="text-muted">{{ t('assets.monthly') }}</dt>
@@ -274,6 +296,8 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
           </tbody>
         </table>
       </AppCard>
+
+      <AssetMaintenanceCard :asset="asset" @changed="load" />
 
       <AppCard :title="t('assets.depreciation_booked')" :padded="false">
         <table class="w-full text-sm">

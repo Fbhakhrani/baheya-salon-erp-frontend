@@ -288,7 +288,12 @@ const accountName = (id: string | null) => {
           {{ t('accounting.bills.pay') }}
         </AppButton>
         <AppButton
-          v-if="bill.status !== 'cancelled' && !bill.payments.length && !bill.source_type && !bill.allocations?.length"
+          v-if="
+            bill.status !== 'cancelled' &&
+            !bill.payments.length &&
+            (!bill.source_type || bill.source_type === 'asset_maintenance') &&
+            !bill.allocations?.length
+          "
           variant="danger"
           :icon="Ban"
           @click="cancelBill"
@@ -308,6 +313,13 @@ const accountName = (id: string | null) => {
           <RouterLink
             v-if="bill.source && bill.source_type === 'landed_cost'"
             :to="{ name: 'purchasing.landed.show', params: { id: bill.source.id } }"
+            class="text-sm text-primary hover:underline"
+          >
+            {{ t('purchasing.bills.from', { code: bill.source.code }) }}
+          </RouterLink>
+          <RouterLink
+            v-else-if="bill.source && bill.source_type === 'asset_maintenance'"
+            :to="{ name: 'maintenance.show', params: { id: bill.source.id } }"
             class="text-sm text-primary hover:underline"
           >
             {{ t('purchasing.bills.from', { code: bill.source.code }) }}

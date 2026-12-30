@@ -37,7 +37,7 @@ export interface Paged<T> {
   to: number | null
 }
 
-interface Named {
+export interface Named {
   id: string
   name_en: string
   name_ar: string | null
@@ -676,10 +676,15 @@ export interface FixedAsset {
   employee: Holder | null
   /** Bought on a receipt (returned to the supplier rather than deleted). */
   bought: boolean
+  /** With what big repairs added to its cost and life. */
+  total_cost: string
+  life_months: number
   monthly: string
   depreciated: string
   book_value: string
   due_this_month: string
+  /** Its open maintenance: reported (waiting for approval) or approved (being repaired). */
+  maintenance: 'reported' | 'approved' | null
 }
 
 /** Handed to an employee, given back into a warehouse, or moved between warehouses. */
@@ -710,6 +715,95 @@ export interface FixedAssetDetail extends FixedAsset {
   movements: AssetMovement[]
   depreciation: { id: string; code: string; date: string; amount: string; branch_id: string | null }[]
   company: { legal_name_en: string; legal_name_ar: string | null; cr_number: string | null } | null
+  improvements: { date: string; amount: string; months: number }[]
+  maintenance_jobs: AssetMaintenanceRow[]
+  service_plans: ServicePlan[]
+  can_report: boolean
+  can_approve: boolean
+}
+
+export type MaintenanceStatus = 'reported' | 'approved' | 'completed' | 'rejected' | 'cancelled'
+export type MaintenanceTreatment = 'expense' | 'capitalise'
+
+/** A maintenance job as the asset page lists it. */
+export interface AssetMaintenanceRow {
+  id: string
+  code: string
+  kind: 'repair' | 'service'
+  problem: string
+  urgency: 'normal' | 'urgent'
+  status: MaintenanceStatus
+  treatment: MaintenanceTreatment | null
+  life_added_months: number
+  handler: 'supplier' | 'internal' | null
+  reported_on: string
+  completed_on: string | null
+  supplier: Named | null
+  cost: string
+}
+
+/** Regular servicing of an asset. */
+export interface ServicePlan {
+  id: string
+  title: string
+  every_months: number
+  next_due_on: string
+  is_active: boolean
+}
+
+/** A maintenance job in the list. */
+export interface MaintenanceJob {
+  id: string
+  code: string
+  kind: 'repair' | 'service'
+  problem: string
+  urgency: 'normal' | 'urgent'
+  status: MaintenanceStatus
+  fixed_asset_id: string
+  reported_on: string
+  expected_on: string | null
+  completed_on: string | null
+  reported_by: string | null
+  supplier: Named | null
+  cost: string
+  asset: Holder & { serial_number: string | null; status: string; branch: Named | null; employee: Holder | null; category: Named | null }
+}
+
+/** One maintenance job with what can be done with it. */
+export interface MaintenanceDetail extends MaintenanceJob {
+  decision_note: string | null
+  work_done: string | null
+  treatment: MaintenanceTreatment | null
+  life_added_months: number
+  handler: 'supplier' | 'internal' | null
+  supplier_id: string | null
+  decided_by: string | null
+  decided_at: string | null
+  plan: { id: string; title: string; every_months: number; next_due_on: string } | null
+  bills: {
+    id: string
+    code: string
+    number: string | null
+    bill_date: string
+    subtotal: string
+    vat: string
+    total: string
+    paid: string
+    status: string
+    currency: string
+  }[]
+  can_approve: boolean
+  can_cancel: boolean
+  can_see_asset: boolean
+  suppliers: (Named & { code: string })[]
+}
+
+export interface MaintenanceList {
+  data: MaintenanceJob[]
+  counts: Partial<Record<MaintenanceStatus, number>>
+  can_report: boolean
+  can_plan: boolean
+  categories: (Named & { code: string })[]
 }
 
 export type AssetRequestStatus = 'pending' | 'approved' | 'fulfilled' | 'rejected' | 'cancelled'
@@ -731,7 +825,11 @@ export interface AssetRequest {
 
 /** What the signed-in employee holds, can ask for, and has asked for. */
 export interface MyAssets {
-  held: (Holder & { serial_number: string | null; category: Named | null })[]
+  held: (Holder & {
+    serial_number: string | null
+    category: Named | null
+    maintenance: { id: string; code: string; status: MaintenanceStatus } | null
+  })[]
   available: (Holder & { category: Named | null; warehouse: Named | null })[]
   categories: Named[]
   requests: AssetRequest[]
@@ -890,6 +988,44 @@ export const accountingApi = {
     reason: string
   }) => http.post('/me/assets/requests', data),
   cancelAssetRequest: (id: string) => http.post(`/me/assets/requests/${id}/cancel`),
+  maintenanceJobs: (params: { status?: string; q?: string }) =>
+    http.get<MaintenanceList>('/asset-maintenance', { params }).then((r) => r.data),
+  maintenanceJob: (id: string) => http.get<{ data: MaintenanceDetail }>(`/asset-maintenance/${id}`).then((r) => r.data.data),
+  maintainableAssets: (q: string) =>
+    http
+      .get<{ data: (Holder & { serial_number: string | null; branch: Named | null })[] }>('/asset-maintenance/assets', { params: { q } })
+      .then((r) => r.data.data),
+  reportProblem: (data: { fixed_asset_id: string; problem: string; urgency: 'normal' | 'urgent' }) =>
+    http.post<{ data: { id: string; code: string } }>('/asset-maintenance', data).then((r) => r.data.data),
+  approveMaintenance: (
+    id: string,
+    data: { handler: 'supplier' | 'internal'; supplier_id: string | null; expected_on: string | null; note: string | null },
+  ) => http.post(`/asset-maintenance/${id}/approve`, data),
+  rejectMaintenance: (id: string, note: string) => http.post(`/asset-maintenance/${id}/reject`, { note }),
+  cancelMaintenance: (id: string) => http.post(`/asset-maintenance/${id}/cancel`),
+  completeMaintenance: (
+    id: string,
+    data: {
+      completed_on: string
+      work_done: string
+      treatment: MaintenanceTreatment
+      life_added_months: number | null
+      handler: 'supplier' | 'internal' | null
+      supplier_id: string | null
+    },
+  ) => http.post(`/asset-maintenance/${id}/complete`, data),
+  addMaintenanceBill: (
+    id: string,
+    data: { supplier_id: string; number: string | null; bill_date: string; amount: string; vat_rate: number },
+  ) => http.post(`/asset-maintenance/${id}/bills`, data),
+  saveServicePlan: (
+    data: { title: string; every_months: number; next_due_on: string; is_active?: boolean },
+    assetId: string,
+    planId?: string,
+  ) => (planId ? http.put(`/asset-service-plans/${planId}`, data) : http.post(`/fixed-assets/${assetId}/service-plans`, data)),
+  removeServicePlan: (planId: string) => http.delete(`/asset-service-plans/${planId}`),
+  planCategoryService: (data: { category_id: string; title: string; every_months: number; next_due_on: string }) =>
+    http.post<{ created: number }>('/asset-service-plans/category', data).then((r) => r.data.created),
   saveFixedAsset: (data: FixedAssetInput, id?: string) =>
     (id ? http.put(`/accounting/fixed-assets/${id}`, data) : http.post('/accounting/fixed-assets', data)).then(
       (r) => r.data.data as FixedAsset,

@@ -154,6 +154,7 @@ export const RECORD_ROUTES: Record<string, string> = {
   shift: 'shift',
   journal: 'accounting.journal',
   bill: 'accounting.bill',
+  asset_maintenance: 'maintenance.show',
   gift_card: 'gift-card',
   invoice: 'invoice',
   package: 'offers.packages.edit',
