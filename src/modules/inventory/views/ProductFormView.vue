@@ -15,6 +15,7 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import { useFormat } from '@/composables/useFormat'
 import { useToast } from '@/composables/useToast'
 import { useSession } from '@/modules/auth/session'
+import { accountingApi, type AssetCategory } from '@/modules/accounting/api'
 import { inventoryApi, type ProductInput } from '@/modules/inventory/api'
 import InventoryTabs from '@/modules/inventory/components/InventoryTabs.vue'
 import ProductLotsCard from '@/modules/inventory/components/ProductLotsCard.vue'
@@ -33,6 +34,7 @@ const format = useFormat()
 const canEdit = computed(() => session.can('inventory.manage'))
 const product = ref<Product | null>(null)
 const categories = ref<ProductCategory[]>([])
+const assetCategories = ref<AssetCategory[]>([])
 const moves = ref<Paginated<StockMove> | null>(null)
 const loading = ref(true)
 const saving = ref(false)
@@ -49,6 +51,7 @@ const form = reactive<ProductInput>({
   purchase_unit_ar: '',
   purchase_factor: '1',
   kind: 'consumable',
+  asset_category_id: null,
   used_in_services: true,
   sold_to_clients: false,
   sale_price: null,
@@ -64,7 +67,7 @@ async function loadMoves(page = 1): Promise<void> {
 }
 
 onMounted(async () => {
-  categories.value = await inventoryApi.categories()
+  ;[categories.value, assetCategories.value] = await Promise.all([inventoryApi.categories(), accountingApi.assetCategories()])
   if (props.id) {
     product.value = await inventoryApi.product(props.id)
     Object.assign(form, product.value)
@@ -78,6 +81,7 @@ async function save(): Promise<void> {
   errors.value = {}
   const input: ProductInput = {
     ...form,
+    asset_category_id: form.kind === 'asset' ? form.asset_category_id : null,
     purchase_factor: String(form.purchase_factor),
     sale_price: form.sold_to_clients && form.sale_price !== null && form.sale_price !== '' ? String(form.sale_price) : null,
     reorder_level: form.reorder_level === null || form.reorder_level === '' ? null : String(form.reorder_level),
@@ -264,7 +268,7 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
             <fieldset class="space-y-2">
               <legend class="mb-1 text-sm font-medium text-ink">{{ t('custody.kind') }}</legend>
               <label
-                v-for="k in ['consumable', 'custody'] as const"
+                v-for="k in ['consumable', 'custody', 'asset'] as const"
                 :key="k"
                 class="flex cursor-pointer gap-3 rounded-lg border p-3 text-sm"
                 :class="form.kind === k ? 'border-primary bg-primary/5' : 'border-line hover:bg-surface-muted'"
@@ -276,26 +280,44 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
                 </span>
               </label>
             </fieldset>
-            <AppCheckbox
-              v-model="form.used_in_services"
-              :label="t('inventory.in_services')"
-              :description="t('inventory.in_services_hint')"
-            />
-            <AppCheckbox v-model="form.sold_to_clients" :label="t('inventory.retail')" :description="t('inventory.retail_hint')" />
-            <AppInput
-              v-if="form.sold_to_clients"
-              v-model="form.sale_price"
-              type="number"
-              min="0"
-              step="0.01"
-              dir="ltr"
-              :label="t('inventory.sale_price')"
-              :error="errors.sale_price"
-            />
-            <div>
-              <AppCheckbox v-model="form.tracks_lots" :label="t('lots.track')" :description="t('lots.track_hint')" />
-              <p v-if="errors.tracks_lots" class="mt-1 text-xs text-danger">{{ errors.tracks_lots }}</p>
-            </div>
+            <template v-if="form.kind === 'asset'">
+              <AppSelect
+                v-model="form.asset_category_id"
+                :label="t('assets.category')"
+                :options="[
+                  { value: null, label: t('assets.pick_category') },
+                  ...assetCategories
+                    .filter((c) => c.is_active || c.id === form.asset_category_id)
+                    .map((c) => ({ value: c.id, label: local(c.name_en, c.name_ar) })),
+                ]"
+                :error="errors.asset_category_id"
+                required
+              />
+              <p class="text-xs text-muted">{{ t('custody.kinds.asset_receipt_hint') }}</p>
+              <p v-if="errors.kind" class="text-xs text-danger">{{ errors.kind }}</p>
+            </template>
+            <template v-else>
+              <AppCheckbox
+                v-model="form.used_in_services"
+                :label="t('inventory.in_services')"
+                :description="t('inventory.in_services_hint')"
+              />
+              <AppCheckbox v-model="form.sold_to_clients" :label="t('inventory.retail')" :description="t('inventory.retail_hint')" />
+              <AppInput
+                v-if="form.sold_to_clients"
+                v-model="form.sale_price"
+                type="number"
+                min="0"
+                step="0.01"
+                dir="ltr"
+                :label="t('inventory.sale_price')"
+                :error="errors.sale_price"
+              />
+              <div>
+                <AppCheckbox v-model="form.tracks_lots" :label="t('lots.track')" :description="t('lots.track_hint')" />
+                <p v-if="errors.tracks_lots" class="mt-1 text-xs text-danger">{{ errors.tracks_lots }}</p>
+              </div>
+            </template>
             <AppCheckbox v-model="form.is_active" :label="t('common.active')" />
           </div>
         </AppCard>

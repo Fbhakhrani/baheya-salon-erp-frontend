@@ -1,0 +1,135 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import AppButton from '@/components/ui/AppButton.vue'
+import AppDialog from '@/components/ui/AppDialog.vue'
+import AppInput from '@/components/ui/AppInput.vue'
+import AppSelect from '@/components/ui/AppSelect.vue'
+import AppTextarea from '@/components/ui/AppTextarea.vue'
+import { useToast } from '@/composables/useToast'
+import { purchasingApi, type PayAccount } from '@/modules/purchasing/api'
+import { formErrors } from '@/modules/purchasing/shared'
+import { accountingApi, type FixedAsset } from '../../api'
+import { today, useBooks } from '../../shared'
+
+const open = defineModel<boolean>('open', { required: true })
+const props = defineProps<{ asset: FixedAsset | null }>()
+const emit = defineEmits<{ disposed: [] }>()
+/** Taking an asset out of use: thrown away, or sold for a price booked against what was left of its cost. */
+const VAT_RATE = 0.15
+const { t } = useI18n()
+const toast = useToast()
+const { local, amount } = useBooks()
+
+const blank = () => ({ date: today(), sale_price: '', sale_vat: '', sale_account_id: '', notes: '' })
+const form = reactive(blank())
+const errors = ref<Record<string, string>>({})
+const saving = ref(false)
+const moneyAccounts = ref<PayAccount[]>([])
+const sold = computed(() => Number(form.sale_price) > 0)
+/** Price less what is left of the cost: above 0 a gain, below a loss. */
+const result = computed(() => (props.asset ? Math.round((Number(form.sale_price || 0) - Number(props.asset.book_value)) * 100) / 100 : 0))
+const resultText = computed(() => {
+  if (result.value === 0) return t('assets.no_gain_loss')
+  return result.value < 0 ? t('assets.loss_of', { amount: amount(-result.value) }) : t('assets.gain_of', { amount: amount(result.value) })
+})
+
+watch(open, (shown) => {
+  if (!shown) return
+  Object.assign(form, blank())
+  errors.value = {}
+  if (!moneyAccounts.value.length)
+    void purchasingApi
+      .payAccounts()
+      .then((list) => (moneyAccounts.value = list))
+      .catch(() => undefined)
+})
+
+// VAT is filled in at 15% of the price; set it to 0 for a sale without VAT.
+watch(
+  () => form.sale_price,
+  (price) => {
+    form.sale_vat = Number(price) > 0 ? (Math.round(Number(price) * VAT_RATE * 100) / 100).toFixed(2) : ''
+  },
+)
+
+async function dispose(): Promise<void> {
+  if (!props.asset) return
+  saving.value = true
+  try {
+    await accountingApi.disposeFixedAsset(props.asset.id, {
+      date: form.date,
+      sale_price: sold.value ? form.sale_price : null,
+      sale_vat: sold.value ? form.sale_vat || '0' : null,
+      sale_account_id: sold.value ? form.sale_account_id || null : null,
+      branch_id: null,
+      notes: form.notes.trim() || null,
+    })
+    toast.success(t('assets.disposed_done', { code: props.asset.code }))
+    open.value = false
+    emit('disposed')
+  } catch (error) {
+    errors.value = formErrors(error, t('common.something_wrong'), toast.error)
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <AppDialog v-model:open="open" :title="t('assets.dispose')">
+    <template v-if="asset">
+      <p class="mb-4 text-sm text-ink-soft">
+        {{ t('assets.dispose_hint', { name: local(asset.name_en, asset.name_ar), value: amount(asset.book_value) }) }}
+      </p>
+      <form id="dispose-form" class="grid gap-4" @submit.prevent="dispose">
+        <AppInput v-model="form.date" type="date" :max="today()" :label="t('accounting.date')" :error="errors.date" required />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <AppInput
+            v-model="form.sale_price"
+            type="number"
+            min="0"
+            step="0.01"
+            :label="t('assets.sale_price')"
+            :hint="t('assets.sale_price_hint')"
+            :error="errors.sale_price"
+            dir="ltr"
+          />
+          <AppInput
+            v-if="sold"
+            v-model="form.sale_vat"
+            type="number"
+            min="0"
+            step="0.01"
+            :label="t('assets.sale_vat')"
+            :hint="t('assets.sale_vat_hint')"
+            :error="errors.sale_vat"
+            dir="ltr"
+          />
+        </div>
+        <AppSelect
+          v-if="sold"
+          v-model="form.sale_account_id"
+          :label="t('assets.sale_account')"
+          :options="[
+            { value: '', label: t('accounting.pick_account') },
+            ...moneyAccounts.map((a) => ({ value: a.id, label: `${a.code} · ${local(a.name_en, a.name_ar)}` })),
+          ]"
+          :error="errors.sale_account_id"
+          required
+        />
+        <p
+          class="rounded-lg bg-surface-muted px-3 py-2 text-sm"
+          :class="result < 0 ? 'text-danger' : result > 0 ? 'text-success' : 'text-ink-soft'"
+        >
+          {{ resultText }}
+        </p>
+        <AppTextarea v-model="form.notes" :label="t('assets.dispose_reason')" :error="errors.notes" />
+      </form>
+    </template>
+    <template #footer>
+      <AppButton @click="open = false">{{ t('common.cancel') }}</AppButton>
+      <AppButton variant="danger" type="submit" form="dispose-form" :loading="saving">{{ t('assets.dispose') }}</AppButton>
+    </template>
+  </AppDialog>
+</template>

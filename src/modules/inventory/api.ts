@@ -24,7 +24,8 @@ export interface ProductInput {
   purchase_unit_en: string | null
   purchase_unit_ar: string | null
   purchase_factor: string
-  kind: 'consumable' | 'custody'
+  kind: 'consumable' | 'custody' | 'asset'
+  asset_category_id: string | null
   used_in_services: boolean
   sold_to_clients: boolean
   sale_price: string | null

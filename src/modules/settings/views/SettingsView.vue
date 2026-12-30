@@ -51,6 +51,7 @@ const form = reactive<{
   offer_expiry_days: string
   refund_wait_hours: string
   lapsed_days: string
+  assets_capitalise_min: string
 }>({
   commission_type: 'percent',
   commission_value: '0',
@@ -79,6 +80,7 @@ const form = reactive<{
   offer_expiry_days: '14',
   refund_wait_hours: '24',
   lapsed_days: '60',
+  assets_capitalise_min: '50',
 })
 
 /** The daily checks, each with the number it uses (if any). */
@@ -130,6 +132,7 @@ onMounted(async () => {
     offer_expiry_days: String(values.offer_expiry_days ?? 14),
     refund_wait_hours: String(values.refund_wait_hours ?? 24),
     lapsed_days: String(values.lapsed_days ?? 60),
+    assets_capitalise_min: String(values.assets_capitalise_min ?? 50),
   })
   branches.value = branchList.data.data
   for (const branch of branches.value) {
@@ -248,6 +251,19 @@ async function save(): Promise<void> {
           dir="ltr"
           :hint="t('settings.vat_hint')"
           :error="errors.vat_rate"
+        />
+      </AppCard>
+
+      <AppCard :title="t('settings.assets')">
+        <AppInput
+          v-model="form.assets_capitalise_min"
+          :label="t('settings.assets_capitalise_min')"
+          type="number"
+          min="0"
+          step="0.01"
+          dir="ltr"
+          :hint="t('settings.assets_capitalise_min_hint')"
+          :error="errors.assets_capitalise_min"
         />
       </AppCard>
 

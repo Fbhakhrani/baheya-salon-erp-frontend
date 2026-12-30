@@ -19,6 +19,7 @@ import LeaveDialog from '../components/LeaveDialog.vue'
 import LetterDialog from '../components/LetterDialog.vue'
 import MyHomeExtras from '../components/MyHomeExtras.vue'
 import MyHrExtras from '../components/MyHrExtras.vue'
+import MyAssets from '@/modules/accounting/components/assets/MyAssets.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import type { AttendanceDay, LeaveBalances, LeaveRequest, Letter, Loan } from '../types'
 import { errorMessage, thisMonth, usePeople, validationErrors } from '../util'
@@ -58,6 +59,7 @@ const tabs = computed(() =>
     { key: 'loans', show: true },
     { key: 'letters', show: true },
     { key: 'requests', show: true },
+    { key: 'assets', show: true },
     { key: 'team', show: !!profile.value?.is_manager },
   ].filter((x) => x.show),
 )
@@ -414,6 +416,7 @@ const teamColumns = computed<Column[]>(() => [
       </AppCard>
 
       <MyHrExtras v-if="tab === 'requests'" :tab="tab" :non-saudi="profile.nationality !== 'SA'" />
+      <MyAssets v-if="tab === 'assets'" />
 
       <LeaveDialog v-model:open="leaveOpen" self :types="leave?.balances.types" @saved="loadTab" />
       <LetterDialog v-model:open="letterOpen" self @saved="loadTab" />

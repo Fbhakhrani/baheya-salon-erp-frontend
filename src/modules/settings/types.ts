@@ -28,6 +28,7 @@ export interface BusinessSettings {
   offer_expiry_days?: number | string
   refund_wait_hours?: number | string
   lapsed_days?: number | string
+  assets_capitalise_min?: number | string
   inventory_issue_materials?: boolean
   materials_before_done?: boolean
 }

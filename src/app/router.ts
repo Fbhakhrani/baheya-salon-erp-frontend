@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useSession } from '@/modules/auth/session'
-import { accountingRoutes } from '@/modules/accounting/routes'
+import { accountingPrintRoutes, accountingRoutes } from '@/modules/accounting/routes'
 import { bookingsRoutes } from '@/modules/bookings/routes'
 import { branchesRoutes } from '@/modules/branches/routes'
 import { chatterRoutes } from '@/modules/chatter/routes'
@@ -53,6 +53,7 @@ const routes: RouteRecordRaw[] = [
   ...posPrintRoutes,
   ...peoplePrintRoutes,
   ...inventoryPrintRoutes,
+  ...accountingPrintRoutes,
   {
     path: '/',
     name: 'app',

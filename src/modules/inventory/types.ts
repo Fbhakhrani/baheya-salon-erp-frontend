@@ -38,7 +38,8 @@ export interface Product {
   purchase_unit_ar: string | null
   purchase_factor: string
   /** consumable: used up when issued; custody: held by an employee until returned. */
-  kind: 'consumable' | 'custody'
+  kind: 'consumable' | 'custody' | 'asset'
+  asset_category_id: string | null
   used_in_services: boolean
   sold_to_clients: boolean
   sale_price: string | null

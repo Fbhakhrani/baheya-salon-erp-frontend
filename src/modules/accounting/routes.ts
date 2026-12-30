@@ -78,6 +78,13 @@ export const accountingRoutes: RouteRecordRaw[] = [
     meta: { permission: 'accounting.view', title: 'accounting.tabs.assets', section: 'nav.accounting' },
   },
   {
+    path: 'accounting/assets/:id',
+    name: 'accounting.assets.show',
+    component: () => import('@/modules/accounting/views/AssetDetailView.vue'),
+    props: true,
+    meta: { permission: 'accounting.view', title: 'accounting.tabs.assets', section: 'nav.accounting' },
+  },
+  {
     path: 'accounting/currencies',
     name: 'accounting.currencies',
     component: () => import('@/modules/accounting/views/CurrenciesView.vue'),
@@ -112,5 +119,23 @@ export const accountingRoutes: RouteRecordRaw[] = [
     name: 'accounting.settings',
     component: () => import('@/modules/accounting/views/AccountingSettingsView.vue'),
     meta: { permission: 'accounting.close', title: 'accounting.tabs.settings', section: 'nav.accounting' },
+  },
+]
+
+/** accounting pages printed on their own, without the app layout. */
+export const accountingPrintRoutes: RouteRecordRaw[] = [
+  {
+    path: '/print/asset-handover',
+    name: 'print.asset-handover',
+    component: () => import('@/modules/accounting/views/AssetHandoverPrintView.vue'),
+    props: (route) => ({ asset: String(route.query.asset ?? ''), movement: String(route.query.movement ?? '') }),
+    meta: { permission: 'accounting.view', title: 'assets.handover.title' },
+  },
+  {
+    path: '/print/asset-labels',
+    name: 'print.asset-labels',
+    component: () => import('@/modules/accounting/views/AssetLabelsPrintView.vue'),
+    props: (route) => ({ ids: String(route.query.ids ?? '') }),
+    meta: { permission: 'accounting.view', title: 'assets.labels.print' },
   },
 ]

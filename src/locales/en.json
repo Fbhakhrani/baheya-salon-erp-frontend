@@ -479,7 +479,10 @@
     "supplier_payments_need_request_hint": "Accounts can pay a supplier only against a request someone else has approved.",
     "payment_request_threshold": "Or only payments above (SAR)",
     "payment_request_threshold_hint": "A single payment above this amount needs an approved payment request. Each supplier can also have daily, weekly, monthly and yearly limits. 0: no threshold.",
-    "owners_only": "Only an owner can change these."
+    "owners_only": "Only an owner can change these.",
+    "assets": "Assets",
+    "assets_capitalise_min": "Smallest cost to register as an asset (SAR)",
+    "assets_capitalise_min_hint": "A unit of an asset product received below this cost is booked as an expense instead."
   },
   "services": {
     "title": "Services",
@@ -2112,7 +2115,8 @@
         "loans": "Advances",
         "letters": "Letters",
         "team": "My team",
-        "requests": "Requests"
+        "requests": "Requests",
+        "assets": "Assets"
       },
       "my_claims": "My expense claims",
       "my_trips": "My business trips",
@@ -3401,7 +3405,10 @@
       "consumable": "Consumable",
       "consumable_hint": "Used up when issued: towels, gloves, cleaning products.",
       "custody": "Custody item",
-      "custody_hint": "Held by an employee until she returns it: scissors, dryers, uniforms, kits."
+      "custody_hint": "Held by an employee until she returns it: scissors, dryers, uniforms, kits.",
+      "asset": "Asset",
+      "asset_hint": "Equipment the company keeps and depreciates, e.g. computers, chairs. Each unit received becomes an asset in the register.",
+      "asset_receipt_hint": "Received on a goods receipt, each unit is registered as an asset at its cost; units under the settings minimum are expensed. Assets are not issued, sold or counted as stock."
     },
     "internal_hint": "Issue to a department or an employee. Consumables are used up and booked as supplies. Custody items stay on the employee's custody list until they are returned or settled.",
     "employee": "Employee",
@@ -4300,6 +4307,134 @@
     "gain_of": "Gain on disposal: {amount}",
     "loss_of": "Loss on disposal: {amount}",
     "no_gain_loss": "No gain or loss on disposal",
-    "sold_for": "Sold for {amount}"
+    "sold_for": "Sold for {amount}",
+    "back": "All assets",
+    "books_branch": "In the books of",
+    "bought_on": "Bought on receipt",
+    "branch_moves_hint": "To change its branch, hand it to an employee or move it to another warehouse: its books move with it.",
+    "categories": {
+      "add": "New category",
+      "code": "Code",
+      "in_use": "In use (uncheck to retire it: it stays on the assets that have it)",
+      "intro": "Each category gives a new asset its account and useful life. Change them here; assets already registered keep theirs.",
+      "retired": "Retired",
+      "saved": "Category saved."
+    },
+    "category": "Category",
+    "depreciation_booked": "Depreciation booked",
+    "depreciation_entry": "Entry",
+    "depreciation_none": "No depreciation booked yet.",
+    "details": "Details",
+    "filter": {
+      "active": "In use",
+      "all": "All",
+      "any_category": "All categories",
+      "gone": "Disposed or returned"
+    },
+    "handover": {
+      "acknowledgement": "I have received the asset above in the condition shown. I will use it for work only, keep it safe, and return it when asked or when I leave. I understand that it may be charged to me if it is lost or damaged through my negligence.",
+      "from": "Handed over from",
+      "print": "Print handover form",
+      "signature_date": "Signature and date",
+      "signed_company": "Handed over by (company)",
+      "signed_employee": "Received by (employee)",
+      "title": "Asset handover form"
+    },
+    "held_by_staff": "Held by staff",
+    "history": "History",
+    "history_branch": "Books moved to {branch}",
+    "history_empty": "Not moved yet.",
+    "history_from": "From",
+    "history_to": "To",
+    "history_what": "What",
+    "holder": "Held by",
+    "labels": {
+      "count": "{n} labels",
+      "one": "Print label",
+      "print": "Print labels"
+    },
+    "location": "Location",
+    "location_hint": "Where it is kept, e.g. Room 2, reception.",
+    "mine": {
+      "ask": "Ask for an asset",
+      "cancel": "Cancel",
+      "cancel_confirm": "Cancel request {code}?",
+      "held": "Assets I hold",
+      "kind_existing": "One that is available",
+      "kind_new": "A new one",
+      "no_requests": "No requests yet.",
+      "none_held": "You hold no company assets.",
+      "requests": "My asset requests",
+      "return_note": "Assets you hold must be returned before your final settlement.",
+      "send": "Send request",
+      "sent": "Request sent.",
+      "what": "What do you need?",
+      "what_hint": "For example: a laptop for bookings."
+    },
+    "move": {
+      "assign": "Hand to an employee",
+      "books_hint": "This takes it to another branch: what is left of its value moves to that branch's books, and it owes the old branch that amount.",
+      "condition": "Condition",
+      "condition_hint": "e.g. new, good, scratched screen.",
+      "done": "Done.",
+      "into": "Back into warehouse",
+      "move": "Move to another warehouse",
+      "reassign": "Hand to another employee",
+      "return": "Take back",
+      "to": "To",
+      "kind": {
+        "assign": "Handed over",
+        "return": "Taken back",
+        "move": "Moved"
+      }
+    },
+    "pick_category": "Choose a category",
+    "requests": {
+      "all": "All requests",
+      "approve": "Approve",
+      "approve_existing": "Choose the asset to hand over: it is handed to the employee now.",
+      "approve_new": "Approving a new asset means it will be bought. Once it is received, come back and hand it over.",
+      "asked_for": "Asked for",
+      "employee": "Employee",
+      "empty": "No requests.",
+      "fulfil": "Hand over",
+      "fulfil_hint": "Choose the asset bought for this request: it is handed to the employee now.",
+      "handed_on": "Handed over on",
+      "intro": "Employees ask for an available asset or a new one from My HR. Approving an available one hands it over at once.",
+      "note": "Note",
+      "reason": "Reason",
+      "reject": "Reject",
+      "request": "Request",
+      "saved": "Request updated.",
+      "state": "Status",
+      "kind": {
+        "existing": "Available",
+        "new": "New"
+      },
+      "status": {
+        "pending": "Pending",
+        "approved": "Approved, to buy",
+        "fulfilled": "Handed over",
+        "rejected": "Rejected",
+        "cancelled": "Cancelled"
+      }
+    },
+    "returned_on": "Returned to supplier on {date}",
+    "search": "Search tag, name or serial",
+    "serial_number": "Serial number",
+    "state": "State",
+    "status": {
+      "held": "With an employee",
+      "in_store": "In the warehouse"
+    },
+    "tabs": {
+      "register": "Register",
+      "requests": "Requests",
+      "categories": "Categories"
+    },
+    "value": "Value",
+    "view": "Open",
+    "warehouse": "Warehouse",
+    "where": "Where"
   }
 }

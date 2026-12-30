@@ -529,7 +529,7 @@ export interface MoneyAccount {
   balance: string
 }
 
-interface AccountRef {
+export interface AccountRef {
   id: string
   code: string
   name_en: string
@@ -619,11 +619,38 @@ export interface AssetDisposal {
   notes: string | null
 }
 
+/** A kind of asset: the account its assets are carried in and how long they are used. */
+export interface AssetCategory {
+  id: string
+  code: string
+  name_en: string
+  name_ar: string | null
+  account_id: string
+  useful_life_months: number
+  is_active: boolean
+  account?: AccountRef | null
+}
+
+/** Someone or somewhere an asset can be: an employee or a warehouse. */
+interface Holder {
+  id: string
+  code?: string
+  name_en: string
+  name_ar: string | null
+  branch_id?: string | null
+}
+
 export interface FixedAsset {
   id: string
   code: string
   name_en: string
   name_ar: string | null
+  serial_number: string | null
+  location: string | null
+  category_id: string | null
+  /** Where it is kept, when no employee holds it. */
+  warehouse_id: string | null
+  employee_id: string | null
   account_id: string
   branch_id: string | null
   cost_center_id: string | null
@@ -633,7 +660,8 @@ export interface FixedAsset {
   useful_life_months: number
   reference: string | null
   notes: string | null
-  status: 'active' | 'disposed'
+  /** returned: sent back to the supplier. */
+  status: 'active' | 'disposed' | 'returned'
   disposed_on: string | null
   /** What it was sold for, before VAT, and the VAT charged (0.00 when not sold). */
   sale_price: string
@@ -643,16 +671,79 @@ export interface FixedAsset {
   account: AccountRef | null
   branch: Named | null
   cost_center: Named | null
+  category: (Named & { code: string }) | null
+  warehouse: Holder | null
+  employee: Holder | null
+  /** Bought on a receipt (returned to the supplier rather than deleted). */
+  bought: boolean
   monthly: string
   depreciated: string
   book_value: string
   due_this_month: string
 }
 
+/** Handed to an employee, given back into a warehouse, or moved between warehouses. */
+export type AssetMoveMode = 'assign' | 'return' | 'move'
+
+/** A handover, return or move of an asset. */
+export interface AssetMovement {
+  id: string
+  code: string
+  moved_on: string
+  kind: 'assign' | 'return' | 'move'
+  from_branch_id: string | null
+  to_branch_id: string | null
+  condition: string | null
+  notes: string | null
+  from_employee: Holder | null
+  to_employee: Holder | null
+  from_warehouse: Holder | null
+  to_warehouse: Holder | null
+  from_branch: Named | null
+  to_branch: Named | null
+  created_at: string
+}
+
+/** One asset's page: its row, the receipt it came on, every movement and the depreciation booked. */
+export interface FixedAssetDetail extends FixedAsset {
+  receipt: { id: string; code: string; document_date: string; supplier: string | null; reference: string | null } | null
+  movements: AssetMovement[]
+  depreciation: { id: string; code: string; date: string; amount: string; branch_id: string | null }[]
+  company: { legal_name_en: string; legal_name_ar: string | null; cr_number: string | null } | null
+}
+
+export type AssetRequestStatus = 'pending' | 'approved' | 'fulfilled' | 'rejected' | 'cancelled'
+
+/** An employee asking for an available asset or a new one. */
+export interface AssetRequest {
+  id: string
+  code: string
+  kind: 'existing' | 'new'
+  description: string | null
+  reason: string
+  status: AssetRequestStatus
+  decision_note: string | null
+  created_at: string
+  employee: (Holder & { branch?: Named | null }) | null
+  category: Named | null
+  asset: (Holder & { serial_number: string | null }) | null
+}
+
+/** What the signed-in employee holds, can ask for, and has asked for. */
+export interface MyAssets {
+  held: (Holder & { serial_number: string | null; category: Named | null })[]
+  available: (Holder & { category: Named | null; warehouse: Named | null })[]
+  categories: Named[]
+  requests: AssetRequest[]
+}
+
 export type FixedAssetInput = Pick<
   FixedAsset,
   | 'name_en'
   | 'name_ar'
+  | 'serial_number'
+  | 'location'
+  | 'category_id'
   | 'account_id'
   | 'branch_id'
   | 'cost_center_id'
@@ -768,7 +859,37 @@ export const accountingApi = {
     http.get<{ data: JournalParty[] }>('/accounting/journal-parties', { params: { type, q } }).then((r) => r.data.data),
   /** Cash and bank accounts a bill can be paid from. */
   payAccounts: () => http.get<{ data: { id: string }[] }>('/accounting/pay-accounts').then((r) => r.data.data.map((a) => a.id)),
-  fixedAssets: () => http.get<{ data: FixedAsset[]; accounts: AccountRef[] }>('/accounting/fixed-assets').then((r) => r.data),
+  fixedAssets: () =>
+    http.get<{ data: FixedAsset[]; accounts: AccountRef[]; categories: AssetCategory[] }>('/accounting/fixed-assets').then((r) => r.data),
+  fixedAsset: (id: string) => http.get<{ data: FixedAssetDetail }>(`/accounting/fixed-assets/${id}`).then((r) => r.data.data),
+  assignAsset: (id: string, data: { employee_id: string; date: string; condition: string | null; notes: string | null }) =>
+    http.post(`/accounting/fixed-assets/${id}/assign`, data),
+  takeBackAsset: (id: string, data: { warehouse_id: string; date: string; condition: string | null; notes: string | null }) =>
+    http.post(`/accounting/fixed-assets/${id}/take-back`, data),
+  moveAsset: (id: string, data: { warehouse_id: string; date: string; notes: string | null }) =>
+    http.post(`/accounting/fixed-assets/${id}/move`, data),
+  assetCategories: () => http.get<{ data: AssetCategory[] }>('/accounting/asset-categories').then((r) => r.data.data),
+  saveAssetCategory: (data: Omit<AssetCategory, 'id' | 'account'>, id?: string) =>
+    (id ? http.put(`/accounting/asset-categories/${id}`, data) : http.post('/accounting/asset-categories', data)).then(
+      (r) => r.data.data as AssetCategory,
+    ),
+  assetRequests: (status?: AssetRequestStatus) =>
+    http.get<{ data: AssetRequest[] }>('/accounting/asset-requests', { params: { status } }).then((r) => r.data.data),
+  decideAssetRequest: (
+    id: string,
+    data: { status: 'approved' | 'rejected'; note: string | null; date: string; condition: string | null },
+  ) => http.post(`/accounting/asset-requests/${id}/decide`, data),
+  fulfilAssetRequest: (id: string, data: { fixed_asset_id: string; date: string; condition: string | null }) =>
+    http.post(`/accounting/asset-requests/${id}/fulfil`, data),
+  myAssets: () => http.get<MyAssets>('/me/assets').then((r) => r.data),
+  requestAsset: (data: {
+    kind: 'existing' | 'new'
+    fixed_asset_id: string | null
+    category_id: string | null
+    description: string | null
+    reason: string
+  }) => http.post('/me/assets/requests', data),
+  cancelAssetRequest: (id: string) => http.post(`/me/assets/requests/${id}/cancel`),
   saveFixedAsset: (data: FixedAssetInput, id?: string) =>
     (id ? http.put(`/accounting/fixed-assets/${id}`, data) : http.post('/accounting/fixed-assets', data)).then(
       (r) => r.data.data as FixedAsset,
