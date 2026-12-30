@@ -111,7 +111,7 @@ async function removePlan(plan: ServicePlan): Promise<void> {
           <div>
             <span class="block font-medium">{{ plan.title }}</span>
             <span class="block text-xs text-muted">{{
-              t('maintenance.plans.summary', { n: plan.every_months, date: format.date(plan.next_due_on) })
+              t('maintenance.plans.summary', { n: plan.every_months, date: format.date(plan.next_due_on) }, plan.every_months)
             }}</span>
             <AppBadge v-if="!plan.is_active" tone="neutral">{{ t('maintenance.plans.paused') }}</AppBadge>
           </div>

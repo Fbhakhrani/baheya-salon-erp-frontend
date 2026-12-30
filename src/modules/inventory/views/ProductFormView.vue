@@ -283,7 +283,7 @@ const unitLabel = computed(() => t(`inventory.units.${form.unit}`))
             <template v-if="form.kind === 'asset'">
               <AppSelect
                 v-model="form.asset_category_id"
-                :label="t('assets.category')"
+                :label="t('assets.asset_category')"
                 :options="[
                   { value: null, label: t('assets.pick_category') },
                   ...assetCategories

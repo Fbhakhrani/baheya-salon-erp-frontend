@@ -32,7 +32,7 @@ const print = () => window.print()
   <div v-else class="min-h-screen bg-surface-muted py-6 print:bg-white print:py-0">
     <div class="mx-auto mb-4 flex max-w-[210mm] items-center justify-between gap-3 px-4 print:hidden">
       <AppButton variant="ghost" :icon="ArrowLeft" @click="$router.back()">{{ t('common.back') }}</AppButton>
-      <span class="text-sm text-muted">{{ t('assets.labels.count', { n: labels.length }) }}</span>
+      <span class="text-sm text-muted">{{ t('assets.labels.count', { n: labels.length }, labels.length) }}</span>
       <AppButton variant="primary" :icon="Printer" @click="print">{{ t('hr.print') }}</AppButton>
     </div>
     <div class="mx-auto grid max-w-[210mm] grid-cols-3 gap-[4mm] bg-white p-[8mm] print:p-0">

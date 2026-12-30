@@ -20,7 +20,7 @@ const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
 const toast = useToast()
 const session = useSession()
-const { local } = useBooks()
+const { local, life } = useBooks()
 const canManage = computed(() => session.can('accounting.manage'))
 const accountOf = (id: string) => props.accounts.find((a) => a.id === id)
 
@@ -98,11 +98,7 @@ async function save(): Promise<void> {
             }}
           </td>
           <td class="px-4 py-2.5">
-            {{
-              c.useful_life_months % 12 === 0
-                ? t('assets.years', { n: c.useful_life_months / 12 })
-                : t('assets.months', { n: c.useful_life_months })
-            }}
+            {{ life(c.useful_life_months) }}
           </td>
           <td class="px-2 py-2.5 text-end">
             <button

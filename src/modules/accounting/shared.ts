@@ -4,7 +4,7 @@ import type { Account, AccountType } from './api'
 
 /** Small helpers shared by the accounting screens. */
 export function useBooks() {
-  const { locale } = useI18n()
+  const { locale, t } = useI18n()
 
   const local = (en: string | null | undefined, ar: string | null | undefined) => (locale.value === 'ar' && ar) || en || ''
 
@@ -22,7 +22,11 @@ export function useBooks() {
     return currency && currency !== 'SAR' && text !== '—' ? `${text} ${currency}` : text
   }
 
-  return { local, amount, inCurrency }
+  /** An asset's useful life: "3 years", "1 year", "18 months". */
+  const life = (months: number): string =>
+    months % 12 === 0 ? t('assets.years', { n: months / 12 }, months / 12) : t('assets.months', { n: months }, months)
+
+  return { local, amount, inCurrency, life }
 }
 
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

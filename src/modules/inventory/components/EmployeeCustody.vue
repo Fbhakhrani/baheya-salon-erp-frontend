@@ -3,6 +3,7 @@ import { unitName } from '@/modules/inventory/format'
 import { PackagePlus, Printer } from 'lucide-vue-next'
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RouterLink } from 'vue-router'
 import AppBadge from '@/components/ui/AppBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
@@ -51,7 +52,7 @@ const statusTone = { pending: 'warning', approved: 'success', rejected: 'danger'
           }}</AppButton>
         </div>
       </template>
-      <p v-if="!custody.held.length" class="p-5 text-sm text-muted">{{ t('custody.holds_nothing') }}</p>
+      <p v-if="!custody.held.length" class="p-5 text-sm text-muted">{{ t('custody.holds_no_items') }}</p>
       <ul v-else class="divide-y divide-line">
         <li v-for="row in custody.held" :key="row.id" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
           <div>
@@ -69,6 +70,29 @@ const statusTone = { pending: 'warning', approved: 'success', rejected: 'danger'
           <span class="tabular-nums" dir="ltr">{{ format.money(custody.value_held) }}</span>
         </li>
       </ul>
+    </AppCard>
+
+    <AppCard :title="t('custody.assets.title')" :padded="false">
+      <p v-if="!custody.assets.length" class="p-5 text-sm text-muted">{{ t('custody.assets.none') }}</p>
+      <ul v-else class="divide-y divide-line">
+        <li v-for="a in custody.assets" :key="a.id" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm">
+          <div>
+            <p class="font-medium">{{ local(a) }}</p>
+            <p class="text-xs text-muted">
+              <span dir="ltr">{{ a.code }}</span><template v-if="a.serial_number">
+                · {{ t('assets.serial_number') }} <span dir="ltr">{{ a.serial_number }}</span></template
+              ><template v-if="a.since"> · {{ t('custody.assets.since', { date: format.date(a.since) }) }}</template>
+            </p>
+          </div>
+          <RouterLink
+            v-if="session.can('accounting.view')"
+            :to="{ name: 'accounting.assets.show', params: { id: a.id } }"
+            class="text-xs text-primary hover:underline"
+            >{{ t('assets.view') }}</RouterLink
+          >
+        </li>
+      </ul>
+      <p class="px-5 pb-4 text-xs text-muted">{{ t('custody.assets.hint') }}</p>
     </AppCard>
 
     <AppCard v-if="custody.history.length" :title="t('custody.history')" :padded="false">

@@ -37,7 +37,7 @@ const format = useFormat()
 const session = useSession()
 const route = useRoute()
 const router = useRouter()
-const { local, amount } = useBooks()
+const { local, amount, life } = useBooks()
 const canManage = computed(() => session.can('accounting.manage'))
 
 const tab = ref<Tab>((['register', 'requests', 'categories'] as const).find((x) => x === route.query.tab) ?? 'register')
@@ -111,7 +111,6 @@ const whereIs = (a: FixedAsset) =>
     : a.warehouse
       ? local(a.warehouse.name_en, a.warehouse.name_ar)
       : (a.location ?? '')
-const life = (months: number) => (months % 12 === 0 ? t('assets.years', { n: months / 12 }) : t('assets.months', { n: months }))
 </script>
 
 <template>

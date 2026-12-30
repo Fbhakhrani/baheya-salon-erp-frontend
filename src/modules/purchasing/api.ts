@@ -121,6 +121,8 @@ export interface ReceiptOption {
     lot_number: string | null
     expires_on: string | null
     returnable: string
+    /** For an asset: the units that can go back, to choose from (null for stock). */
+    assets: { id: string; code: string; serial_number: string | null; cost: string; depreciated: string }[] | null
   }[]
 }
 

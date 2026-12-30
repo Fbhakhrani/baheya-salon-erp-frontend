@@ -13,7 +13,8 @@ import { accountingApi, type FixedAsset } from '../../api'
 import { today, useBooks } from '../../shared'
 
 const open = defineModel<boolean>('open', { required: true })
-const props = defineProps<{ asset: FixedAsset | null }>()
+/** lost: disposed of as lost, perhaps still with the employee who held it (no sale). */
+const props = defineProps<{ asset: FixedAsset | null; lost?: boolean }>()
 const emit = defineEmits<{ disposed: [] }>()
 /** Taking an asset out of use: thrown away, or sold for a price booked against what was left of its cost. */
 const VAT_RATE = 0.15
@@ -26,9 +27,11 @@ const form = reactive(blank())
 const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 const moneyAccounts = ref<PayAccount[]>([])
-const sold = computed(() => Number(form.sale_price) > 0)
+const sold = computed(() => !props.lost && Number(form.sale_price) > 0)
 /** Price less what is left of the cost: above 0 a gain, below a loss. */
-const result = computed(() => (props.asset ? Math.round((Number(form.sale_price || 0) - Number(props.asset.book_value)) * 100) / 100 : 0))
+const result = computed(() =>
+  props.asset ? Math.round(((sold.value ? Number(form.sale_price) : 0) - Number(props.asset.book_value)) * 100) / 100 : 0,
+)
 const resultText = computed(() => {
   if (result.value === 0) return t('assets.no_gain_loss')
   return result.value < 0 ? t('assets.loss_of', { amount: amount(-result.value) }) : t('assets.gain_of', { amount: amount(result.value) })
@@ -64,6 +67,7 @@ async function dispose(): Promise<void> {
       sale_account_id: sold.value ? form.sale_account_id || null : null,
       branch_id: null,
       notes: form.notes.trim() || null,
+      lost: props.lost ?? false,
     })
     toast.success(t('assets.disposed_done', { code: props.asset.code }))
     open.value = false
@@ -77,14 +81,21 @@ async function dispose(): Promise<void> {
 </script>
 
 <template>
-  <AppDialog v-model:open="open" :title="t('assets.dispose')">
+  <AppDialog v-model:open="open" :title="lost ? t('assets.lost.title') : t('assets.dispose')">
     <template v-if="asset">
       <p class="mb-4 text-sm text-ink-soft">
-        {{ t('assets.dispose_hint', { name: local(asset.name_en, asset.name_ar), value: amount(asset.book_value) }) }}
+        {{
+          lost
+            ? t('assets.lost.hint', { name: local(asset.name_en, asset.name_ar), value: amount(asset.book_value) })
+            : t('assets.dispose_hint', { name: local(asset.name_en, asset.name_ar), value: amount(asset.book_value) })
+        }}
+      </p>
+      <p v-if="lost && asset.employee" class="mb-4 rounded-lg bg-warning-soft px-3 py-2 text-sm">
+        {{ t('assets.lost.held_by', { name: local(asset.employee.name_en, asset.employee.name_ar) }) }}
       </p>
       <form id="dispose-form" class="grid gap-4" @submit.prevent="dispose">
         <AppInput v-model="form.date" type="date" :max="today()" :label="t('accounting.date')" :error="errors.date" required />
-        <div class="grid gap-4 sm:grid-cols-2">
+        <div v-if="!lost" class="grid gap-4 sm:grid-cols-2">
           <AppInput
             v-model="form.sale_price"
             type="number"
@@ -124,12 +135,19 @@ async function dispose(): Promise<void> {
         >
           {{ resultText }}
         </p>
-        <AppTextarea v-model="form.notes" :label="t('assets.dispose_reason')" :error="errors.notes" />
+        <AppTextarea
+          v-model="form.notes"
+          :label="lost ? t('assets.lost.how') : t('assets.dispose_reason')"
+          :error="errors.notes"
+          :required="lost"
+        />
       </form>
     </template>
     <template #footer>
       <AppButton @click="open = false">{{ t('common.cancel') }}</AppButton>
-      <AppButton variant="danger" type="submit" form="dispose-form" :loading="saving">{{ t('assets.dispose') }}</AppButton>
+      <AppButton variant="danger" type="submit" form="dispose-form" :loading="saving">{{
+        lost ? t('assets.lost.title') : t('assets.dispose')
+      }}</AppButton>
     </template>
   </AppDialog>
 </template>

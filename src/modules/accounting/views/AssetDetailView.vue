@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, ArrowLeftRight, Pencil, Printer, Trash2, Undo2, UserPlus } from 'lucide-vue-next'
+import { Archive, ArrowLeftRight, Pencil, Printer, SearchX, Trash2, Undo2, UserPlus } from 'lucide-vue-next'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink, useRouter } from 'vue-router'
@@ -40,7 +40,7 @@ const toast = useToast()
 const format = useFormat()
 const session = useSession()
 const router = useRouter()
-const { local, amount } = useBooks()
+const { local, amount, life } = useBooks()
 const canManage = computed(() => session.can('accounting.manage'))
 
 const asset = ref<FixedAssetDetail | null>(null)
@@ -74,13 +74,18 @@ const repairsAdded = computed(() => (asset.value ? Number(asset.value.total_cost
 const statusText = computed(() => {
   const a = asset.value
   if (!a) return ''
-  if (a.status === 'disposed') return t('assets.disposed_on', { date: format.date(a.disposed_on ?? '') })
+  if (a.status === 'disposed') return t(a.lost ? 'assets.lost.on' : 'assets.disposed_on', { date: format.date(a.disposed_on ?? '') })
   if (a.status === 'returned') return t('assets.returned_on', { date: format.date(a.disposed_on ?? '') })
   return held.value ? t('assets.status.held') : t('assets.status.in_store')
 })
 
 const formOpen = ref(false)
 const disposeOpen = ref(false)
+const disposeLost = ref(false)
+function startDispose(lost: boolean): void {
+  disposeLost.value = lost
+  disposeOpen.value = true
+}
 const moveOpen = ref(false)
 const moveMode = ref<AssetMoveMode>('assign')
 function startMove(mode: AssetMoveMode): void {
@@ -101,7 +106,6 @@ async function remove(): Promise<void> {
 const print = (name: string, query: Record<string, string>) => window.open(router.resolve({ name, query }).href, '_blank')
 /** The latest handover to an employee, for its signed form. */
 const lastHandover = computed(() => [...(asset.value?.movements ?? [])].reverse().find((m) => m.kind === 'assign'))
-const life = (months: number) => (months % 12 === 0 ? t('assets.years', { n: months / 12 }) : t('assets.months', { n: months }))
 const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
   const employee = side === 'from' ? m.from_employee : m.to_employee
   const warehouse = side === 'from' ? m.from_warehouse : m.to_warehouse
@@ -126,7 +130,8 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
           <AppButton v-else variant="primary" :icon="Undo2" @click="startMove('return')">{{ t('assets.move.return') }}</AppButton>
           <AppButton v-if="held" :icon="UserPlus" @click="startMove('assign')">{{ t('assets.move.reassign') }}</AppButton>
           <AppButton v-if="!held" :icon="ArrowLeftRight" @click="startMove('move')">{{ t('assets.move.move') }}</AppButton>
-          <AppButton v-if="!held" variant="danger" :icon="Archive" @click="disposeOpen = true">{{ t('assets.dispose') }}</AppButton>
+          <AppButton v-if="!held" variant="danger" :icon="Archive" @click="startDispose(false)">{{ t('assets.dispose') }}</AppButton>
+          <AppButton variant="danger" :icon="SearchX" @click="startDispose(true)">{{ t('assets.lost.title') }}</AppButton>
           <AppButton v-if="deletable" variant="danger" :icon="Trash2" @click="remove">{{ t('common.delete') }}</AppButton>
         </template>
       </template>
@@ -169,7 +174,9 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
             </div>
             <div>
               <dt class="text-xs text-muted">{{ t('assets.serial_number') }}</dt>
-              <dd dir="ltr" class="text-start">{{ asset.serial_number || '—' }}</dd>
+              <dd>
+                <bdi dir="ltr">{{ asset.serial_number || '—' }}</bdi>
+              </dd>
             </div>
             <div>
               <dt class="text-xs text-muted">{{ t('assets.location') }}</dt>
@@ -187,9 +194,11 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
                   :to="{ name: 'inventory.operations.show', params: { id: asset.receipt.id } }"
                   class="text-primary hover:underline"
                 >
-                  {{ asset.receipt.code }}
+                  <bdi dir="ltr">{{ asset.receipt.code }}</bdi>
                 </RouterLink>
-                <span v-if="asset.receipt"> · {{ asset.receipt.supplier || '' }} · {{ format.date(asset.receipt.document_date) }}</span>
+                <span v-if="asset.receipt">
+                  · <bdi>{{ asset.receipt.supplier || '' }}</bdi> · <bdi>{{ format.date(asset.receipt.document_date) }}</bdi></span
+                >
                 <span v-else>{{ asset.reference || '—' }}</span>
               </dd>
             </div>
@@ -232,7 +241,11 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
               <dd class="text-end">
                 {{ life(asset.life_months) }}
                 <span v-if="asset.life_months > asset.useful_life_months" class="block text-xs text-muted">{{
-                  t('maintenance.life_extended', { n: asset.life_months - asset.useful_life_months })
+                  t(
+                    'maintenance.life_extended',
+                    { n: asset.life_months - asset.useful_life_months },
+                    asset.life_months - asset.useful_life_months,
+                  )
                 }}</span>
               </dd>
             </div>
@@ -330,7 +343,7 @@ const placeOf = (m: AssetMovement, side: 'from' | 'to') => {
       :cost-centers="costCenters"
       @saved="load"
     />
-    <AssetDisposeDialog v-model:open="disposeOpen" :asset="asset" @disposed="load" />
+    <AssetDisposeDialog v-model:open="disposeOpen" :asset="asset" :lost="disposeLost" @disposed="load" />
     <AssetMoveDialog v-model:open="moveOpen" :asset="asset" :mode="moveMode" @moved="load" />
   </div>
 </template>

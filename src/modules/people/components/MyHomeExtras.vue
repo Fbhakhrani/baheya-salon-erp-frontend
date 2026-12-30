@@ -73,7 +73,9 @@ async function resign(): Promise<void> {
     <div v-for="p in penalties" :key="p.id" class="mb-4 text-sm last:mb-0">
       <p class="font-medium">{{ t(`hr.discipline.actions.${p.action}`) }} · {{ p.violation }}</p>
       <p class="text-xs text-muted">
-        {{ p.code }} · {{ format.date(p.issued_on) }}<template v-if="p.amount"> · {{ format.money(p.amount) }}</template>
+        <bdi dir="ltr">{{ p.code }}</bdi> · <bdi>{{ format.date(p.issued_on) }}</bdi><template v-if="p.amount">
+          · {{ format.money(p.amount) }}</template
+        >
       </p>
       <AppInput v-model="comment[p.id]" class="mt-2" :placeholder="t('hr.me.penalty_comment')" />
       <AppButton class="mt-2" size="sm" variant="primary" @click="acknowledge(p)">{{ t('hr.me.acknowledge_receipt') }}</AppButton>

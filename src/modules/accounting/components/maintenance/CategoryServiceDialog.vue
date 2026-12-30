@@ -37,7 +37,7 @@ async function save(): Promise<void> {
       every_months: Number(form.every_months),
       next_due_on: form.next_due_on,
     })
-    toast.success(t('maintenance.plans.created', { n: created }))
+    toast.success(t('maintenance.plans.created', { n: created }, created))
     open.value = false
   } catch (error) {
     errors.value = formErrors(error, t('common.something_wrong'), toast.error)

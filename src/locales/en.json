@@ -2092,7 +2092,8 @@
       "clearance_hint": "Company property and travel advances must be cleared before approval. HR can override, as the settlement still has to be paid within a week (Article 88).",
       "nothing_held": "Nothing is held: no company property or advances outstanding.",
       "override_confirm": "Clearance is not complete. Approve anyway and settle the rest later?",
-      "months_without_payroll": "{n} earlier months have no payroll in the system and are not included. Check whether they were paid outside it; if not, add them under Other amounts due."
+      "months_without_payroll": "{n} earlier months have no payroll in the system and are not included. Check whether they were paid outside it; if not, add them under Other amounts due.",
+      "assets_block": "She still holds company assets: take them back, or dispose of them as lost, before approving or paying."
     },
     "me": {
       "title": "My HR",
@@ -2652,7 +2653,12 @@
       "branch_settlement": "Branch settlement",
       "custody_return": "Custody return",
       "fx_revaluation": "Exchange revaluation",
-      "fx_revaluation_reversal": "Exchange revaluation reversed"
+      "fx_revaluation_reversal": "Exchange revaluation reversed",
+      "asset_transfer": "Asset moved between branches",
+      "asset_disposal": "Asset disposed of",
+      "depreciation_run": "Monthly depreciation",
+      "provision_run": "Monthly provisions",
+      "service_given": "Service given"
     },
     "cash_keys": {
       "cash": "Cash in tills",
@@ -3522,7 +3528,14 @@
     "acknowledgement": "I have received the items above in good condition as custody. I will use them for my work only, look after them, and return them when asked or when I leave. If an item is damaged by misuse or lost, its cost may be deducted from my salary as the Labour Law allows.",
     "signed_employee": "Employee's signature",
     "signed_store": "Issued by (store keeper)",
-    "name_signature": "Name and signature"
+    "name_signature": "Name and signature",
+    "holds_no_items": "She holds no custody items (scissors, uniforms…).",
+    "assets": {
+      "title": "Company assets",
+      "none": "She holds no company assets.",
+      "since": "since {date}",
+      "hint": "Assets are kept in the asset register: they are taken back, or disposed of as lost, from the asset's page. They stop the final settlement until then."
+    }
   },
   "refunds": {
     "title": "Refund requests",
@@ -3841,7 +3854,9 @@
       "returns": "Returns",
       "done": "Return {code} posted; debit note {note} made.",
       "books_note": "When the receipt's bill is still unpaid, the debit note settles it straight away; otherwise it waits on the supplier's account to be set against the next bill.",
-      "date": "Return date"
+      "date": "Return date",
+      "choose_units": "Units going back",
+      "depreciated": "depreciated {amount}"
     },
     "payments": {
       "new": "Pay supplier",
@@ -4273,8 +4288,8 @@
     "monthly": "Each month",
     "depreciated": "Depreciated",
     "book_value": "Book value",
-    "years": "{n} years",
-    "months": "{n} months",
+    "years": "{n} year | {n} years",
+    "months": "{n} month | {n} months",
     "empty": "No assets yet.",
     "saved": "Asset saved.",
     "name_en": "Name (English)",
@@ -4351,7 +4366,7 @@
     "history_what": "What",
     "holder": "Held by",
     "labels": {
-      "count": "{n} labels",
+      "count": "{n} label | {n} labels",
       "one": "Print label",
       "print": "Print labels"
     },
@@ -4437,7 +4452,15 @@
     "value": "Value",
     "view": "Open",
     "warehouse": "Warehouse",
-    "where": "Where"
+    "where": "Where",
+    "asset_category": "Asset category",
+    "lost": {
+      "title": "Dispose of as lost",
+      "hint": "{name} is taken off the register as lost. What is left of its cost, {value}, is booked as a loss on disposal at its branch.",
+      "held_by": "{name} holds it: she is recorded as having lost it, and it no longer stops her final settlement.",
+      "how": "How it was lost",
+      "on": "Lost, disposed of on {date}"
+    }
   },
   "maintenance": {
     "subtitle": "Problems reported on assets, repairs and regular servicing",
@@ -4514,8 +4537,8 @@
     },
     "life_added": "Months added to its life",
     "life_added_hint": "0 if the repair does not make it last longer.",
-    "life_added_n": "{n} months added to its life",
-    "life_extended": "+{n} months from big repairs",
+    "life_added_n": "{n} month added to its life | {n} months added to its life",
+    "life_extended": "+{n} month from big repairs | +{n} months from big repairs",
     "bill_after": "Once it is done, enter the supplier's bill from this job.",
     "bill_capitalise": "A big repair: the bill is booked on the asset's own account and adds to its cost.",
     "bill_expense": "A repair: the bill is booked to Repairs and maintenance at the asset's branch.",
@@ -4544,14 +4567,14 @@
       "active": "Active (uncheck to pause it)",
       "saved": "Servicing saved.",
       "remove_confirm": "Remove the servicing \"{title}\"?",
-      "summary": "Every {n} months · next {date}",
+      "summary": "Every month · next {date} | Every {n} months · next {date}",
       "paused": "Paused",
       "none": "No regular servicing.",
       "plan": "Regular servicing",
-      "every": "{title}, every {n} months",
+      "every": "{title}, every month | {title}, every {n} months",
       "for_category": "Plan servicing for a category",
       "for_category_hint": "Every asset in use of the category, in the branches you look after, gets this servicing. Assets that already have it are skipped.",
-      "created": "Servicing added to {n} assets."
+      "created": "Servicing added to {n} asset. | Servicing added to {n} assets."
     }
   }
 }

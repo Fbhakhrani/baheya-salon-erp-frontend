@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ask } from '@/composables/useAsk'
 import { Printer } from 'lucide-vue-next'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppCard from '@/components/ui/AppCard.vue'
@@ -66,6 +66,8 @@ async function loadClearance(): Promise<void> {
   clearance.value = await lifecycleApi.clearance(props.id)
 }
 onMounted(loadClearance)
+/** Company assets still held: taken back or disposed of as lost before approving or paying. */
+const heldAssets = computed(() => (clearance.value?.items ?? []).filter((i) => i.final))
 const approve = async () => {
   const blocked = (clearance.value?.blocking ?? 0) > 0
   if (!(await ask.confirm(blocked ? t('hr.eos.override_confirm') : t('hr.eos.confirm_approve')))) return
@@ -92,12 +94,22 @@ async function withdraw(): Promise<void> {
           <AppButton v-if="settlement.status === 'draft'" variant="ghost" :loading="busy" @click="withdraw">{{
             t('hr.eos.withdraw')
           }}</AppButton>
-          <AppButton v-if="settlement.status === 'draft'" variant="primary" :loading="busy" @click="approve">{{
-            t('hr.eos.approve')
-          }}</AppButton>
-          <AppButton v-if="settlement.status === 'approved'" variant="primary" :loading="busy" @click="pay">{{
-            t('hr.eos.mark_paid')
-          }}</AppButton>
+          <AppButton
+            v-if="settlement.status === 'draft'"
+            variant="primary"
+            :loading="busy"
+            :disabled="heldAssets.length > 0"
+            @click="approve"
+            >{{ t('hr.eos.approve') }}</AppButton
+          >
+          <AppButton
+            v-if="settlement.status === 'approved'"
+            variant="primary"
+            :loading="busy"
+            :disabled="heldAssets.length > 0"
+            @click="pay"
+            >{{ t('hr.eos.mark_paid') }}</AppButton
+          >
         </template>
       </PageHeader>
       <PeopleTabs />
@@ -116,6 +128,7 @@ async function withdraw(): Promise<void> {
             </li>
           </ul>
           <p v-else-if="clearance" class="mb-4 rounded-lg bg-success/10 px-3 py-2 text-sm text-success">{{ t('hr.eos.nothing_held') }}</p>
+          <p v-if="heldAssets.length" class="mb-4 text-sm font-medium text-danger">{{ t('hr.eos.assets_block') }}</p>
           <ChecklistPanel v-if="clearance?.checklist" :checklist="clearance.checklist" @changed="loadClearance" />
           <p class="mt-3 text-xs text-muted">{{ t('hr.eos.clearance_hint') }}</p>
         </AppCard>

@@ -145,7 +145,9 @@ async function cancel(request: AssetRequest): Promise<void> {
       <ul class="divide-y divide-line text-sm">
         <li v-for="r in mine.requests" :key="r.id" class="flex items-start justify-between gap-3 px-5 py-3">
           <div class="min-w-0">
-            <span class="font-mono text-xs text-muted">{{ r.code }} · {{ format.date(r.created_at) }}</span>
+            <span class="text-xs text-muted"
+              ><bdi dir="ltr" class="font-mono">{{ r.code }}</bdi> · <bdi>{{ format.date(r.created_at) }}</bdi></span
+            >
             <span class="block font-medium">{{ r.asset ? local(r.asset.name_en, r.asset.name_ar) : r.description }}</span>
             <span class="block text-xs text-muted">{{ r.reason }}</span>
             <span v-if="r.decision_note" class="block text-xs text-muted">{{ r.decision_note }}</span>

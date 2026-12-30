@@ -98,7 +98,7 @@ async function cancel(): Promise<void> {
           </div>
           <div v-if="job.plan">
             <dt class="text-xs text-muted">{{ t('maintenance.plans.plan') }}</dt>
-            <dd>{{ t('maintenance.plans.every', { title: job.plan.title, n: job.plan.every_months }) }}</dd>
+            <dd>{{ t('maintenance.plans.every', { title: job.plan.title, n: job.plan.every_months }, job.plan.every_months) }}</dd>
           </div>
           <div v-if="job.decided_by || job.decision_note">
             <dt class="text-xs text-muted">{{ t('maintenance.decided') }}</dt>
@@ -131,7 +131,7 @@ async function cancel(): Promise<void> {
               <dd>
                 {{ job.treatment ? t(`maintenance.treatment.${job.treatment}`) : '' }}
                 <span v-if="job.treatment === 'capitalise' && job.life_added_months" class="block text-muted">{{
-                  t('maintenance.life_added_n', { n: job.life_added_months })
+                  t('maintenance.life_added_n', { n: job.life_added_months }, job.life_added_months)
                 }}</span>
               </dd>
             </div>
@@ -163,7 +163,9 @@ async function cancel(): Promise<void> {
           </div>
           <div v-if="job.asset.serial_number">
             <dt class="text-xs text-muted">{{ t('assets.serial_number') }}</dt>
-            <dd dir="ltr" class="text-start">{{ job.asset.serial_number }}</dd>
+            <dd>
+              <bdi dir="ltr">{{ job.asset.serial_number }}</bdi>
+            </dd>
           </div>
           <div>
             <dt class="text-xs text-muted">{{ t('accounting.branch') }}</dt>

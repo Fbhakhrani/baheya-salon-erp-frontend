@@ -617,6 +617,8 @@ export interface AssetDisposal {
   sale_account_id: string | null
   branch_id: string | null
   notes: string | null
+  /** Lost: no sale; may still be with the employee who held it. */
+  lost?: boolean
 }
 
 /** A kind of asset: the account its assets are carried in and how long they are used. */
@@ -668,6 +670,8 @@ export interface FixedAsset {
   sale_vat: string
   sale_account_id: string | null
   disposal_notes: string | null
+  /** Disposed of as lost. */
+  lost: boolean
   account: AccountRef | null
   branch: Named | null
   cost_center: Named | null

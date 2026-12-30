@@ -339,7 +339,9 @@ const activeSeparation = computed(() => employee.value?.separations?.find((s) =>
           <li v-for="p in penalties" :key="p.id" class="flex items-center justify-between gap-3 px-5 py-3 text-sm">
             <span>
               <span class="block font-medium">{{ t(`hr.discipline.actions.${p.action}`) }} · {{ p.violation }}</span>
-              <span class="text-xs text-muted">{{ p.code }} · {{ format.date(p.issued_on ?? p.occurred_on) }}</span>
+              <span class="text-xs text-muted"
+                ><bdi dir="ltr">{{ p.code }}</bdi> · <bdi>{{ format.date(p.issued_on ?? p.occurred_on) }}</bdi></span
+              >
             </span>
             <StatusBadge :status="p.status" />
           </li>

@@ -49,6 +49,9 @@ interface Line {
   expiresOn: string | null
   quantity: string
   unitCost: string
+  /** An asset line: the units that can go back, and those chosen (the quantity follows them). */
+  assets: { id: string; code: string; serial_number: string | null; depreciated: string }[] | null
+  chosen: string[]
 }
 
 const warehouses = ref<Warehouse[]>([])
@@ -100,6 +103,8 @@ function fromReceipt(r: ReceiptOption | null): void {
     name: local(l.name_en, l.name_ar),
     unit: l.unit,
     returnable: l.returnable,
+    assets: l.assets,
+    chosen: [],
     lotNumber: l.lot_number,
     expiresOn: l.expires_on,
     quantity: '',
@@ -144,6 +149,8 @@ function add(product: Product): void {
     name: local(product.name_en, product.name_ar),
     unit: product.unit,
     returnable: null,
+    assets: null,
+    chosen: [],
     lotNumber: null,
     expiresOn: null,
     quantity: '1',
@@ -174,6 +181,7 @@ async function submit(): Promise<void> {
         quantity: String(l.quantity),
         in_purchase_units: false,
         unit_cost: String(l.unitCost),
+        ...(l.assets ? { asset_ids: l.chosen } : {}),
       })),
     })
     toast.success(t('purchasing.return.done', { code: done.code, note: done.bill?.code ?? '' }))
@@ -282,6 +290,7 @@ async function submit(): Promise<void> {
                       type="number"
                       min="0"
                       step="0.001"
+                      :readonly="!!line.assets"
                       :max="line.returnable ?? undefined"
                       :disabled="line.returnable !== null && Number(line.returnable) <= 0"
                       dir="ltr"
@@ -294,6 +303,23 @@ async function submit(): Promise<void> {
                   <span v-if="errors[`lines.${index}.quantity`]" class="mt-1 block text-xs text-danger">
                     {{ errors[`lines.${index}.quantity`] }}
                   </span>
+                  <fieldset v-if="line.assets?.length" class="mt-2 space-y-1">
+                    <legend class="text-xs text-muted">{{ t('purchasing.return.choose_units') }}</legend>
+                    <label v-for="unit in line.assets" :key="unit.id" class="flex items-center gap-2 text-xs">
+                      <input
+                        v-model="line.chosen"
+                        type="checkbox"
+                        :value="unit.id"
+                        class="accent-(--color-primary)"
+                        @change="line.quantity = String(line.chosen.length || '')"
+                      />
+                      <span class="font-mono" dir="ltr">{{ unit.code }}</span>
+                      <span v-if="unit.serial_number" class="text-muted" dir="ltr">{{ unit.serial_number }}</span>
+                      <span v-if="Number(unit.depreciated)" class="text-muted">{{
+                        t('purchasing.return.depreciated', { amount: amount(unit.depreciated) })
+                      }}</span>
+                    </label>
+                  </fieldset>
                 </td>
                 <td class="px-3 py-2">
                   <input

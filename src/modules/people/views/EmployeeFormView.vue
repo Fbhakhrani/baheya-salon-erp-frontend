@@ -112,6 +112,9 @@ onMounted(async () => {
 
   if (props.id) {
     const employee = await hrApi.get(props.id)
+    // The linked login is offered even when it is not among the users listed.
+    const linked = (employee as unknown as { user?: UserSummary | null }).user
+    if (linked && !users.value.some((u) => u.id === linked.id)) users.value = [linked, ...users.value]
     for (const key of Object.keys(form) as (keyof typeof form)[]) {
       const value = (employee as unknown as Record<string, unknown>)[key]
       if (value !== undefined) (form as Record<string, unknown>)[key] = value ?? (typeof form[key] === 'string' ? '' : null)

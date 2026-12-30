@@ -183,6 +183,8 @@ async function save(): Promise<void> {
         {{ acting.kind === 'existing' ? t('assets.requests.approve_existing') : t('assets.requests.approve_new') }}
       </p>
       <p v-if="action === 'fulfil'" class="text-sm text-ink-soft">{{ t('assets.requests.fulfil_hint') }}</p>
+      <!-- A refusal about the request itself (its asset handed to someone else meanwhile, the employee gone). -->
+      <p v-if="errors.status" class="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">{{ errors.status }}</p>
       <AppSelect
         v-if="action === 'fulfil'"
         v-model="form.fixed_asset_id"

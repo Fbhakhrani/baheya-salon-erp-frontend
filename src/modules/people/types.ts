@@ -384,7 +384,8 @@ export interface ChecklistTemplate {
 
 export interface Clearance {
   checklist: Checklist | null
-  items: { key: string; label_en: string; label_ar: string; detail: string | null; blocking: boolean }[]
+  /** final: company assets still held, which stop approval and payment with no override. */
+  items: { key: string; label_en: string; label_ar: string; detail: string | null; blocking: boolean; final?: boolean }[]
   blocking: number
   open_tasks: number
 }

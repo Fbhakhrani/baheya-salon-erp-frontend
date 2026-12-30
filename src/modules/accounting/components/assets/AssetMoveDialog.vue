@@ -30,6 +30,16 @@ const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 const places = computed(() => warehouses.value.filter((w) => w.is_active && w.id !== props.asset?.warehouse_id))
 const title = computed(() => t(`assets.move.${props.mode}`))
+/** The employee chosen's branch (handing over). */
+const pickedBranch = ref<string | null>(null)
+/**
+ * Whether it goes to another branch's books: the branch of the employee, or of the warehouse
+ * (a company warehouse, like Sulai, has none: the asset stays on its branch's books).
+ */
+const movesBooks = computed(() => {
+  const to = props.mode === 'assign' ? pickedBranch.value : (warehouses.value.find((w) => w.id === form.warehouse_id)?.branch_id ?? null)
+  return to !== null && !!props.asset?.branch_id && to !== props.asset.branch_id
+})
 
 onMounted(async () => {
   warehouses.value = await inventoryApi.warehouses().catch(() => [])
@@ -38,6 +48,7 @@ onMounted(async () => {
 watch(open, (shown) => {
   if (!shown) return
   Object.assign(form, { employee_id: null, warehouse_id: '', date: today(), condition: '', notes: '' })
+  pickedBranch.value = null
   errors.value = {}
 })
 
@@ -87,6 +98,7 @@ async function save(): Promise<void> {
         :error="errors.employee_id"
         :exclude="asset.employee_id"
         required
+        @picked="(e) => (pickedBranch = e?.branch_id ?? null)"
       />
       <AppSelect
         v-else
@@ -108,7 +120,7 @@ async function save(): Promise<void> {
         :error="errors.condition"
       />
       <AppInput v-model="form.notes" :label="t('accounting.transfers.notes')" :error="errors.notes" />
-      <p class="rounded-lg bg-info-soft px-3 py-2 text-xs text-info">{{ t('assets.move.books_hint') }}</p>
+      <p v-if="movesBooks" class="rounded-lg bg-info-soft px-3 py-2 text-xs text-info">{{ t('assets.move.books_hint') }}</p>
     </form>
     <template #footer>
       <AppButton @click="open = false">{{ t('common.cancel') }}</AppButton>

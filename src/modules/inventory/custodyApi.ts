@@ -58,6 +58,8 @@ export interface EmployeeCustody {
   history: CustodySettlement[]
   value_held: string
   loss_handling: LossHandling
+  /** Company assets she holds (kept in the asset register, shown here too). */
+  assets: { id: string; code: string; name_en: string; name_ar: string | null; serial_number: string | null; since: string | null }[]
 }
 
 export interface SettleInput {
