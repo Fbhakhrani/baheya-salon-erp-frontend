@@ -7,6 +7,8 @@ export interface BrandDefinition {
   key: string
   nameEn: string
   nameAr: string
+  /** A moving 3D picture of the system on the sign-in page, in place of a plain panel. */
+  animatedSignIn: boolean
   /** Logos and icons, served from /public. */
   assets: {
     /** Square icon: menu, loading screens. */
@@ -27,6 +29,7 @@ const BAHEYA: BrandDefinition = {
   key: 'baheya',
   nameEn: 'Baheya',
   nameAr: 'بهية',
+  animatedSignIn: false,
   assets: {
     appIcon: '/brand/baheya-app-icon.svg',
     logoOnDark: '/brand/baheya-logo-white.svg',
@@ -43,6 +46,7 @@ const BRANDS: Record<string, BrandDefinition> = {
     key: 'macros',
     nameEn: 'Macros',
     nameAr: 'ماكروس',
+    animatedSignIn: true,
     assets: {
       appIcon: '/brand/macros-app-icon.png',
       logoOnDark: '/brand/macros-logo-white.png',
