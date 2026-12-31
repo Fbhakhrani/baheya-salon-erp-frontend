@@ -1,8 +1,11 @@
 """Screens of the 27 Dec QA fixes, on Development, with the QA records."""
 import asyncio, json
 from playwright.async_api import async_playwright
-from support import BASE, OWNER, PASSWORD, launch_options
-OUT = '/home/claude/baheya/output/qa27'
+import os
+from support import BASE, OUT as SHOTS, OWNER, PASSWORD, launch_options
+
+OUT = os.path.join(SHOTS, 'qa27')
+os.makedirs(OUT, exist_ok=True)
 
 async def main():
     async with async_playwright() as p:
