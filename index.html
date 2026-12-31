@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-brand="%BRAND_KEY%">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/brand/baheya-icon-180.png" />
+    <link rel="icon" href="%BRAND_FAVICON%" />
+    <link rel="apple-touch-icon" href="%BRAND_TOUCH_ICON%" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f6f7" />
-    <title>Baheya</title>
+    <title>%BRAND_NAME%</title>
   </head>
   <body>
     <div id="app">
       <!-- Shown until the app starts: the company icon, pulsing. -->
       <div style="display: grid; min-height: 100dvh; place-items: center; background: #f5f6f7">
-        <img src="/brand/baheya-app-icon.svg" alt="" width="56" height="56" class="boot-icon" />
+        <img src="%BRAND_APP_ICON%" alt="" width="56" height="56" class="boot-icon" />
       </div>
       <style>
         @keyframes boot-pulse {

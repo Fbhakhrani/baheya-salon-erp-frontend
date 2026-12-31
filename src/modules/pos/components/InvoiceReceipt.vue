@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { brand } from '@/app/brand'
 import QRCode from 'qrcode'
 import { computed, ref, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -61,7 +62,7 @@ const discountOnly = computed(() => Number(props.invoice.discount) - giftCovered
 <template>
   <article class="receipt mx-auto w-full max-w-sm bg-surface text-sm text-ink">
     <header class="text-center">
-      <img src="/brand/baheya-monogram-black.svg" alt="" class="mx-auto mb-2 h-12" />
+      <img :src="brand.assets.logoForPrint" alt="" class="mx-auto mb-2 h-12 max-w-[60%] object-contain" />
       <p class="text-base font-bold">{{ company?.legal_name_ar }}</p>
       <p v-if="company?.legal_name_en" class="font-semibold">{{ company.legal_name_en }}</p>
       <p class="text-xs text-muted">

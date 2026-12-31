@@ -1,15 +1,32 @@
 import { fileURLToPath, URL } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import vue from '@vitejs/plugin-vue'
-import { loadEnv } from 'vite'
+import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { brandOf } from './src/app/brands.ts'
+
+/** Fills the brand's name, icons and key into index.html, before the app's own code loads. */
+function brandHtml(env: Record<string, string>): Plugin {
+  const brand = brandOf(env.VITE_BRAND, { en: env.VITE_BRAND_NAME_EN, ar: env.VITE_BRAND_NAME_AR })
+  const values: Record<string, string> = {
+    BRAND_KEY: brand.key,
+    BRAND_NAME: brand.nameEn,
+    BRAND_FAVICON: brand.assets.favicon,
+    BRAND_TOUCH_ICON: brand.assets.touchIcon,
+    BRAND_APP_ICON: brand.assets.appIcon,
+  }
+  return {
+    name: 'brand-html',
+    transformIndexHtml: (html) => html.replace(/%(BRAND_[A-Z_]+)%/g, (token, key: string) => values[key] ?? token),
+  }
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   const apiTarget = env.VITE_API_PROXY ?? 'http://127.0.0.1:8000'
 
   return {
-    plugins: [vue(), tailwindcss()],
+    plugins: [vue(), tailwindcss(), brandHtml(env)],
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
